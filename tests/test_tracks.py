@@ -1,0 +1,88 @@
+"""Tests de la sélection des pistes (tracks.py) : un test par règle du brief."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from grinrip.config import load_config
+from grinrip.scan import AudioTrack, Title, parse_scan_output
+from grinrip.tracks import select_audio, select_tracks
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def a(number: int, language: str, channels: int = 2, commentary: bool = False, described: bool = False) -> AudioTrack:
+    return AudioTrack(number, language, channels, commentary, described, "")
+
+
+def audio_numbers(audio: tuple[AudioTrack, ...], vo: str, dub: str = "fr", fallback: str = "en") -> list[int]:
+    return [t.number for t in select_audio(audio, vo, dub, fallback)]
+
+
+class AudioTest(unittest.TestCase):
+    def test_vo_first_then_french(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "fr"), a(2, "en"), a(3, "ko")), vo="ko"), [3, 1])
+
+    def test_english_vo_is_not_duplicated(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "fr"), a(2, "en")), vo="en"), [2, 1])
+
+    def test_french_vo_keeps_only_french(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "fr"), a(2, "en"), a(3, "de")), vo="fr"), [1])
+
+    def test_no_french_track_adds_english(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "es"), a(2, "en"), a(3, "de")), vo="es"), [1, 2])
+
+    def test_no_french_and_english_vo(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "de"), a(2, "en")), vo="en"), [2])
+
+    def test_no_french_no_english(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "ja"), a(2, "de")), vo="ja"), [1])
+
+    def test_commentary_and_audio_description_excluded(self) -> None:
+        audio = (a(1, "en", commentary=True), a(2, "fr", described=True), a(3, "en"), a(4, "fr"))
+        self.assertEqual(audio_numbers(audio, vo="en"), [3, 4])
+
+    def test_stereo_preferred_over_surround(self) -> None:
+        audio = (a(1, "en", 6), a(2, "en", 2), a(3, "fr", 6), a(4, "fr", 2))
+        self.assertEqual(audio_numbers(audio, vo="en"), [2, 4])
+
+    def test_surround_kept_when_only_one_for_its_language(self) -> None:
+        audio = (a(1, "en", 6), a(2, "fr", 2), a(3, "fr", 6))
+        self.assertEqual(audio_numbers(audio, vo="en"), [1, 2])
+
+    def test_one_track_per_language(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "fr"), a(2, "fr"), a(3, "en")), vo="en"), [3, 1])
+
+    def test_configured_languages(self) -> None:
+        audio = (a(1, "fr"), a(2, "de"), a(3, "en"))
+        self.assertEqual(audio_numbers(audio, vo="en", dub="de", fallback="fr"), [3, 2])
+
+    def test_never_silent(self) -> None:
+        self.assertEqual(audio_numbers((a(1, "und"),), vo="ko"), [1])
+        self.assertEqual(audio_numbers((a(1, "en", commentary=True),), vo="en"), [1])
+        self.assertEqual(audio_numbers((), vo="en"), [])
+
+
+class RealDvdTest(unittest.TestCase):
+    def test_path_of_the_dragon(self) -> None:
+        scan = parse_scan_output((FIXTURES / "scan_path_of_the_dragon.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")  # valeurs par défaut
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(2, "en"), (1, "fr")])
+        # Sous-titres français, puis forcés extraits de cette même piste pour l'audio français.
+        # Pas de piste anglaise : pas de forcés pour la VO, donc aucun sous-titre par défaut.
+        self.assertEqual(
+            [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
+            [(1, "fr", False, False), (1, "fr", True, False)],
+        )
+
+    def test_title_without_tracks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")
+        selection = select_tracks(Title(1, 3600, (), ()), "en", config)
+        self.assertEqual((selection.audio, selection.subtitles), ((), ()))
+
+
+if __name__ == "__main__":
+    unittest.main()
