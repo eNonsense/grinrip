@@ -7,7 +7,9 @@ from pathlib import Path
 
 from grinrip import transfer
 from grinrip.config import TransferSettings
-from grinrip.transfer import TransferCommand, TransferError, build_command, copy_file, sftp_quote
+from grinrip.transfer import (
+    TransferCommand, TransferError, build_command, check_command, check_remote, copy_file, sftp_quote,
+)
 
 FILM = Path("/home/moi/Vidéos/grinrip/LE FILM.mkv")
 
@@ -63,6 +65,43 @@ class BuildCommandTest(unittest.TestCase):
 
     def test_sftp_quote(self) -> None:
         self.assertEqual(sftp_quote('dit "bonjour" \\ fin'), '"dit \\"bonjour\\" \\\\ fin"')
+
+
+class CheckRemoteTest(unittest.TestCase):
+    def test_sftp_and_scp_enter_the_folder(self) -> None:
+        for method in ("sftp", "scp"):
+            command = check_command(settings(method))
+            self.assertEqual(command.args[0], "sftp")
+            self.assertEqual(command.stdin, 'cd "/srv/video/grinrip/"\n')
+
+    def test_rsync_tests_the_folder_with_ssh(self) -> None:
+        command = check_command(TransferSettings(True, "rsync", "moi@nas", "/mes films"))
+        self.assertEqual(command.args,
+                         ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "moi@nas", "test -d '/mes films'"])
+
+    def test_reachable(self) -> None:
+        calls = []
+
+        def run(args, **options):
+            calls.append((args, options["input"]))
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        check_remote(settings("sftp"), run)
+        self.assertEqual(calls[0][1], 'cd "/srv/video/grinrip/"\n')
+
+    def test_unreachable_shows_the_last_error_line(self) -> None:
+        def run(args, **options):
+            return subprocess.CompletedProcess(args, 1, "", "Connecting...\nssh: connect to host myserver: No route to host\n")
+
+        with self.assertRaisesRegex(TransferError, r"myserver:/srv/video/grinrip/ est injoignable \(ssh: connect"):
+            check_remote(settings("sftp"), run)
+
+    def test_no_answer(self) -> None:
+        def run(args, **options):
+            raise subprocess.TimeoutExpired(args, options["timeout"])
+
+        with self.assertRaisesRegex(TransferError, "ne répond pas"):
+            check_remote(settings("sftp"), run)
 
 
 class CopyFileTest(unittest.TestCase):

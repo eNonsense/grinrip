@@ -14,7 +14,9 @@ Insérez un DVD : grinrip propose de le ripper, encode le film en MKV avec les b
    - Audio : la version originale en premier (piste par défaut), puis la langue de doublage (français par défaut). L'audiodescription est exclue.
    - Sous-titres : les langues choisies, les sous-titres pour sourds et malentendants, et une piste « forcés » par langue audio. Celle de la VO s'affiche d'office pour les passages en langue étrangère.
 6. **Encodage.** Une fenêtre affiche la progression et le temps restant ; « Annuler » arrête l'encodage et supprime le fichier en cours. Le fichier s'appelle `NOM_DU_DVD.mkv`, ou `NOM_DU_DVD_E01.mkv`, `_E02`… pour une série.
-7. **Fin.** Le DVD est éjecté, puis le film est copié sur le disque réseau si la copie est activée. Le fichier local est toujours conservé.
+7. **Fin.** Le DVD est éjecté, puis le film est copié sur le disque réseau si la copie est activée. Le fichier local est toujours conservé. Si vous l'avez demandé, le dossier des films s'ouvre ensuite dans Thunar : celui du disque réseau après une copie réussie, sinon le dossier local.
+
+Quand la copie est activée, grinrip vérifie dès l'insertion que le dossier du disque réseau est joignable. Sinon, il s'arrête avec un message avant de ripper quoi que ce soit.
 
 En cas d'erreur, le DVD est éjecté et une fenêtre indique la cause et le journal à consulter : `~/.cache/grinrip/grinrip.log`.
 
@@ -56,6 +58,7 @@ Le fichier `~/.grinrip_config` (format INI) est créé par `setup` avec ses vale
 | `[general]` | `destination` | `~/Vidéos/grinrip` | Dossier des films rippés. |
 | | `dialog_timeout` | `30` | Délai de la question, en secondes. |
 | | `episode_min_minutes` | `20` | Durée minimale d'un épisode de série. |
+| | `open_destination` | `no` | Ouvrir le dossier des films dans Thunar à la fin. |
 | `[encoding]` | `preset` | `Fast 1080p30` | Preset HandBrake. |
 | | `encoder_preset` | `fast` | Vitesse de x264 : `veryfast` va plus vite mais donne un fichier plus gros. |
 | `[audio]` | `dub_language` | `fr` | Langue de doublage ajoutée après la VO. |

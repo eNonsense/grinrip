@@ -46,9 +46,14 @@ TRANSFER_DEPENDENCIES = {
         Dependency("rsync", "copie vers le disque réseau", "rsync", command="rsync"),
         Dependency("ssh", "connexion au disque réseau", "openssh-client", command="ssh"),
     ),
-    "scp": (Dependency("scp", "copie vers le disque réseau", "openssh-client", command="scp"),),
+    "scp": (
+        Dependency("scp", "copie vers le disque réseau", "openssh-client", command="scp"),
+        Dependency("sftp", "vérification du disque réseau", "openssh-client", command="sftp"),
+    ),
     "sftp": (Dependency("sftp", "copie vers le disque réseau", "openssh-client", command="sftp"),),
 }
+
+FILE_MANAGER = Dependency("thunar", "ouverture du dossier des films", "thunar", command="thunar")
 
 
 def required_dependencies(config: Config) -> list[Dependency]:
@@ -56,6 +61,8 @@ def required_dependencies(config: Config) -> list[Dependency]:
     dependencies = list(BASE_DEPENDENCIES)
     if config.transfer.enabled:
         dependencies.extend(TRANSFER_DEPENDENCIES[config.transfer.method])
+    if config.open_destination:
+        dependencies.append(FILE_MANAGER)
     return dependencies
 
 

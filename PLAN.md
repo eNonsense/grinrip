@@ -38,7 +38,8 @@ grinrip/
 │       ├── naming.py     nom du fichier de sortie (numéro si déjà existant)
 │       ├── encode_command.py  construction de la commande HandBrakeCLI
 │       ├── encode.py     exécution de l'encodage, progression, annulation, fichier .part
-│       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp)
+│       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp) et vérification du dossier distant
+│       ├── delivery.py   fin du rip : copie des films, ouverture du dossier des films
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
@@ -150,6 +151,8 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 - Si activée : `rsync -e ssh`, `scp` ou `sftp` (envoi en `.part` puis renommage) vers `hôte:chemin`, par clé SSH, après l'encodage ; le fichier local est conservé ; un échec de copie est signalé sans perdre le fichier.
 - **Test (unitaire) :** la commande construite.
+- Avant l'analyse du DVD : vérification que le dossier distant est joignable (`sftp` + `cd`, ou `ssh test -d` pour rsync) ; sinon échec avec message.
+- Étape finale facultative (`open_destination`) : ouverture du dossier des films dans Thunar, distant (`sftp://hôte/chemin`) si la copie a réussi, local sinon.
 - **Test (manuel) :** copie vers `localhost` ou vers le disque réseau réel.
 
 ### Étape 13 : validation sur d'autres DVD

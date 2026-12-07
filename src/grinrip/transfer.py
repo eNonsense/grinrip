@@ -10,6 +10,7 @@ Selon la méthode, un fichier incomplet ne prend jamais le nom final :
 - scp écrit directement sous le nom final : une copie interrompue laisse un fichier tronqué.
 """
 
+import shlex
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from grinrip.config import TransferSettings
 
 SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
 POLL_SECONDS = 0.5
+CHECK_TIMEOUT_SECONDS = 60
 
 
 class TransferError(Exception):
@@ -51,6 +53,33 @@ def build_command(settings: TransferSettings, local: Path) -> TransferCommand:
     script = (f"put {sftp_quote(str(local))} {sftp_quote(partial)}\n"
               f"rename {sftp_quote(partial)} {sftp_quote(target)}\n")
     return TransferCommand(["sftp", *SSH_OPTIONS, "-b", "-", settings.host], script)
+
+
+def check_command(settings: TransferSettings) -> TransferCommand:
+    """Commande qui réussit si le dossier distant existe et que la connexion par clé fonctionne.
+
+    rsync a besoin d'un shell distant : on le vérifie avec ssh. Pour scp et sftp,
+    le compte peut être limité au SFTP : on y entre dans le dossier avec « cd ».
+    """
+    if settings.method == "rsync":
+        return TransferCommand(["ssh", *SSH_OPTIONS, settings.host,
+                                "test -d " + shlex.quote(settings.remote_path)])
+    return TransferCommand(["sftp", *SSH_OPTIONS, "-b", "-", settings.host],
+                           f"cd {sftp_quote(settings.remote_path)}\n")
+
+
+def check_remote(settings: TransferSettings, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
+    """Vérifie que le dossier distant est joignable ; lève TransferError sinon."""
+    command = check_command(settings)
+    where = f"{settings.host}:{settings.remote_path}"
+    try:
+        result = run(command.args, input=command.stdin or "", capture_output=True, text=True,
+                     timeout=CHECK_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise TransferError(f"le disque réseau {where} ne répond pas.") from None
+    if result.returncode != 0:
+        detail = result.stderr.strip().splitlines()[-1:] or ["sans détail"]
+        raise TransferError(f"le dossier {where} est injoignable ({detail[0]}).")
 
 
 def sftp_quote(text: str) -> str:

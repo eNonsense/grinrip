@@ -52,7 +52,9 @@ class RipTest(unittest.TestCase):
             "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
             "tmdb": mock.patch.object(rip, "find_original_language", return_value=None),
             "encode_to": mock.patch.object(rip, "encode_to", side_effect=self._encode),
-            "copy_file": mock.patch.object(rip, "copy_file"),
+            "copy_file": mock.patch.object(rip.delivery, "copy_file"),
+            "check_remote": mock.patch.object(rip, "check_remote"),
+            "open_folder": mock.patch.object(rip.delivery, "start_detached"),
         }
         self.mocks = {name: patch.start() for name, patch in self.patches.items()}
         self.addCleanup(mock.patch.stopall)
@@ -138,9 +140,48 @@ class RipTest(unittest.TestCase):
         with self.config.open("a", encoding="utf-8") as config:
             config.write("[transfer]\nenabled = yes\nmethod = sftp\nhost = myserver\nremote_path = /films\n")
 
+    def enable_open_destination(self) -> None:
+        text = self.config.read_text(encoding="utf-8")
+        self.config.write_text(text.replace("[general]\n", "[general]\nopen_destination = yes\n"), encoding="utf-8")
+
+    def opened_location(self) -> str:
+        self.mocks["open_folder"].assert_called_once()
+        command = self.mocks["open_folder"].call_args[0][0]
+        self.assertEqual(command[0], "thunar")
+        return command[1]
+
     def test_no_copy_when_transfer_is_disabled(self) -> None:
         self.run_rip()
         self.mocks["copy_file"].assert_not_called()
+        self.mocks["check_remote"].assert_not_called()
+        self.mocks["open_folder"].assert_not_called()
+
+    def test_unreachable_remote_folder_stops_before_the_question(self) -> None:
+        self.enable_transfer()
+        self.mocks["check_remote"].side_effect = TransferError("le dossier myserver:/films est injoignable (refus).")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.mocks["scan_disc"].assert_not_called()
+        self.mocks["ask_rip"].assert_not_called()
+        self.mocks["eject"].assert_called_once_with("/dev/sr0")
+        self.assertIn("myserver:/films est injoignable", self.mocks["show_error"].call_args[0][0])
+
+    def test_opens_local_folder_without_transfer(self) -> None:
+        self.enable_open_destination()
+        self.run_rip()
+        self.assertEqual(self.opened_location(), str(Path(self._tmp.name) / "films"))
+
+    def test_opens_remote_folder_after_copy(self) -> None:
+        self.enable_open_destination()
+        self.enable_transfer()
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.assertEqual(self.opened_location(), "sftp://myserver/films")
+
+    def test_opens_local_folder_when_copy_failed(self) -> None:
+        self.enable_open_destination()
+        self.enable_transfer()
+        self.mocks["copy_file"].side_effect = TransferError("échec")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertEqual(self.opened_location(), str(Path(self._tmp.name) / "films"))
 
     def test_episodes_are_copied_after_ejection(self) -> None:
         self.enable_transfer()

@@ -28,6 +28,7 @@ class Config:
     destination: Path
     dialog_timeout: int
     episode_min_minutes: int
+    open_destination: bool
     preset: str
     encoder_preset: str
     dub_language: str
@@ -95,6 +96,7 @@ def _build_config(parser: configparser.ConfigParser) -> Config:
         destination=Path(parser.get("general", "destination")).expanduser(),
         dialog_timeout=values.get_positive_int(parser, "general", "dialog_timeout"),
         episode_min_minutes=values.get_positive_int(parser, "general", "episode_min_minutes"),
+        open_destination=values.get_bool(parser, "general", "open_destination"),
         preset=parser.get("encoding", "preset"),
         encoder_preset=values.get_choice(parser, "encoding", "encoder_preset", ENCODER_PRESETS),
         dub_language=values.get_language(parser, "audio", "dub_language"),

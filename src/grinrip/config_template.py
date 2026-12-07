@@ -19,6 +19,9 @@ dialog_timeout = 30
 # DVD de série : à partir de deux titres de cette durée (en minutes),
 # chacun est rippé comme un épisode. Sinon, seul le film principal est rippé.
 episode_min_minutes = 20
+# Ouvrir le dossier des films dans le gestionnaire de fichiers à la fin du rip
+# (yes / no) : le dossier du disque réseau si la copie est activée et a réussi.
+open_destination = no
 
 [encoding]
 # Preset HandBrake utilisé pour l'encodage.
