@@ -2,8 +2,10 @@
 
 import io
 import unittest
+import xml.etree.ElementTree as ElementTree
 
 from grinrip import ui
+from grinrip import dialogs, progress_window
 from grinrip.dialogs import Answer, countdown_text
 from grinrip.progress_window import remaining_text
 
@@ -81,6 +83,14 @@ class AskRipTest(unittest.TestCase):
     def test_countdown_text(self) -> None:
         self.assertEqual(countdown_text(30), "Sans réponse, le rip démarre dans 30 secondes.")
         self.assertEqual(countdown_text(1), "Sans réponse, le rip démarre dans 1 seconde.")
+
+
+class IconTest(unittest.TestCase):
+    def test_both_processes_use_the_packaged_svg(self) -> None:
+        self.assertEqual(dialogs.ICON_PATH, progress_window.ICON_PATH)
+        root = ElementTree.parse(dialogs.ICON_PATH).getroot()
+        self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
+        self.assertEqual(root.get("viewBox"), "0 0 512 512")
 
 
 class ErrorTest(unittest.TestCase):

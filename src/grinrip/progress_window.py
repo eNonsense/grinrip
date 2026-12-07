@@ -15,6 +15,7 @@ Script autonome (aucun import de grinrip) pour pouvoir être lancé directement.
 import os
 import sys
 import time
+from pathlib import Path
 
 import gi
 
@@ -24,6 +25,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 EXIT_DONE = 0
 EXIT_NO_DISPLAY = 2
 EXIT_CANCELLED = 3
+ICON_PATH = Path(__file__).with_name("grinrip.svg")
 
 
 def remaining_text(started: float, now: float, first_percent: float, percent: float) -> str:
@@ -107,6 +109,10 @@ def main() -> int:
     title, text = sys.argv[1], sys.argv[2]
     if not Gtk.init_check([])[0]:
         return EXIT_NO_DISPLAY
+    try:
+        Gtk.Window.set_default_icon_from_file(str(ICON_PATH))
+    except GLib.Error:
+        pass  # sans icône lisible, la fenêtre garde celle du thème
     app = ProgressApp(title, text)
     Gtk.main()
     return app.exit_code

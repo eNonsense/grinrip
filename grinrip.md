@@ -22,7 +22,7 @@ En cas d'échec du rip, le DVD est éjecté et une boîte de dialogue informe l'
 ## Technique
 
 On utilisera `handbrake-cli` pour le rip du DVD.
-Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression affiche une estimation du temps restant ; le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours.
+Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression affiche une estimation du temps restant ; le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours. Toutes les fenêtres portent l'icône de Grinrip (`src/grinrip/grinrip.svg`) : un DVD au large sourire, la faux de la Faucheuse derrière lui.
 
 Le script doit être écrit pour être facilement lisible par un humain. On évitera Bash et Perl ; Python semble une bonne option.
 

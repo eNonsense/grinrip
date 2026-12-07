@@ -6,7 +6,10 @@ La fenêtre de progression tourne dans un processus à part : progress_window.py
 """
 
 from enum import Enum
+from pathlib import Path
 from typing import Any
+
+ICON_PATH = Path(__file__).with_name("grinrip.svg")
 
 
 class Answer(Enum):
@@ -30,7 +33,18 @@ def load_gtk() -> tuple[Any, Any] | None:
         from gi.repository import GLib, Gtk
     except (ImportError, ValueError):
         return None
-    return (Gtk, GLib) if Gtk.init_check([])[0] else None
+    if not Gtk.init_check([])[0]:
+        return None
+    set_default_icon(Gtk, GLib)
+    return Gtk, GLib
+
+
+def set_default_icon(Gtk: Any, GLib: Any) -> None:
+    """Donne l'icône de Grinrip à toutes les fenêtres ; sans icône lisible, garde celle du thème."""
+    try:
+        Gtk.Window.set_default_icon_from_file(str(ICON_PATH))
+    except GLib.Error:
+        pass
 
 
 def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:

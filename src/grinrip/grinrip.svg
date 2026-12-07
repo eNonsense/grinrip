@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icône de Grinrip : un DVD au large sourire, la faux de la Faucheuse derrière lui. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" aria-label="Grinrip : DVD au large sourire, une faux derrière lui">
+<rect x="16" y="16" width="480" height="480" rx="112" style="fill: #1F1B2D"></rect>
+<line x1="120" y1="462" x2="400" y2="80" style="stroke: #9A8463; stroke-width: 16; stroke-linecap: round"></line>
+<path d="M396 84 C 320 30 200 40 128 104 C 210 86 300 92 372 136 Z" style="fill: #DDE3EC"></path>
+<circle cx="256" cy="290" r="150" style="fill: #C9D2E3"></circle>
+<path d="M256 290 L 256 140 A 150 150 0 0 1 362 184 Z" style="fill: #7BD88F; opacity: 0.3"></path>
+<circle cx="256" cy="290" r="124" style="fill: none; stroke: #B0BACE; stroke-width: 3"></circle>
+<circle cx="256" cy="290" r="98" style="fill: none; stroke: #B0BACE; stroke-width: 3"></circle>
+<circle cx="256" cy="290" r="40" style="fill: #E9EDF4"></circle>
+<circle cx="256" cy="290" r="15" style="fill: #1F1B2D"></circle>
+<ellipse cx="206" cy="244" rx="14" ry="20" style="fill: #1F1B2D"></ellipse>
+<ellipse cx="306" cy="244" rx="14" ry="20" style="fill: #1F1B2D"></ellipse>
+<path d="M176 318 Q 256 410 336 318 Q 256 352 176 318 Z" style="fill: #1F1B2D"></path>
+<path d="M216 331 L 216 352 M256 335 L 256 364 M296 331 L 296 352" style="stroke: #E9EDF4; stroke-width: 5; stroke-linecap: round"></path>
+</svg>
