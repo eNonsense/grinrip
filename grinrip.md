@@ -7,8 +7,8 @@ La configuration système sur laquelle on se base est celle du PC sur lequel tu 
 
 Une session Xfce est ouverte. Le script se lance automatiquement lorsqu'un DVD vidéo est inséré, grâce au gestionnaire de volumes de Xfce (thunar-volman, réglage « Lancer une commande à l'insertion d'un DVD vidéo »), afin de s'exécuter dans la session de l'utilisateur et de pouvoir afficher des boîtes de dialogue.
 Vérifier qu'il s'agit d'un DVD vidéo et non d'un CD audio ou d'un disque de données.
-S'il s'agit bien d'un DVD vidéo, afficher une boîte de dialogue pour proposer à l'utilisateur de ripper le DVD.
-S'il n'y a pas de réponse au bout de 20 secondes, on considère que c'est accepté et le rip démarre.
+S'il s'agit bien d'un DVD vidéo, afficher une boîte de dialogue pour proposer à l'utilisateur de ripper le DVD, avec les boutons « Oui » et « Non ».
+La boîte de dialogue affiche un décompte des secondes restantes. S'il n'y a pas de réponse au bout de 30 secondes (durée réglable dans le fichier de configuration), on considère que c'est accepté et le rip démarre.
 Si l'utilisateur choisit « Non », le programme s'arrête.
 Seul le titre principal du DVD (le film) est rippé ; les bonus et menus sont ignorés. Il est déterminé avec l'option `--main-feature` de HandBrakeCLI, plus fiable que le choix du titre le plus long face aux DVD protégés qui contiennent de faux titres.
 
@@ -22,7 +22,7 @@ En cas d'échec du rip, le DVD est éjecté et une boîte de dialogue informe l'
 ## Technique
 
 On utilisera `handbrake-cli` pour le rip du DVD.
-Selon ce qui est possible et/ou préférable, on affichera les informations et la progression dans une fenêtre Xfce ou dans un terminal (terminal Xfce).
+Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression affiche une estimation du temps restant ; le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours.
 
 Le script doit être écrit pour être facilement lisible par un humain. On évitera Bash et Perl ; Python semble une bonne option.
 

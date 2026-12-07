@@ -1,48 +1,32 @@
-"""Boîtes de dialogue zenity : question de départ, progression, erreur."""
+"""Interface graphique de grinrip, entièrement en GTK : question, progression, erreur."""
 
-import html
 import subprocess
+import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import IO, Protocol
 
+from grinrip.dialogs import Answer, ask_with_countdown, show_error_dialog
+
 TITLE = "Grinrip"
-WIDTH = "420"
-
-# Codes de sortie de zenity.
-ZENITY_OK = 0
-ZENITY_CANCEL = 1
-ZENITY_TIMEOUT = 5
-
-# Exécute une commande et renvoie son code de sortie.
-Runner = Callable[[list[str]], int]
+PROGRESS_SCRIPT = Path(__file__).with_name("progress_window.py")
+PROGRESS_CANCELLED = 3  # code de sortie de progress_window.py après « Annuler »
 
 
-def run_quietly(args: list[str]) -> int:
-    """Lance zenity sans afficher ses avertissements GTK dans le terminal."""
-    return subprocess.run(args, stderr=subprocess.DEVNULL, check=False).returncode
-
-
-def ask_rip(disc_name: str, timeout: int, episodes: int = 1, run: Runner = run_quietly) -> bool:
-    """Demande s'il faut ripper le DVD (en précisant le nombre d'épisodes d'un DVD de série).
+def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
+            ask: Callable[[str, str, int], Answer] = ask_with_countdown) -> bool:
+    """Demande s'il faut ripper le DVD, avec un décompte (et le nombre d'épisodes d'une série).
 
     Seul un « Non » explicite (ou la fermeture de la fenêtre) refuse : sans
     réponse dans le délai, ou si la fenêtre ne peut pas s'afficher, le rip démarre.
     """
-    series = f"DVD de série : {episodes} épisodes.\n" if episodes > 1 else ""
-    text = (
-        f"Un DVD vidéo a été inséré : {disc_name}\n{series}\n"
-        "Voulez-vous le ripper ?\n"
-        f"Sans réponse, le rip démarre dans {timeout} secondes."
-    )
-    code = run([
-        "zenity", "--question", "--title", TITLE, "--width", WIDTH, "--no-markup",
-        "--text", text, "--ok-label", "Oui", "--cancel-label", "Non", "--timeout", str(timeout),
-    ])
-    return code != ZENITY_CANCEL
+    series = f"\nDVD de série : {episodes} épisodes." if episodes > 1 else ""
+    text = f"Un DVD vidéo a été inséré : {disc_name}{series}\n\nVoulez-vous le ripper ?"
+    return ask(TITLE, text, timeout) != Answer.NO
 
 
-def show_error(message: str, run: Runner = run_quietly) -> None:
-    run(["zenity", "--error", "--title", TITLE, "--width", WIDTH, "--no-markup", "--text", message])
+def show_error(message: str, show: Callable[[str, str], bool] = show_error_dialog) -> None:
+    show(TITLE, message)
 
 
 class Process(Protocol):
@@ -53,22 +37,20 @@ class Process(Protocol):
     def wait(self, timeout: float | None = None) -> int: ...
 
 
-def start_zenity_progress(args: list[str]) -> Process:
+def start_progress_window(args: list[str]) -> Process:
     return subprocess.Popen(args, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 
 
 class ProgressWindow:
-    """Fenêtre de progression ; à utiliser avec « with ».
+    """Fenêtre de progression (processus progress_window.py) ; à utiliser avec « with ».
 
-    Le bouton « Annuler » ferme la fenêtre : `cancelled` devient alors vrai, et
-    c'est à l'appelant d'arrêter le travail en cours.
+    Après « Annuler » confirmé, `cancelled` devient vrai : c'est à l'appelant
+    d'arrêter le travail en cours. Si la fenêtre ne peut pas s'afficher, le
+    travail continue sans elle.
     """
 
-    def __init__(self, text: str, start: Callable[[list[str]], Process] = start_zenity_progress) -> None:
-        self._args = [
-            "zenity", "--progress", "--title", TITLE, "--width", WIDTH,
-            "--text", html.escape(text, quote=False), "--percentage", "0", "--time-remaining",
-        ]
+    def __init__(self, text: str, start: Callable[[list[str]], Process] = start_progress_window) -> None:
+        self._args = [sys.executable, str(PROGRESS_SCRIPT), TITLE, text]
         self._start = start
         self._process: Process | None = None
 
@@ -81,30 +63,35 @@ class ProgressWindow:
 
     @property
     def cancelled(self) -> bool:
-        return self._process is not None and self._process.poll() is not None
+        return self._process is not None and self._process.poll() == PROGRESS_CANCELLED
 
     def update(self, percent: float, text: str | None = None) -> None:
-        """Met à jour la barre (0 à 100) et, si donné, le texte affiché."""
+        """Met à jour la barre (0 à 100) et, si donné, le texte affiché (sur une ligne)."""
         if text is not None:
-            # Les lignes « # » sont affichées brutes par zenity (contrairement à --text) :
-            # pas d'échappement, mais une seule ligne.
             self._send("# " + " ".join(text.splitlines()))
-        # Plafond à 99 : à 100 %, zenity active son bouton « Valider », qui fermerait la fenêtre.
-        self._send(str(min(99, max(0, int(percent)))))
+        self._send(f"{min(100.0, max(0.0, percent)):.1f}")
 
     def close(self) -> None:
+        """Ferme l'entrée de la fenêtre, ce qui la ferme ; la force si elle ne répond pas."""
         if self._process is None:
             return
-        if self._process.poll() is None:
+        if self._process.stdin is not None:
+            try:
+                self._process.stdin.close()
+            except BrokenPipeError:
+                pass
+        try:
+            self._process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
             self._process.terminate()
-        self._process.wait(timeout=5)
+            self._process.wait(timeout=5)
         self._process = None
 
     def _send(self, line: str) -> None:
-        if self._process is None or self._process.stdin is None or self.cancelled:
+        if self._process is None or self._process.stdin is None or self._process.poll() is not None:
             return
         try:
             self._process.stdin.write(line + "\n")
             self._process.stdin.flush()
         except BrokenPipeError:
-            pass  # fenêtre fermée entre-temps : `cancelled` le signalera
+            pass  # fenêtre fermée entre-temps

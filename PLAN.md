@@ -24,7 +24,9 @@ grinrip/
 │       ├── xfconf.py     lecture et écriture des réglages Xfce (xfconf-query)
 │       ├── volman.py     lancement automatique par thunar-volman, sauvegarde et restauration
 │       ├── disc.py       détection d'un DVD vidéo, nom du volume, éjection
-│       ├── ui.py         boîtes de dialogue zenity (question, progression, erreur)
+│       ├── ui.py         interface graphique : question, progression, erreur
+│       ├── dialogs.py    fenêtres GTK : question avec décompte, message d'erreur
+│       ├── progress_window.py  fenêtre de progression GTK (processus à part)
 │       ├── scan.py       analyse du DVD avec HandBrakeCLI --scan --json
 │       ├── scan_report.py  commande scan : résumé des pistes (diagnostic)
 │       ├── langcodes.py  codes de langue à trois lettres (DVD) → deux lettres
@@ -54,14 +56,14 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 ### Étape 1 : configuration (`config.py`)
 
-- Valeurs par défaut de tous les réglages du brief : destination, preset, langues de sous-titres, clé API TMDb, délai de la boîte de dialogue (20 s), copie SFTP (désactivée, hôte, chemin distant, méthode rsync ou scp).
+- Valeurs par défaut de tous les réglages du brief : destination, preset, langues de sous-titres, clé API TMDb, délai de la boîte de dialogue (30 s), copie SFTP (désactivée, hôte, chemin distant, méthode rsync ou scp).
 - Lecture du fichier INI avec `configparser` ; les valeurs absentes prennent la valeur par défaut.
 - Écriture du fichier commenté avec les valeurs par défaut s'il n'existe pas ; jamais d'écrasement d'un fichier existant.
 - **Test (unitaire) :** avec un `HOME` temporaire : création du fichier, relecture, valeur modifiée à la main prise en compte, fichier existant non écrasé.
 
 ### Étape 2 : vérification des dépendances (`deps.py`, commande `check`)
 
-- Vérifier la présence de : `HandBrakeCLI`, `zenity`, `eject`, `xfconf-query`, `thunar-volman`, `libdvdcss` (déchiffrement des DVD du commerce), et, si la copie SFTP est activée, `rsync` ou `scp`.
+- Vérifier la présence de : `HandBrakeCLI`, PyGObject et GTK 3, `eject`, `xfconf-query`, `thunar-volman`, `libdvdcss` (déchiffrement des DVD du commerce), et, si la copie SFTP est activée, `rsync` ou `scp`.
 - Pour chaque manque, indiquer le paquet à installer (par exemple `handbrake-cli`, `libdvd-pkg`).
 - Code de sortie non nul si une dépendance obligatoire manque.
 - **Test (unitaire) :** avec un `PATH` contrôlé, détection d'un outil présent et d'un outil absent.
@@ -90,9 +92,10 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 ### Étape 5 : boîtes de dialogue (`ui.py`)
 
-- Question « Ripper ce DVD ? » avec `zenity --question --timeout=20` : le dépassement du délai vaut acceptation.
-- Fenêtre de progression `zenity --progress` alimentée par l'encodage.
-- Message d'erreur `zenity --error`.
+- Toute l'interface est en GTK 3 (PyGObject) ; zenity, utilisé d'abord, ne savait pas afficher de décompte.
+- Question « Ripper ce DVD ? » avec les boutons Oui et Non et un décompte des secondes restantes (30 s par défaut) : le dépassement du délai vaut acceptation.
+- Fenêtre de progression alimentée par l'encodage, avec estimation du temps restant ; « Annuler » demande confirmation.
+- Message d'erreur.
 - **Test (manuel) :** une commande de démonstration cachée (`grinrip.py demo-ui`) affiche chaque fenêtre ; vérifier Oui, Non et l'absence de réponse.
 
 ### Étape 6 : analyse du DVD (`scan.py`)

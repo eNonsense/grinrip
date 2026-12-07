@@ -1,0 +1,91 @@
+"""Fenêtres GTK affichées par grinrip lui-même : question avec décompte, message d'erreur.
+
+Toute l'interface est en GTK (PyGObject, installé par défaut sur Linux Mint ;
+exception à la règle « bibliothèque standard uniquement », voir CLAUDE.md).
+La fenêtre de progression tourne dans un processus à part : progress_window.py.
+"""
+
+from enum import Enum
+from typing import Any
+
+
+class Answer(Enum):
+    YES = "oui"
+    NO = "non"
+    TIMEOUT = "délai écoulé"
+    UNAVAILABLE = "fenêtre impossible à afficher"
+
+
+def countdown_text(remaining: int) -> str:
+    unit = "seconde" if remaining <= 1 else "secondes"
+    return f"Sans réponse, le rip démarre dans {remaining} {unit}."
+
+
+def load_gtk() -> tuple[Any, Any] | None:
+    """Renvoie (Gtk, GLib), ou None sans GTK ou sans affichage graphique."""
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import GLib, Gtk
+    except (ImportError, ValueError):
+        return None
+    return (Gtk, GLib) if Gtk.init_check([])[0] else None
+
+
+def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
+    """Question avec les boutons Oui et Non et un décompte de `timeout` secondes ; fermer vaut « Non »."""
+    gtk = load_gtk()
+    if gtk is None:
+        return Answer.UNAVAILABLE
+    Gtk, GLib = gtk
+    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, text=text, title=title)
+    dialog.add_buttons("Non", Gtk.ResponseType.NO, "Oui", Gtk.ResponseType.YES)
+    dialog.set_default_response(Gtk.ResponseType.YES)
+    dialog.set_keep_above(True)
+    countdown = Gtk.Label(label=countdown_text(timeout))
+    bar = Gtk.ProgressBar(fraction=1.0)
+    dialog.get_message_area().pack_start(countdown, False, False, 0)
+    dialog.get_message_area().pack_start(bar, False, False, 6)
+
+    state = {"remaining": timeout, "timed_out": False}
+
+    def tick() -> bool:
+        state["remaining"] -= 1
+        if state["remaining"] <= 0:
+            state["timed_out"] = True
+            dialog.response(Gtk.ResponseType.YES)
+            return False  # arrête le minuteur
+        countdown.set_text(countdown_text(state["remaining"]))
+        bar.set_fraction(state["remaining"] / timeout)
+        return True
+
+    timer = GLib.timeout_add_seconds(1, tick)
+    response = _run(Gtk, dialog)
+    if not state["timed_out"]:
+        GLib.source_remove(timer)
+        return Answer.YES if response == Gtk.ResponseType.YES else Answer.NO
+    return Answer.TIMEOUT
+
+
+def show_error_dialog(title: str, message: str) -> bool:
+    """Message d'erreur avec un bouton « Fermer » ; renvoie False s'il n'a pas pu s'afficher."""
+    gtk = load_gtk()
+    if gtk is None:
+        return False
+    Gtk, _ = gtk
+    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, text=message, title=title)
+    dialog.add_button("Fermer", Gtk.ResponseType.CLOSE)
+    dialog.set_keep_above(True)
+    _run(Gtk, dialog)
+    return True
+
+
+def _run(Gtk: Any, dialog: Any) -> Any:
+    """Affiche la fenêtre jusqu'à la réponse, puis la fait disparaître de l'écran."""
+    dialog.show_all()
+    response = dialog.run()
+    dialog.destroy()
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+    return response

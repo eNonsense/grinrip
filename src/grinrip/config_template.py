@@ -13,9 +13,9 @@ DEFAULT_CONFIG_TEXT = """\
 [general]
 # Dossier où sont enregistrés les films rippés.
 destination = ~/Vidéos/grinrip
-# Délai (en secondes) de la question « Ripper ce DVD ? ».
+# Délai (en secondes) de la question « Ripper ce DVD ? », avec décompte affiché.
 # Sans réponse dans ce délai, le rip démarre.
-dialog_timeout = 20
+dialog_timeout = 30
 # DVD de série : à partir de deux titres de cette durée (en minutes),
 # chacun est rippé comme un épisode. Sinon, seul le film principal est rippé.
 episode_min_minutes = 20

@@ -1,9 +1,11 @@
 """Vérification des dépendances externes : commandes et bibliothèques système."""
 
 import ctypes.util
+import importlib.util
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from grinrip.config import Config
 
@@ -17,6 +19,8 @@ class Dependency:
     package: str
     command: str | None = None  # commande cherchée dans le PATH
     library: str | None = None  # bibliothèque cherchée par l'éditeur de liens
+    python_module: str | None = None  # module Python installé par apt (pas par pip)
+    typelib: str | None = None  # description GObject d'une bibliothèque (pour PyGObject)
     hint: str = ""  # action supplémentaire après l'installation du paquet
 
 
@@ -29,7 +33,8 @@ BASE_DEPENDENCIES = (
         library="dvdcss",
         hint="puis lancer : sudo dpkg-reconfigure libdvd-pkg",
     ),
-    Dependency("zenity", "boîtes de dialogue", "zenity", command="zenity"),
+    Dependency("PyGObject", "fenêtres GTK de grinrip", "python3-gi", python_module="gi"),
+    Dependency("GTK 3", "fenêtres GTK de grinrip", "gir1.2-gtk-3.0", typelib="Gtk-3.0"),
     Dependency("lsblk", "nom du volume du DVD", "util-linux", command="lsblk"),
     Dependency("eject", "éjection du DVD", "eject", command="eject"),
     Dependency("xfconf-query", "réglage du lancement automatique", "xfconf", command="xfconf-query"),
@@ -53,16 +58,32 @@ def required_dependencies(config: Config) -> list[Dependency]:
     return dependencies
 
 
+TYPELIB_DIRS = (Path("/usr/lib/x86_64-linux-gnu/girepository-1.0"), Path("/usr/lib/girepository-1.0"))
+
+
+def find_python_module(name: str) -> str | None:
+    spec = importlib.util.find_spec(name)
+    return spec.origin if spec else None
+
+
+def find_typelib(name: str) -> str | None:
+    for directory in TYPELIB_DIRS:
+        path = directory / f"{name}.typelib"
+        if path.exists():
+            return str(path)
+    return None
+
+
 def is_available(
     dependency: Dependency,
     which: Callable[[str], str | None] = shutil.which,
     find_library: Callable[[str], str | None] = ctypes.util.find_library,
+    find_module: Callable[[str], str | None] = find_python_module,
+    find_gir: Callable[[str], str | None] = find_typelib,
 ) -> bool:
-    if dependency.command and not which(dependency.command):
-        return False
-    if dependency.library and not find_library(dependency.library):
-        return False
-    return True
+    checks = ((dependency.command, which), (dependency.library, find_library),
+              (dependency.python_module, find_module), (dependency.typelib, find_gir))
+    return all(lookup(name) for name, lookup in checks if name)
 
 
 def find_missing(dependencies: list[Dependency], **lookups: Callable[[str], str | None]) -> list[Dependency]:

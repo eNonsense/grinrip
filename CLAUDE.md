@@ -9,7 +9,8 @@ Script de rip automatique de DVD sous Linux Mint (Xfce).
 
 - Tout le code source est dans `src/` : point d'entrée `src/grinrip.py`, modules dans le paquet `src/grinrip/`.
 - Fichiers courts : un module par responsabilité, environ 150 lignes au maximum. Au-delà, découper.
-- Python 3.12, bibliothèque standard uniquement (pas de dépendance pip). Les outils externes (HandBrakeCLI, zenity, xfconf-query, eject, rsync, scp) sont appelés avec `subprocess`.
+- Python 3.12, bibliothèque standard uniquement (pas de dépendance pip). Les outils externes (HandBrakeCLI, xfconf-query, eject, rsync, scp) sont appelés avec `subprocess`.
+- Seule exception : toute l'interface graphique est en GTK 3 via PyGObject (paquets apt `python3-gi` et `gir1.2-gtk-3.0`, installés par défaut sur Linux Mint). Pas de zenity. Les fenêtres affichées par grinrip lui-même sont dans `dialogs.py` ; la fenêtre de progression tourne dans un processus à part (`progress_window.py`) pour rester réactive pendant l'encodage.
 - Code lisible par un humain avant tout : noms explicites, annotations de type, fonctions courtes.
 - Identifiants en anglais ; commentaires, messages et boîtes de dialogue en français.
 - Tests avec `unittest` dans `tests/`, un fichier `test_<module>.py` par module ; données d'exemple dans `tests/fixtures/`. Lancement : `python3 -m unittest discover -s tests -t .`

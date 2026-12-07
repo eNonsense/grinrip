@@ -1,33 +1,46 @@
-"""Tests des boîtes de dialogue (ui.py), avec un faux zenity."""
+"""Tests de l'interface (ui.py, dialogs.py, progress_window.py), sans afficher de fenêtre."""
 
 import io
 import unittest
 
 from grinrip import ui
+from grinrip.dialogs import Answer, countdown_text
+from grinrip.progress_window import remaining_text
 
 
-def zenity_returning(code: int):
-    calls: list[list[str]] = []
+def answering(answer: Answer):
+    """Fausse fenêtre de question : mémorise ce qu'elle affiche et renvoie `answer`."""
+    calls: list[tuple[str, str, int]] = []
 
-    def run(args: list[str]) -> int:
-        calls.append(args)
-        return code
+    def ask(title: str, text: str, timeout: int) -> Answer:
+        calls.append((title, text, timeout))
+        return answer
 
-    run.calls = calls  # type: ignore[attr-defined]
-    return run
+    ask.calls = calls  # type: ignore[attr-defined]
+    return ask
 
 
 class FakeProgress:
-    """Faux processus zenity --progress : mémorise ce qu'il reçoit."""
+    """Faux processus progress_window.py : mémorise ce qu'il reçoit."""
 
     def __init__(self) -> None:
         self.stdin = io.StringIO()
+        self.received: str | None = None  # contenu reçu, une fois l'entrée fermée
         self.exit_code: int | None = None
         self.terminated = False
         self.args: list[str] = []
 
     def __call__(self, args: list[str]) -> "FakeProgress":
         self.args = args
+        real_close = self.stdin.close
+
+        def close() -> None:  # fermer l'entrée termine la fenêtre
+            self.received = self.stdin.getvalue()
+            real_close()
+            if self.exit_code is None:
+                self.exit_code = 0
+
+        self.stdin.close = close  # type: ignore[method-assign]
         return self
 
     def poll(self) -> int | None:
@@ -35,75 +48,87 @@ class FakeProgress:
 
     def terminate(self) -> None:
         self.terminated = True
-        self.exit_code = -15
 
     def wait(self, timeout: float | None = None) -> int:
         return self.exit_code or 0
 
     def lines(self) -> list[str]:
-        return self.stdin.getvalue().splitlines()
+        return (self.received if self.received is not None else self.stdin.getvalue()).splitlines()
 
 
 class AskRipTest(unittest.TestCase):
     def test_answers(self) -> None:
-        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_OK)))
-        self.assertFalse(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_CANCEL)))
-        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_TIMEOUT)))
+        self.assertTrue(ui.ask_rip("FILM", 30, ask=answering(Answer.YES)))
+        self.assertFalse(ui.ask_rip("FILM", 30, ask=answering(Answer.NO)))
+        self.assertTrue(ui.ask_rip("FILM", 30, ask=answering(Answer.TIMEOUT)))
 
     def test_display_failure_starts_rip(self) -> None:
-        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(255)))
+        self.assertTrue(ui.ask_rip("FILM", 30, ask=answering(Answer.UNAVAILABLE)))
 
-    def test_command(self) -> None:
-        run = zenity_returning(0)
-        ui.ask_rip("FILM <&>", 12, run=run)
-        args = run.calls[0]
-        self.assertEqual(args[:2], ["zenity", "--question"])
-        self.assertEqual(args[args.index("--timeout") + 1], "12")
-        self.assertIn("--no-markup", args)  # le nom du DVD est affiché tel quel
-        self.assertIn("FILM <&>", args[args.index("--text") + 1])
-        self.assertNotIn("épisodes", args[args.index("--text") + 1])
+    def test_text_and_timeout(self) -> None:
+        ask = answering(Answer.YES)
+        ui.ask_rip("FILM <&>", 12, ask=ask)
+        title, text, timeout = ask.calls[0]
+        self.assertEqual((title, timeout), ("Grinrip", 12))
+        self.assertIn("FILM <&>", text)
+        self.assertNotIn("épisodes", text)
 
     def test_series_mentions_episodes(self) -> None:
-        run = zenity_returning(0)
-        ui.ask_rip("SERIE", 20, episodes=3, run=run)
-        self.assertIn("DVD de série : 3 épisodes.", run.calls[0][run.calls[0].index("--text") + 1])
+        ask = answering(Answer.YES)
+        ui.ask_rip("SERIE", 30, episodes=3, ask=ask)
+        self.assertIn("DVD de série : 3 épisodes.", ask.calls[0][1])
+
+    def test_countdown_text(self) -> None:
+        self.assertEqual(countdown_text(30), "Sans réponse, le rip démarre dans 30 secondes.")
+        self.assertEqual(countdown_text(1), "Sans réponse, le rip démarre dans 1 seconde.")
 
 
 class ErrorTest(unittest.TestCase):
     def test_error(self) -> None:
-        run = zenity_returning(0)
-        ui.show_error("Échec du rip", run)
-        self.assertEqual(run.calls[0][:2], ["zenity", "--error"])
-        self.assertIn("Échec du rip", run.calls[0])
+        shown: list[tuple[str, str]] = []
+        ui.show_error("Échec du rip", show=lambda title, message: shown.append((title, message)) or True)
+        self.assertEqual(shown, [("Grinrip", "Échec du rip")])
 
 
 class ProgressTest(unittest.TestCase):
-    def test_updates_are_sent(self) -> None:
+    def test_window_is_a_separate_python_process(self) -> None:
         fake = FakeProgress()
-        with ui.ProgressWindow("Encodage de A & B", start=fake) as window:
-            window.update(12.7, "Titre <1> &\nsuite")
+        with ui.ProgressWindow("Encodage de A & B", start=fake):
+            pass
+        self.assertTrue(fake.args[1].endswith("progress_window.py"))
+        self.assertEqual(fake.args[2:], ["Grinrip", "Encodage de A & B"])
+
+    def test_updates_are_sent_then_input_closed(self) -> None:
+        fake = FakeProgress()
+        with ui.ProgressWindow("Encodage", start=fake) as window:
+            window.update(12.75, "Titre <1> &\nsuite")
             window.update(150)
             window.update(-3)
-        self.assertIn("Encodage de A &amp; B", fake.args)
-        self.assertEqual(fake.lines(), ["# Titre <1> & suite", "12", "99", "0"])
-        self.assertTrue(fake.terminated)
+        self.assertEqual(fake.lines(), ["# Titre <1> & suite", "12.8", "100.0", "0.0"])
+        self.assertFalse(fake.terminated)  # fermée proprement, par la fin de son entrée
 
     def test_cancel(self) -> None:
         fake = FakeProgress()
         with ui.ProgressWindow("Encodage", start=fake) as window:
             self.assertFalse(window.cancelled)
-            fake.exit_code = ui.ZENITY_CANCEL  # clic sur Annuler
+            fake.exit_code = ui.PROGRESS_CANCELLED  # « Annuler » confirmé
             self.assertTrue(window.cancelled)
             window.update(50)
         self.assertEqual(fake.lines(), [])
-        self.assertFalse(fake.terminated)
 
-    def test_closed_pipe_is_ignored(self) -> None:
+    def test_window_failure_is_not_a_cancel(self) -> None:
         fake = FakeProgress()
-        fake.stdin.close()
-        fake.stdin.write = lambda text: (_ for _ in ()).throw(BrokenPipeError())  # type: ignore[method-assign]
         with ui.ProgressWindow("Encodage", start=fake) as window:
-            window.update(10)
+            fake.exit_code = 2  # pas d'affichage graphique
+            self.assertFalse(window.cancelled)
+            window.update(10)  # ignoré sans erreur
+
+    def test_remaining_time(self) -> None:
+        self.assertEqual(remaining_text(0, 5, 0, 10), "Temps restant : estimation en cours…")
+        self.assertEqual(remaining_text(0, 600, 0, 10), "Temps restant : 1 h 30 min")
+        self.assertEqual(remaining_text(0, 600, 0, 50), "Temps restant : 10 min")
+        self.assertEqual(remaining_text(0, 20, 0, 98), "Temps restant : moins d'une minute")
+        self.assertEqual(remaining_text(100, 700, 20, 30), "Temps restant : 1 h 10 min")
 
 
 if __name__ == "__main__":

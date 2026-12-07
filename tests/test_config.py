@@ -31,7 +31,7 @@ class ConfigTest(unittest.TestCase):
     def test_defaults_match_brief(self) -> None:
         config = load_config(self.path)  # fichier absent : valeurs par défaut
         self.assertEqual(config.destination, Path.home() / "Vidéos" / "grinrip")
-        self.assertEqual(config.dialog_timeout, 20)
+        self.assertEqual(config.dialog_timeout, 30)
         self.assertEqual(config.episode_min_minutes, 20)
         self.assertEqual(config.preset, "Fast 1080p30")
         self.assertEqual(config.encoder_preset, "fast")
@@ -52,7 +52,7 @@ class ConfigTest(unittest.TestCase):
         config = load_config(self.path)
         self.assertEqual(config.destination, Path("/srv/films"))
         self.assertEqual(config.subtitle_languages, ("fr", "es", "ko"))
-        self.assertEqual(config.dialog_timeout, 20)
+        self.assertEqual(config.dialog_timeout, 30)
 
     def test_transfer_enabled(self) -> None:
         self.write("[transfer]\nenabled = yes\nmethod = SCP\nhost = moi@nas\nremote_path = /films\n")

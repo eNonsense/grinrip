@@ -54,6 +54,16 @@ class DependencyTest(unittest.TestCase):
         self.assertFalse(is_available(DVDCSS, find_library=nothing_found))
         self.assertTrue(is_available(DVDCSS, find_library=everything_found))
 
+    def test_python_module_and_typelib_lookup(self) -> None:
+        gi = Dependency("PyGObject", "fenêtres", "python3-gi", python_module="gi")
+        gtk = Dependency("GTK 3", "fenêtres", "gir1.2-gtk-3.0", typelib="Gtk-3.0")
+        self.assertFalse(is_available(gi, find_module=nothing_found))
+        self.assertTrue(is_available(gi, find_module=everything_found))
+        self.assertFalse(is_available(gtk, find_gir=nothing_found))
+        self.assertTrue(is_available(gtk, find_gir=everything_found))
+        self.assertTrue(is_available(Dependency("json", "test", "python3", python_module="json")))
+        self.assertFalse(is_available(Dependency("x", "test", "x", python_module="module_qui_n_existe_pas")))
+
     def test_find_missing(self) -> None:
         missing = find_missing([HANDBRAKE, DVDCSS], which=nothing_found, find_library=everything_found)
         self.assertEqual(missing, [HANDBRAKE])

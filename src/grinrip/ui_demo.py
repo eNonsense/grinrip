@@ -5,9 +5,9 @@ import time
 from grinrip import ui
 
 
-def run_demo(timeout: int = 20) -> int:
+def run_demo(timeout: int = 30) -> int:
     print(f"1/3 Question (répondre Oui, Non, ou attendre {timeout} s)…")
-    accepted = ui.ask_rip("DVD_DE_DEMONSTRATION", timeout)
+    accepted = ui.ask_rip("DVD_DE_DEMONSTRATION", timeout, episodes=2)
     print("    → rip accepté" if accepted else "    → rip refusé")
 
     print("2/3 Progression sur 10 s (le bouton Annuler doit l'interrompre)…")

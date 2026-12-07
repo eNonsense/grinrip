@@ -1,4 +1,4 @@
-"""Tests du scénario complet (rip.py, jobs.py, logs.py) : DVD, zenity, TMDb et HandBrake simulés."""
+"""Tests du scénario complet (rip.py, jobs.py, logs.py) : DVD, fenêtres, TMDb et HandBrake simulés."""
 
 import tempfile
 import unittest
@@ -75,7 +75,7 @@ class RipTest(unittest.TestCase):
 
     def test_series_dvd_is_fully_ripped_then_ejected(self) -> None:
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
-        self.mocks["ask_rip"].assert_called_once_with("PATH_OFTHE_DRAGON_SCN", 20, 2)
+        self.mocks["ask_rip"].assert_called_once_with("PATH_OFTHE_DRAGON_SCN", 30, 2)
         self.assertEqual([p.name for p in self.encoded],
                          ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
         # Progression globale : épisode 1 à 50 % → 25 %, épisode 2 à 50 % → 75 %.

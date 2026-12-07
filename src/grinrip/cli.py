@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Commande de test, absente de l'aide : affiche chaque boîte de dialogue.
     demo = commands.add_parser("demo-ui")
-    demo.add_argument("--timeout", type=int, default=20, help="délai de la question, en secondes")
+    demo.add_argument("--timeout", type=int, default=30, help="délai de la question, en secondes")
 
     return parser
 
