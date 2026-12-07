@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 from grinrip.config import TransferSettings
+from grinrip.read_progress import read_fraction
 
 SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
 POLL_SECONDS = 0.5
@@ -34,6 +35,8 @@ class TransferCommand:
     stdin: str | None = None  # commandes lues par sftp
 
 
+# Reçoit la part déjà copiée (0 à 1) ; renvoie False pour interrompre la copie.
+CopyProgress = Callable[[float], bool]
 # Lance la copie : (commande, fichier où écrire son journal) → processus.
 Starter = Callable[[TransferCommand, IO[bytes] | None], subprocess.Popen]
 
@@ -104,13 +107,19 @@ def start_copy(command: TransferCommand, log: IO[bytes] | None) -> subprocess.Po
     return process
 
 
-def copy_file(settings: TransferSettings, local: Path, keep_going: Callable[[], bool],
+def copy_file(settings: TransferSettings, local: Path, on_progress: CopyProgress,
               log_path: Path | None = None, start: Starter = start_copy) -> None:
-    """Copie `local` vers le disque réseau ; `keep_going` renvoie False pour l'interrompre."""
+    """Copie `local` vers le disque réseau ; `on_progress` renvoie False pour l'interrompre."""
     log = log_path.open("ab") if log_path else None
     try:
         process = start(build_command(settings, local), log)
-        code = _wait(process, keep_going)
+        copied = [0.0]  # la plus grande part lue : la barre ne recule pas quand le fichier est refermé
+
+        def tick() -> bool:
+            copied[0] = max(copied[0], _read_fraction(process, local))
+            return on_progress(copied[0])
+
+        code = _wait(process, tick)
     finally:
         if log:
             log.close()
@@ -118,6 +127,13 @@ def copy_file(settings: TransferSettings, local: Path, keep_going: Callable[[], 
         raise TransferError("copie annulée")
     if code != 0:
         raise TransferError(f"{settings.method} a échoué (code {code}) vers {settings.host}.")
+
+
+def _read_fraction(process: subprocess.Popen, local: Path) -> float:
+    """Part du fichier lue par la commande de copie ; 0 si elle ne l'a pas ouvert."""
+    pid = getattr(process, "pid", None)
+    fraction = read_fraction(pid, local) if isinstance(pid, int) else None
+    return fraction if fraction is not None else 0.0
 
 
 def _wait(process: subprocess.Popen, keep_going: Callable[[], bool]) -> int | None:

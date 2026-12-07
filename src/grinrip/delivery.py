@@ -28,9 +28,14 @@ def copy_all(files: list[Path], config: Config, log_dir: Path) -> bool:
     log_path = log_dir / "transfer.log"
     with ui.ProgressWindow(f"Copie vers {host}") as window:
         for done, path in enumerate(files):
-            window.update(done / len(files) * 100, f"Copie de {path.name} vers {host}…")
+            def on_progress(fraction: float, path: Path = path, done: int = done) -> bool:
+                window.update((done + fraction) / len(files) * 100,
+                              f"Copie de {path.name} vers {host} : {fraction * 100:.0f} %")
+                return not window.cancelled
+
+            on_progress(0.0)
             try:
-                copy_file(config.transfer, path, lambda: not window.cancelled, log_path)
+                copy_file(config.transfer, path, on_progress, log_path)
             except TransferError as error:
                 logger.error("Copie de %s : %s", path.name, error)
                 ui.show_error(f"Le film est encodé, mais sa copie vers {host} a échoué : {error}\n\n"

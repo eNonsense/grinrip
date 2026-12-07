@@ -121,17 +121,19 @@ class CopyFileTest(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def copy(self, process: FakeCopy, keep_going=lambda: True) -> None:
+    def copy(self, process: FakeCopy, on_progress=lambda fraction: True) -> None:
         def start(command: TransferCommand, log) -> FakeCopy:
             self.started.append(command)
             self.assertIsNotNone(log)  # la sortie de la commande va dans le journal
             return process
 
-        copy_file(settings("sftp"), FILM, keep_going, self.log, start)
+        copy_file(settings("sftp"), FILM, on_progress, self.log, start)
 
     def test_success(self) -> None:
-        self.copy(FakeCopy(0, polls=2))
+        seen: list[float] = []
+        self.copy(FakeCopy(0, polls=2), on_progress=lambda fraction: seen.append(fraction) or True)
         self.assertEqual(self.started[0].args[0], "sftp")
+        self.assertEqual(seen, [0.0, 0.0])  # faux processus sans pid : avancement inconnu
 
     def test_failure(self) -> None:
         with self.assertRaisesRegex(TransferError, r"sftp a échoué \(code 1\) vers myserver"):
@@ -140,7 +142,7 @@ class CopyFileTest(unittest.TestCase):
     def test_cancel_stops_the_copy(self) -> None:
         process = FakeCopy(0, polls=5)
         with self.assertRaisesRegex(TransferError, "annulée"):
-            self.copy(process, keep_going=lambda: False)
+            self.copy(process, on_progress=lambda fraction: False)
         self.assertTrue(process.terminated)
 
     def test_real_process_gets_the_sftp_script(self) -> None:

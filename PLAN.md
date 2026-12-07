@@ -40,6 +40,7 @@ grinrip/
 │       ├── encode.py     exécution de l'encodage, progression, annulation, fichier .part
 │       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp) et vérification du dossier distant
 │       ├── delivery.py   fin du rip : copie des films, ouverture du dossier des films
+│       ├── read_progress.py  avancement d'une copie, lu dans /proc/PID/fdinfo
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
