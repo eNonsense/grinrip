@@ -73,7 +73,7 @@ class ConfigTest(unittest.TestCase):
         self.assert_invalid("[subtitles]\nforced = peut-être\n", "yes ou no")
         self.assert_invalid("[audio]\ndub_language = fra\n", "deux lettres")
         self.assert_invalid("[subtitles]\nlanguages = fr, english\n", "english")
-        self.assert_invalid("[transfer]\nmethod = ftp\n", "rsync ou scp")
+        self.assert_invalid("[transfer]\nmethod = ftp\n", "rsync, scp ou sftp")
         self.assert_invalid("[encoding]\nencoder_preset = turbo\n", "veryfast")
         self.assert_invalid("[transfer]\nenabled = yes\n", "obligatoires")
 

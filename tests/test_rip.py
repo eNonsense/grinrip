@@ -9,6 +9,7 @@ from grinrip import rip
 from grinrip.encode import EncodeCancelled, EncodeError
 from grinrip.logs import single_instance
 from grinrip.scan import parse_scan_output
+from grinrip.transfer import TransferError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MOUNT = Path("/media/moi/PATH_OFTHE_DRAGON_SCN")
@@ -51,6 +52,7 @@ class RipTest(unittest.TestCase):
             "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
             "tmdb": mock.patch.object(rip, "find_original_language", return_value=None),
             "encode_to": mock.patch.object(rip, "encode_to", side_effect=self._encode),
+            "copy_file": mock.patch.object(rip, "copy_file"),
         }
         self.mocks = {name: patch.start() for name, patch in self.patches.items()}
         self.addCleanup(mock.patch.stopall)
@@ -131,6 +133,35 @@ class RipTest(unittest.TestCase):
         self.encode_effect = EncodeError("échec")
         self.run_rip()
         self.assertNotIn("éjecté", self.mocks["show_error"].call_args[0][0])
+
+    def enable_transfer(self) -> None:
+        with self.config.open("a", encoding="utf-8") as config:
+            config.write("[transfer]\nenabled = yes\nmethod = sftp\nhost = myserver\nremote_path = /films\n")
+
+    def test_no_copy_when_transfer_is_disabled(self) -> None:
+        self.run_rip()
+        self.mocks["copy_file"].assert_not_called()
+
+    def test_episodes_are_copied_after_ejection(self) -> None:
+        self.enable_transfer()
+        self.mocks["copy_file"].side_effect = lambda *args: self.mocks["eject"].assert_called_once()
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        copied = [call.args[1].name for call in self.mocks["copy_file"].call_args_list]
+        self.assertEqual(copied, ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
+        self.assertEqual(self.windows[1].updates[-1], (100, "Copie terminée."))
+        self.assertIn("Copié vers myserver : PATH_OFTHE_DRAGON_SCN_E02.mkv",
+                      (self.log_dir / "grinrip.log").read_text(encoding="utf-8"))
+
+    def test_copy_failure_keeps_the_local_file(self) -> None:
+        self.enable_transfer()
+        self.mocks["copy_file"].side_effect = TransferError("sftp a échoué (code 1) vers myserver.")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.mocks["eject"].assert_called_once_with("/dev/sr0")
+        self.mocks["copy_file"].assert_called_once()  # pas d'autre essai après un échec
+        message = self.mocks["show_error"].call_args[0][0]
+        self.assertIn("copie vers myserver a échoué : sftp a échoué (code 1)", message)
+        self.assertIn("PATH_OFTHE_DRAGON_SCN_E01.mkv", message)
+        self.assertIn("transfer.log", message)
 
     def test_second_rip_while_one_is_running(self) -> None:
         with single_instance(self.log_dir) as alone:

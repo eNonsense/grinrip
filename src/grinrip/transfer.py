@@ -1,0 +1,97 @@
+"""Copie des films encodés vers un disque réseau, avec rsync, scp ou sftp.
+
+L'authentification se fait par clé SSH. BatchMode interdit toute question (mot
+de passe, phrase de passe) : grinrip tourne sans terminal pour y répondre.
+Le fichier local est toujours conservé, que la copie réussisse ou non.
+
+Selon la méthode, un fichier incomplet ne prend jamais le nom final :
+- rsync écrit dans un fichier temporaire caché, renommé à la fin ;
+- sftp envoie NOM.mkv.part puis le renomme (convient aux comptes « sftp seul ») ;
+- scp écrit directement sous le nom final : une copie interrompue laisse un fichier tronqué.
+"""
+
+import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import IO
+
+from grinrip.config import TransferSettings
+
+SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
+POLL_SECONDS = 0.5
+
+
+class TransferError(Exception):
+    """Échec de la copie ; le message est destiné à l'utilisateur."""
+
+
+@dataclass(frozen=True)
+class TransferCommand:
+    args: list[str]
+    stdin: str | None = None  # commandes lues par sftp
+
+
+# Lance la copie : (commande, fichier où écrire son journal) → processus.
+Starter = Callable[[TransferCommand, IO[bytes] | None], subprocess.Popen]
+
+
+def remote_file(settings: TransferSettings, local: Path) -> str:
+    return str(PurePosixPath(settings.remote_path) / local.name)
+
+
+def build_command(settings: TransferSettings, local: Path) -> TransferCommand:
+    target = remote_file(settings, local)
+    if settings.method == "rsync":
+        return TransferCommand(["rsync", "-e", "ssh " + " ".join(SSH_OPTIONS), "--",
+                                str(local), f"{settings.host}:{target}"])
+    if settings.method == "scp":
+        return TransferCommand(["scp", *SSH_OPTIONS, "--", str(local), f"{settings.host}:{target}"])
+    partial = target + ".part"
+    script = (f"put {sftp_quote(str(local))} {sftp_quote(partial)}\n"
+              f"rename {sftp_quote(partial)} {sftp_quote(target)}\n")
+    return TransferCommand(["sftp", *SSH_OPTIONS, "-b", "-", settings.host], script)
+
+
+def sftp_quote(text: str) -> str:
+    """Argument d'une commande sftp, entre guillemets (espaces, accents, guillemets)."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def start_copy(command: TransferCommand, log: IO[bytes] | None) -> subprocess.Popen:
+    process = subprocess.Popen(
+        command.args, stdin=subprocess.PIPE if command.stdin else subprocess.DEVNULL,
+        stdout=log or subprocess.DEVNULL, stderr=log or subprocess.DEVNULL,
+    )
+    if command.stdin and process.stdin:
+        process.stdin.write(command.stdin.encode("utf-8"))
+        process.stdin.close()
+    return process
+
+
+def copy_file(settings: TransferSettings, local: Path, keep_going: Callable[[], bool],
+              log_path: Path | None = None, start: Starter = start_copy) -> None:
+    """Copie `local` vers le disque réseau ; `keep_going` renvoie False pour l'interrompre."""
+    log = log_path.open("ab") if log_path else None
+    try:
+        process = start(build_command(settings, local), log)
+        code = _wait(process, keep_going)
+    finally:
+        if log:
+            log.close()
+    if code is None:
+        raise TransferError("copie annulée")
+    if code != 0:
+        raise TransferError(f"{settings.method} a échoué (code {code}) vers {settings.host}.")
+
+
+def _wait(process: subprocess.Popen, keep_going: Callable[[], bool]) -> int | None:
+    """Code de sortie du processus, ou None s'il a été interrompu."""
+    while True:
+        try:
+            return process.wait(timeout=POLL_SECONDS)
+        except subprocess.TimeoutExpired:
+            if not keep_going():
+                process.terminate()
+                process.wait()
+                return None

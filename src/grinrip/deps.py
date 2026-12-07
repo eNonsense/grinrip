@@ -47,6 +47,7 @@ TRANSFER_DEPENDENCIES = {
         Dependency("ssh", "connexion au disque réseau", "openssh-client", command="ssh"),
     ),
     "scp": (Dependency("scp", "copie vers le disque réseau", "openssh-client", command="scp"),),
+    "sftp": (Dependency("sftp", "copie vers le disque réseau", "openssh-client", command="sftp"),),
 }
 
 

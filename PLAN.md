@@ -38,7 +38,7 @@ grinrip/
 │       ├── naming.py     nom du fichier de sortie (numéro si déjà existant)
 │       ├── encode_command.py  construction de la commande HandBrakeCLI
 │       ├── encode.py     exécution de l'encodage, progression, annulation, fichier .part
-│       ├── transfer.py   copie SFTP par rsync ou scp
+│       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp)
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
@@ -148,7 +148,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 ### Étape 12 : copie SFTP (`transfer.py`)
 
-- Si activée : `rsync -e ssh` (ou `scp`) vers `hôte:chemin`, par clé SSH, après l'encodage ; le fichier local est conservé ; un échec de copie est signalé sans perdre le fichier.
+- Si activée : `rsync -e ssh`, `scp` ou `sftp` (envoi en `.part` puis renommage) vers `hôte:chemin`, par clé SSH, après l'encodage ; le fichier local est conservé ; un échec de copie est signalé sans perdre le fichier.
 - **Test (unitaire) :** la commande construite.
 - **Test (manuel) :** copie vers `localhost` ou vers le disque réseau réel.
 

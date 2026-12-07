@@ -7,7 +7,7 @@ from pathlib import Path
 from grinrip import config_values as values
 from grinrip.config_template import DEFAULT_CONFIG_TEXT
 
-TRANSFER_METHODS = ("rsync", "scp")
+TRANSFER_METHODS = ("rsync", "scp", "sftp")
 ENCODER_PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow")
 
 
@@ -115,7 +115,7 @@ def _build_transfer(parser: configparser.ConfigParser) -> TransferSettings:
         remote_path=parser.get("transfer", "remote_path"),
     )
     if transfer.method not in TRANSFER_METHODS:
-        raise ValueError(f"[transfer] method doit valoir {' ou '.join(TRANSFER_METHODS)}.")
+        raise ValueError(f"[transfer] method doit valoir {', '.join(TRANSFER_METHODS[:-1])} ou {TRANSFER_METHODS[-1]}.")
     if transfer.enabled and not (transfer.host and transfer.remote_path):
         raise ValueError("[transfer] host et remote_path sont obligatoires si enabled = yes.")
     return transfer

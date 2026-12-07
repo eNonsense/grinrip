@@ -52,9 +52,10 @@ api_key =
 [transfer]
 # Copie du film vers un disque réseau après l'encodage (yes / no).
 enabled = no
-# Commande utilisée : rsync ou scp. L'authentification se fait par clé SSH.
+# Commande utilisée : rsync, scp ou sftp. L'authentification se fait par clé SSH.
+# sftp convient aux comptes limités au SFTP, où rsync est refusé.
 method = rsync
-# Serveur, sous la forme utilisateur@serveur.
+# Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/.ssh/config.
 host =
 # Dossier de destination sur le serveur.
 remote_path =

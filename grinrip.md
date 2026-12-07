@@ -85,4 +85,4 @@ Le fichier produit doit conserver ce fonctionnement :
 ## Pour aller plus loin
 
 D'autres besoins à prendre en considération :
-- pouvoir copier le fichier généré sur un disque réseau (SFTP) après l'encodage. Cette copie s'active dans le fichier de configuration ; le fichier local est conservé ; l'authentification se fait par clé SSH. La copie utilise les commandes `rsync` ou `scp` du système, sans bibliothèque Python supplémentaire.
+- pouvoir copier le fichier généré sur un disque réseau (SFTP) après l'encodage. Cette copie s'active dans le fichier de configuration ; le fichier local est conservé ; l'authentification se fait par clé SSH. La copie utilise les commandes `rsync`, `scp` ou `sftp` du système, sans bibliothèque Python supplémentaire ; `sftp` convient aux comptes limités au SFTP, et un fichier incomplet n'y prend jamais le nom final. La copie a lieu après l'éjection du DVD ; en cas d'échec, un message indique où se trouve le fichier local.

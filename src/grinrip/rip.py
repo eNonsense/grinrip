@@ -1,7 +1,8 @@
 """Commande rip : le scénario complet, de l'insertion du DVD à son éjection.
 
 DVD vidéo ? → analyse → question → langue d'origine → encodage de chaque titre
-→ éjection. En cas d'échec : éjection et message d'erreur. Sur « Non », ou
+→ éjection → copie vers le disque réseau si activée. En cas d'échec : éjection
+et message d'erreur ; un échec de copie laisse le film sur le disque local. Sur « Non », ou
 annulation pendant l'encodage : arrêt sans éjection ni message.
 """
 
@@ -18,6 +19,7 @@ from grinrip.logs import close_logging, default_log_dir, setup_logging, single_i
 from grinrip.scan import ScanError, scan_disc
 from grinrip.titles import select_titles
 from grinrip.tmdb import find_original_language
+from grinrip.transfer import TransferError, copy_file
 
 logger = logging.getLogger("grinrip")
 
@@ -48,10 +50,10 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
             return EXIT_OK
         device = disc.find_device(mount_point)
         try:
-            code = _rip(mount_point, device, config_path, excerpt_seconds, log_dir)
+            return _rip(mount_point, device, config_path, excerpt_seconds, log_dir)
         except EncodeCancelled:
             logger.info("Encodage annulé par l'utilisateur.")
-            code = EXIT_CANCELLED
+            return EXIT_CANCELLED
         except (ConfigError, ScanError, EncodeError) as error:
             logger.error("Échec : %s", error)
             _fail(device, str(error), log_file)
@@ -60,10 +62,6 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
             logger.exception("Erreur inattendue")
             _fail(device, "Erreur inattendue.", log_file)
             return EXIT_FAILED
-        if code != EXIT_OK or device is None:
-            return code
-        _eject(device)
-        return code
 
 
 def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_seconds: int | None,
@@ -82,6 +80,28 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_secon
     for job in jobs:
         logger.info("Encodage prévu : %s", describe_job(job))
     _encode_all(mount_point, name, jobs, config, excerpt_seconds, log_dir)
+    if device is not None:
+        _eject(device)
+    if not config.transfer.enabled:
+        return EXIT_OK
+    return _transfer_all([job.output for job in jobs], config, log_dir)
+
+
+def _transfer_all(files: list[Path], config: Config, log_dir: Path) -> int:
+    """Copie les films vers le disque réseau ; en cas d'échec, ils restent sur le disque local."""
+    host = config.transfer.host
+    with ui.ProgressWindow(f"Copie vers {host}") as window:
+        for done, path in enumerate(files):
+            window.update(done / len(files) * 100, f"Copie de {path.name} vers {host}…")
+            try:
+                copy_file(config.transfer, path, lambda: not window.cancelled, log_dir / "transfer.log")
+            except TransferError as error:
+                logger.error("Copie de %s : %s", path.name, error)
+                ui.show_error(f"Le film est encodé, mais sa copie vers {host} a échoué : {error}\n\n"
+                              f"Il est conservé ici : {path}\nDétails : {log_dir / 'transfer.log'}")
+                return EXIT_FAILED
+            logger.info("Copié vers %s : %s", host, path.name)
+        window.update(100, "Copie terminée.")
     return EXIT_OK
 
 
