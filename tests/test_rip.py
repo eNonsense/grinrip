@@ -1,0 +1,143 @@
+"""Tests du scénario complet (rip.py, jobs.py, logs.py) : DVD, zenity, TMDb et HandBrake simulés."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from grinrip import rip
+from grinrip.encode import EncodeCancelled, EncodeError
+from grinrip.logs import single_instance
+from grinrip.scan import parse_scan_output
+
+FIXTURES = Path(__file__).parent / "fixtures"
+MOUNT = Path("/media/moi/PATH_OFTHE_DRAGON_SCN")
+
+
+class FakeWindow:
+    def __init__(self, text: str) -> None:
+        self.updates: list[tuple[float, str | None]] = []
+        self.cancelled = False
+
+    def __enter__(self) -> "FakeWindow":
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        pass
+
+    def update(self, percent: float, text: str | None = None) -> None:
+        self.updates.append((percent, text))
+
+
+class RipTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self._tmp.name)
+        self.log_dir = tmp / "cache"
+        self.config = tmp / "config"
+        self.config.write_text(f"[general]\ndestination = {tmp / 'films'}\n", encoding="utf-8")
+        self.scan = parse_scan_output((FIXTURES / "scan_path_of_the_dragon.txt").read_text(encoding="utf-8"))
+        self.encoded: list[Path] = []
+        self.windows: list[FakeWindow] = []
+        self.encode_effect: Exception | None = None
+        self.patches = {
+            "is_video_dvd": mock.patch.object(rip.disc, "is_video_dvd", return_value=True),
+            "find_device": mock.patch.object(rip.disc, "find_device", return_value="/dev/sr0"),
+            "disc_name": mock.patch.object(rip.disc, "disc_name", return_value="PATH_OFTHE_DRAGON_SCN"),
+            "eject": mock.patch.object(rip.disc, "eject", return_value=True),
+            "scan_disc": mock.patch.object(rip, "scan_disc", return_value=self.scan),
+            "ask_rip": mock.patch.object(rip.ui, "ask_rip", return_value=True),
+            "show_error": mock.patch.object(rip.ui, "show_error"),
+            "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
+            "tmdb": mock.patch.object(rip, "find_original_language", return_value=None),
+            "encode_to": mock.patch.object(rip, "encode_to", side_effect=self._encode),
+        }
+        self.mocks = {name: patch.start() for name, patch in self.patches.items()}
+        self.addCleanup(mock.patch.stopall)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _window(self, text: str) -> FakeWindow:
+        self.windows.append(FakeWindow(text))
+        return self.windows[-1]
+
+    def _encode(self, command_for, final_path: Path, on_progress, log_path) -> None:
+        command = command_for(final_path.with_name(final_path.name + ".part"))
+        self.assertIn("--stop-at", command)  # l'option --extrait est transmise
+        if self.encode_effect:
+            raise self.encode_effect
+        on_progress(50.0)
+        self.encoded.append(final_path)
+
+    def run_rip(self) -> int:
+        return rip.run_rip(MOUNT, self.config, excerpt_seconds=30, log_dir=self.log_dir, console=False)
+
+    def test_series_dvd_is_fully_ripped_then_ejected(self) -> None:
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.mocks["ask_rip"].assert_called_once_with("PATH_OFTHE_DRAGON_SCN", 20, 2)
+        self.assertEqual([p.name for p in self.encoded],
+                         ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
+        # Progression globale : épisode 1 à 50 % → 25 %, épisode 2 à 50 % → 75 %.
+        self.assertEqual([u[0] for u in self.windows[0].updates], [25.0, 75.0])
+        self.assertEqual(self.windows[0].updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 2/2 : 50 %")
+        self.mocks["eject"].assert_called_once_with("/dev/sr0")
+        self.mocks["show_error"].assert_not_called()
+
+    def test_journal(self) -> None:
+        self.run_rip()
+        journal = (self.log_dir / "grinrip.log").read_text(encoding="utf-8")
+        self.assertIn("titres [1, 2] choisis", journal)
+        self.assertIn("TMDb : aucun résultat", journal)
+        self.assertIn("VO en, audio [2:en, 1:fr]", journal)
+        self.assertIn("DVD éjecté.", journal)
+
+    def test_not_a_video_dvd(self) -> None:
+        self.mocks["is_video_dvd"].return_value = False
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.mocks["ask_rip"].assert_not_called()
+        self.mocks["eject"].assert_not_called()
+
+    def test_refused_stops_without_ejecting(self) -> None:
+        self.mocks["ask_rip"].return_value = False
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)
+        self.assertEqual(self.encoded, [])
+        self.mocks["tmdb"].assert_not_called()
+        self.mocks["eject"].assert_not_called()
+
+    def test_cancelled_encoding_stops_without_ejecting(self) -> None:
+        self.encode_effect = EncodeCancelled()
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)
+        self.mocks["eject"].assert_not_called()
+        self.mocks["show_error"].assert_not_called()
+
+    def test_encoding_failure_ejects_and_shows_error(self) -> None:
+        self.encode_effect = EncodeError("HandBrakeCLI a échoué (code 3).")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.mocks["eject"].assert_called_once_with("/dev/sr0")
+        message = self.mocks["show_error"].call_args[0][0]
+        self.assertIn("HandBrakeCLI a échoué (code 3).", message)
+        self.assertIn("Le DVD a été éjecté.", message)
+        self.assertIn("grinrip.log", message)
+
+    def test_unexpected_error_is_logged(self) -> None:
+        self.mocks["scan_disc"].side_effect = RuntimeError("bug")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertIn("Erreur inattendue", self.mocks["show_error"].call_args[0][0])
+        self.assertIn("RuntimeError: bug", (self.log_dir / "grinrip.log").read_text(encoding="utf-8"))
+
+    def test_failed_ejection_is_not_announced(self) -> None:
+        self.mocks["eject"].return_value = False
+        self.encode_effect = EncodeError("échec")
+        self.run_rip()
+        self.assertNotIn("éjecté", self.mocks["show_error"].call_args[0][0])
+
+    def test_second_rip_while_one_is_running(self) -> None:
+        with single_instance(self.log_dir) as alone:
+            self.assertTrue(alone)
+            self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.mocks["ask_rip"].assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

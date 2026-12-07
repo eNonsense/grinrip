@@ -46,21 +46,27 @@ class FakeProgress:
 
 class AskRipTest(unittest.TestCase):
     def test_answers(self) -> None:
-        self.assertTrue(ui.ask_rip("FILM", 20, zenity_returning(ui.ZENITY_OK)))
-        self.assertFalse(ui.ask_rip("FILM", 20, zenity_returning(ui.ZENITY_CANCEL)))
-        self.assertTrue(ui.ask_rip("FILM", 20, zenity_returning(ui.ZENITY_TIMEOUT)))
+        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_OK)))
+        self.assertFalse(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_CANCEL)))
+        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(ui.ZENITY_TIMEOUT)))
 
     def test_display_failure_starts_rip(self) -> None:
-        self.assertTrue(ui.ask_rip("FILM", 20, zenity_returning(255)))
+        self.assertTrue(ui.ask_rip("FILM", 20, run=zenity_returning(255)))
 
     def test_command(self) -> None:
         run = zenity_returning(0)
-        ui.ask_rip("FILM <&>", 12, run)
+        ui.ask_rip("FILM <&>", 12, run=run)
         args = run.calls[0]
         self.assertEqual(args[:2], ["zenity", "--question"])
         self.assertEqual(args[args.index("--timeout") + 1], "12")
         self.assertIn("--no-markup", args)  # le nom du DVD est affiché tel quel
         self.assertIn("FILM <&>", args[args.index("--text") + 1])
+        self.assertNotIn("épisodes", args[args.index("--text") + 1])
+
+    def test_series_mentions_episodes(self) -> None:
+        run = zenity_returning(0)
+        ui.ask_rip("SERIE", 20, episodes=3, run=run)
+        self.assertIn("DVD de série : 3 épisodes.", run.calls[0][run.calls[0].index("--text") + 1])
 
 
 class ErrorTest(unittest.TestCase):

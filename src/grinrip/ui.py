@@ -22,14 +22,15 @@ def run_quietly(args: list[str]) -> int:
     return subprocess.run(args, stderr=subprocess.DEVNULL, check=False).returncode
 
 
-def ask_rip(disc_name: str, timeout: int, run: Runner = run_quietly) -> bool:
-    """Demande s'il faut ripper le DVD.
+def ask_rip(disc_name: str, timeout: int, episodes: int = 1, run: Runner = run_quietly) -> bool:
+    """Demande s'il faut ripper le DVD (en précisant le nombre d'épisodes d'un DVD de série).
 
     Seul un « Non » explicite (ou la fermeture de la fenêtre) refuse : sans
     réponse dans le délai, ou si la fenêtre ne peut pas s'afficher, le rip démarre.
     """
+    series = f"DVD de série : {episodes} épisodes.\n" if episodes > 1 else ""
     text = (
-        f"Un DVD vidéo a été inséré : {disc_name}\n\n"
+        f"Un DVD vidéo a été inséré : {disc_name}\n{series}\n"
         "Voulez-vous le ripper ?\n"
         f"Sans réponse, le rip démarre dans {timeout} secondes."
     )

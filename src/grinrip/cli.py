@@ -8,6 +8,7 @@ from grinrip.check import run_check as check_command
 from grinrip.config import default_config_path
 from grinrip.install import run_setup as setup_command
 from grinrip.install import run_undo as undo_command
+from grinrip.rip import run_rip as rip_command
 from grinrip.scan_report import run_scan
 from grinrip.ui_demo import run_demo
 
@@ -37,7 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     rip = commands.add_parser("rip", help="ripper le DVD monté")
-    rip.add_argument("mount_point", help="point de montage du DVD")
+    rip.add_argument("mount_point", type=Path, help="point de montage du DVD")
+    rip.add_argument("--extrait", type=int, metavar="SECONDES",
+                     help="n'encoder que le début de chaque titre (pour tester)")
 
     scan = commands.add_parser("scan", help="analyser le DVD et afficher ses pistes (diagnostic)")
     scan.add_argument("mount_point", type=Path, help="point de montage du DVD")
@@ -58,8 +61,7 @@ def run_setup(args: argparse.Namespace) -> int:
 
 
 def run_rip(args: argparse.Namespace) -> int:
-    print(f"rip {args.mount_point} : pas encore implémenté (étape 11).")
-    return 0
+    return rip_command(args.mount_point, args.config, args.extrait)
 
 
 def run_scan_report(args: argparse.Namespace) -> int:
