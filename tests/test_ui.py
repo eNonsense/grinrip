@@ -92,6 +92,16 @@ class IconTest(unittest.TestCase):
         self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
         self.assertEqual(root.get("viewBox"), "0 0 512 512")
 
+    def test_icon_is_loaded_in_small_sizes(self) -> None:
+        """GTK ignore sans erreur une icône trop grande : la plus grande taille doit rester petite."""
+        self.assertEqual(dialogs.ICON_SIZES, progress_window.ICON_SIZES)
+        self.assertLessEqual(max(dialogs.ICON_SIZES), 128)
+        from gi.repository import GdkPixbuf
+
+        for size in dialogs.ICON_SIZES:
+            icon = GdkPixbuf.Pixbuf.new_from_file_at_size(str(dialogs.ICON_PATH), size, size)
+            self.assertEqual((icon.get_width(), icon.get_height()), (size, size))
+
 
 class ErrorTest(unittest.TestCase):
     def test_error(self) -> None:

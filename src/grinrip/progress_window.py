@@ -20,12 +20,14 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
 EXIT_DONE = 0
 EXIT_NO_DISPLAY = 2
 EXIT_CANCELLED = 3
 ICON_PATH = Path(__file__).with_name("grinrip.svg")
+ICON_SIZES = (16, 24, 32, 48, 64, 128)  # une image de 512 px serait ignorée sans erreur
 
 
 def remaining_text(started: float, now: float, first_percent: float, percent: float) -> str:
@@ -39,6 +41,22 @@ def remaining_text(started: float, now: float, first_percent: float, percent: fl
     return f"Temps restant : {minutes} min" if minutes else "Temps restant : moins d'une minute"
 
 
+def icon_pixbufs(sizes: tuple[int, ...]) -> list[GdkPixbuf.Pixbuf]:
+    """L'icône de Grinrip aux tailles demandées ; liste vide si elle est illisible."""
+    try:
+        return [GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICON_PATH), size, size) for size in sizes]
+    except GLib.Error:
+        return []
+
+
+def header_bar(title: str) -> Gtk.HeaderBar:
+    """Barre de titre dessinée par GTK, avec l'icône de Grinrip à gauche du titre."""
+    header = Gtk.HeaderBar(title=title, show_close_button=True)
+    for icon in icon_pixbufs((24,)):
+        header.pack_start(Gtk.Image.new_from_pixbuf(icon))
+    return header
+
+
 class ProgressApp:
     def __init__(self, title: str, text: str) -> None:
         self.exit_code = EXIT_DONE
@@ -46,6 +64,7 @@ class ProgressApp:
         self.first_percent = 0.0
         self.pending = b""
         self.window = Gtk.Window(title=title, border_width=12)
+        self.window.set_titlebar(header_bar(title))
         self.window.set_default_size(460, -1)
         self.window.connect("delete-event", self.on_close)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -109,10 +128,9 @@ def main() -> int:
     title, text = sys.argv[1], sys.argv[2]
     if not Gtk.init_check([])[0]:
         return EXIT_NO_DISPLAY
-    try:
-        Gtk.Window.set_default_icon_from_file(str(ICON_PATH))
-    except GLib.Error:
-        pass  # sans icône lisible, la fenêtre garde celle du thème
+    icons = icon_pixbufs(ICON_SIZES)
+    if icons:  # sans icône lisible, la fenêtre garde celle du thème
+        Gtk.Window.set_default_icon_list(icons)
     app = ProgressApp(title, text)
     Gtk.main()
     return app.exit_code
