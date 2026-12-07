@@ -96,6 +96,14 @@ class CheckRemoteTest(unittest.TestCase):
         with self.assertRaisesRegex(TransferError, r"myserver:/srv/video/grinrip/ est injoignable \(ssh: connect"):
             check_remote(settings("sftp"), run)
 
+    def test_connection_closed_is_not_the_cause(self) -> None:
+        def run(args, **options):
+            return subprocess.CompletedProcess(
+                args, 255, "", "ssh: Could not resolve hostname nas: Name or service not known\r\nConnection closed\r\n")
+
+        with self.assertRaisesRegex(TransferError, r"\(ssh: Could not resolve hostname nas: Name or service not known\)"):
+            check_remote(settings("sftp"), run)
+
     def test_no_answer(self) -> None:
         def run(args, **options):
             raise subprocess.TimeoutExpired(args, options["timeout"])

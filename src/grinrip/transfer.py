@@ -78,8 +78,14 @@ def check_remote(settings: TransferSettings, run: Callable[..., subprocess.Compl
     except subprocess.TimeoutExpired:
         raise TransferError(f"le disque réseau {where} ne répond pas.") from None
     if result.returncode != 0:
-        detail = result.stderr.strip().splitlines()[-1:] or ["sans détail"]
-        raise TransferError(f"le dossier {where} est injoignable ({detail[0]}).")
+        raise TransferError(f"le dossier {where} est injoignable ({error_detail(result.stderr)}).")
+
+
+def error_detail(stderr: str) -> str:
+    """La ligne d'erreur utile de ssh ou sftp ; « Connection closed », qui suit toujours, n'apprend rien."""
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    useful = [line for line in lines if line != "Connection closed"]
+    return (useful or lines or ["sans détail"])[-1]
 
 
 def sftp_quote(text: str) -> str:

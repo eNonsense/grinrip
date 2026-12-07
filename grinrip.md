@@ -17,7 +17,7 @@ Exception, les DVD de série : si le DVD contient au moins deux titres d'au moin
 - les titres de moins de la moitié de la durée du plus long sont ignorés (making-of, bonus).
 La boîte de dialogue indique alors le nombre d'épisodes trouvés.
 Une fois le rip terminé, le DVD est éjecté.
-Étape finale facultative (réglage `open_destination`, désactivé par défaut) : le dossier des films s'ouvre dans le gestionnaire de fichiers. C'est le dossier du disque réseau si une copie a été demandée et a réussi, sinon le dossier local.
+Étape finale facultative (réglage `open_destination`, activé par défaut) : le dossier des films s'ouvre dans le gestionnaire de fichiers. C'est le dossier du disque réseau si une copie a été demandée et a réussi, sinon le dossier local.
 En cas d'échec du rip, le DVD est éjecté et une boîte de dialogue informe l'utilisateur de l'erreur.
 
 ## Technique
@@ -86,4 +86,4 @@ Le fichier produit doit conserver ce fonctionnement :
 ## Pour aller plus loin
 
 D'autres besoins à prendre en considération :
-- pouvoir copier le fichier généré sur un disque réseau (SFTP) après l'encodage. Cette copie s'active dans le fichier de configuration ; le fichier local est conservé ; l'authentification se fait par clé SSH. La copie utilise les commandes `rsync`, `scp` ou `sftp` du système, sans bibliothèque Python supplémentaire ; `sftp` convient aux comptes limités au SFTP, et un fichier incomplet n'y prend jamais le nom final. La copie a lieu après l'éjection du DVD ; en cas d'échec, un message indique où se trouve le fichier local. Quand la copie est activée, grinrip vérifie avant tout (avant même l'analyse du DVD et la question) que le dossier distant est joignable ; sinon, c'est un échec : le DVD est éjecté et un message en donne la cause.
+- pouvoir copier le fichier généré sur un disque réseau (SFTP) après l'encodage. Cette copie s'active dans le fichier de configuration ; le fichier local est conservé ; l'authentification se fait par clé SSH. La copie utilise les commandes `rsync`, `scp` ou `sftp` du système, sans bibliothèque Python supplémentaire ; `sftp` convient aux comptes limités au SFTP, et un fichier incomplet n'y prend jamais le nom final. La copie a lieu après l'éjection du DVD ; en cas d'échec, un message indique où se trouve le fichier local. Quand la copie est activée, grinrip vérifie que le dossier distant est joignable, après s'être assuré qu'il s'agit d'un DVD vidéo et l'avoir analysé, mais avant la question. Sinon, le DVD n'est pas rippé : il est éjecté et un message explique la cause et les deux solutions, désactiver la copie ou corriger ses paramètres dans le fichier de configuration.

@@ -30,6 +30,10 @@ EXIT_FAILED = 1
 EXIT_CANCELLED = 2
 
 
+class RemoteUnreachable(Exception):
+    """Copie activée mais disque réseau injoignable ; le message explique quoi faire."""
+
+
 def run_rip(mount_point: Path, config_path: Path, excerpt_seconds: int | None = None,
             log_dir: Path | None = None, console: bool = True) -> int:
     log_dir = log_dir or default_log_dir()
@@ -56,26 +60,29 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
         except EncodeCancelled:
             logger.info("Encodage annulé par l'utilisateur.")
             return EXIT_CANCELLED
-        except (ConfigError, ScanError, EncodeError, TransferError) as error:
-            logger.error("Échec : %s", error)
+        except RemoteUnreachable as error:
+            logger.error("Disque réseau injoignable : rip abandonné.")
             _fail(device, str(error), log_file)
+            return EXIT_FAILED
+        except (ConfigError, ScanError, EncodeError) as error:
+            logger.error("Échec : %s", error)
+            _fail(device, f"Le rip a échoué : {error}", log_file)
             return EXIT_FAILED
         except Exception:
             logger.exception("Erreur inattendue")
-            _fail(device, "Erreur inattendue.", log_file)
+            _fail(device, "Le rip a échoué : Erreur inattendue.", log_file)
             return EXIT_FAILED
 
 
 def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_seconds: int | None,
          log_dir: Path) -> int:
     config = load_config(config_path)
-    if config.transfer.enabled:
-        check_remote(config.transfer)
-        logger.info("Disque réseau joignable : %s:%s", config.transfer.host, config.transfer.remote_path)
     name = disc.disc_name(mount_point, device)
     scan = scan_disc(mount_point)
     titles = select_titles(scan, config.episode_min_minutes)
     logger.info("DVD « %s » : titres %s choisis.", name, [t.index for t in titles])
+    if config.transfer.enabled:
+        _check_remote(config, config_path)
     if not ui.ask_rip(name, config.dialog_timeout, len(titles)):
         logger.info("Rip refusé par l'utilisateur.")
         return EXIT_CANCELLED
@@ -110,9 +117,25 @@ def _encode_all(mount_point: Path, name: str, jobs: list[RipJob], config: Config
             logger.info("Terminé : %s", job.output)
 
 
+def _check_remote(config: Config, config_path: Path) -> None:
+    """Vérifie, avant la question, que la copie prévue pourra se faire."""
+    try:
+        check_remote(config.transfer)
+    except TransferError as error:
+        logger.error("Vérification du disque réseau : %s", error)
+        raise RemoteUnreachable(
+            f"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais {error}\n\n"
+            f"Pour ripper ce DVD, dans la section [transfer] de {config_path} :\n"
+            "• soit désactivez la copie : enabled = no ;\n"
+            "• soit corrigez host et remote_path, puis vérifiez la clé SSH.\n"
+            "Réinsérez ensuite le DVD."
+        ) from error
+    logger.info("Disque réseau joignable : %s:%s", config.transfer.host, config.transfer.remote_path)
+
+
 def _fail(device: str | None, message: str, log_file: Path) -> None:
     ejected = device is not None and _eject(device)
-    ui.show_error(f"Le rip a échoué : {message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
+    ui.show_error(f"{message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
                   + f"Détails : {log_file}")
 
 

@@ -151,8 +151,8 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 - Si activée : `rsync -e ssh`, `scp` ou `sftp` (envoi en `.part` puis renommage) vers `hôte:chemin`, par clé SSH, après l'encodage ; le fichier local est conservé ; un échec de copie est signalé sans perdre le fichier.
 - **Test (unitaire) :** la commande construite.
-- Avant l'analyse du DVD : vérification que le dossier distant est joignable (`sftp` + `cd`, ou `ssh test -d` pour rsync) ; sinon échec avec message.
-- Étape finale facultative (`open_destination`) : ouverture du dossier des films dans Thunar, distant (`sftp://hôte/chemin`) si la copie a réussi, local sinon.
+- Après la reconnaissance et l'analyse du DVD, avant la question : vérification que le dossier distant est joignable (`sftp` + `cd`, ou `ssh test -d` pour rsync) ; sinon échec, avec un message qui propose de désactiver la copie ou de corriger ses paramètres.
+- Étape finale facultative (`open_destination`, activée par défaut) : ouverture du dossier des films dans Thunar, distant (`sftp://hôte/chemin`) si la copie a réussi, local sinon.
 - **Test (manuel) :** copie vers `localhost` ou vers le disque réseau réel.
 
 ### Étape 13 : validation sur d'autres DVD

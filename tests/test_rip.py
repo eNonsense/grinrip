@@ -154,16 +154,26 @@ class RipTest(unittest.TestCase):
         self.run_rip()
         self.mocks["copy_file"].assert_not_called()
         self.mocks["check_remote"].assert_not_called()
-        self.mocks["open_folder"].assert_not_called()
 
     def test_unreachable_remote_folder_stops_before_the_question(self) -> None:
         self.enable_transfer()
         self.mocks["check_remote"].side_effect = TransferError("le dossier myserver:/films est injoignable (refus).")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
-        self.mocks["scan_disc"].assert_not_called()
+        self.mocks["scan_disc"].assert_called_once()  # c'est bien un DVD vidéo, lisible
         self.mocks["ask_rip"].assert_not_called()
         self.mocks["eject"].assert_called_once_with("/dev/sr0")
-        self.assertIn("myserver:/films est injoignable", self.mocks["show_error"].call_args[0][0])
+        message = self.mocks["show_error"].call_args[0][0]
+        self.assertTrue(message.startswith("Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, "
+                                           "mais le dossier myserver:/films est injoignable (refus)."))
+        self.assertIn(f"section [transfer] de {self.config}", message)
+        self.assertIn("enabled = no", message)
+        self.assertIn("host et remote_path", message)
+
+    def test_no_remote_check_for_a_non_video_disc(self) -> None:
+        self.enable_transfer()
+        self.mocks["is_video_dvd"].return_value = False
+        self.run_rip()
+        self.mocks["check_remote"].assert_not_called()
 
     def test_opens_local_folder_without_transfer(self) -> None:
         self.enable_open_destination()

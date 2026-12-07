@@ -21,7 +21,7 @@ dialog_timeout = 30
 episode_min_minutes = 20
 # Ouvrir le dossier des films dans le gestionnaire de fichiers à la fin du rip
 # (yes / no) : le dossier du disque réseau si la copie est activée et a réussi.
-open_destination = no
+open_destination = yes
 
 [encoding]
 # Preset HandBrake utilisé pour l'encodage.
