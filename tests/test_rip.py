@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grinrip import encode_jobs, rip
+from grinrip import disc_scan, encode_jobs, rip
 from grinrip.encode import EncodeCancelled, EncodeError, EncodeProgress
 from grinrip.logs import single_instance
 from grinrip.scan import parse_scan_output
@@ -54,7 +54,7 @@ class RipTest(unittest.TestCase):
             "find_device": mock.patch.object(rip.disc, "find_device", return_value="/dev/sr0"),
             "disc_name": mock.patch.object(rip.disc, "disc_name", return_value="PATH_OFTHE_DRAGON_SCN"),
             "eject": mock.patch.object(rip.disc, "eject", return_value=True),
-            "scan_disc": mock.patch.object(rip, "scan_disc", return_value=self.scan),
+            "scan_disc": mock.patch.object(disc_scan, "scan_disc", return_value=self.scan),
             "ask_rip": mock.patch.object(rip.ui, "ask_rip", return_value=True),
             "show_error": mock.patch.object(rip.ui, "show_error"),
             "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
@@ -127,6 +127,33 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.encoded, [])
         self.mocks["tmdb"].assert_not_called()
         self.mocks["eject"].assert_not_called()
+
+    def test_refused_disc_remounted_soon_after_is_not_asked_again(self) -> None:
+        self.mocks["ask_rip"].return_value = False
+        self.run_rip()
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)  # relancé par le remontage du DVD
+        self.mocks["ask_rip"].assert_called_once()
+        self.mocks["scan_disc"].assert_called_once()
+
+    def test_disc_vanishing_during_scan_is_silent(self) -> None:
+        self.mocks["scan_disc"].side_effect = rip.ScanError("HandBrakeCLI n'a pas pu analyser le DVD (code 2).")
+        self.mocks["is_video_dvd"].side_effect = [True, False]  # présent au lancement, parti après l'analyse
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.mocks["show_error"].assert_not_called()
+        self.mocks["eject"].assert_not_called()
+
+    def test_disc_vanishing_during_a_successful_scan_is_silent(self) -> None:
+        self.mocks["is_video_dvd"].side_effect = [True, False]  # analyse tronquée : résultat ignoré
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.mocks["ask_rip"].assert_not_called()
+        self.mocks["show_error"].assert_not_called()
+        self.mocks["eject"].assert_not_called()
+
+    def test_scan_failure_on_a_present_disc_is_reported(self) -> None:
+        self.mocks["scan_disc"].side_effect = rip.ScanError("HandBrakeCLI n'a pas pu analyser le DVD (code 2).")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertIn("code 2", self.mocks["show_error"].call_args[0][0])
+        self.mocks["eject"].assert_called_once_with("/dev/sr0")
 
     def test_cancelled_encoding_stops_without_ejecting(self) -> None:
         self.encode_effect = EncodeCancelled()

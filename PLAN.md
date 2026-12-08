@@ -50,6 +50,8 @@ grinrip/
 │       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
 │       ├── check_button.py   bouton « Tester » et son résultat, test hors du fil de l'interface (étape 17)
 │       ├── desktop.py    entrée de menu, icône et lancement détaché de l'éditeur (étape 18)
+│       ├── disc_scan.py  analyse écartée si le DVD est démonté entre-temps (lecteur qui le recharge)
+│       ├── refusals.py   mémoire du dernier « Non » : DVD remonté non reproposé
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
@@ -176,6 +178,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 - Film avec piste 5.1 : vérifier le nombre de canaux et la conversion en stéréo.
 - Film en VO non anglaise (espagnol, coréen…) et film français : vérifier la langue d'origine (TMDb et déduction).
 - DVD de série : vérifier la détection des épisodes ; DVD protégé à faux titres : vérifier les doublons.
+- DVD rechargé par le lecteur pendant l'analyse (Deadpool : démonté puis remonté, grinrip relancé) : pas de seconde question après « Non », analyse tronquée écartée.
 - Film avec making-of de plus de 20 min : vérifier qu'il n'est pas pris pour un épisode.
 - CD audio et disque de données : vérifier que grinrip s'arrête sans rien demander.
 

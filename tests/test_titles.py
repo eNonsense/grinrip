@@ -62,6 +62,10 @@ class SelectTitlesTest(unittest.TestCase):
         self.assertEqual([t.index for t in selected], [1])
         self.assertFalse(is_series(selected))
 
+    def test_real_film_among_many_short_titles(self) -> None:
+        scan = parse_scan_output((FIXTURES / "scan_deadpool.txt").read_text(encoding="utf-8"))
+        self.assertEqual([t.index for t in select_titles(scan, EPISODE_MIN)], [23])
+
 
 if __name__ == "__main__":
     unittest.main()

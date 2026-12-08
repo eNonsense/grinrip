@@ -10,6 +10,10 @@ Vérifier qu'il s'agit d'un DVD vidéo et non d'un CD audio ou d'un disque de do
 S'il s'agit bien d'un DVD vidéo, afficher une boîte de dialogue pour proposer à l'utilisateur de ripper le DVD, avec les boutons « Oui » et « Non ».
 La boîte de dialogue affiche un décompte des secondes restantes. S'il n'y a pas de réponse au bout de 30 secondes (durée réglable dans le fichier de configuration), on considère que c'est accepté et le rip démarre.
 Si l'utilisateur choisit « Non » ou ferme la fenêtre, le programme s'arrête, sans éjecter le DVD. Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre comme sans réponse.
+
+Certains lecteurs « rechargent » un DVD protégé pendant sa lecture : le système le démonte puis le remonte, et thunar-volman relance grinrip comme pour un nouveau disque (constaté avec le DVD de Deadpool). grinrip le supporte :
+- après un « Non », le même DVD remonté dans les 10 minutes n'est pas reproposé ;
+- si le DVD n'est plus monté à la fin de l'analyse, le résultat est écarté (il peut être tronqué : un titre de 11 secondes a ainsi été pris pour le film) et grinrip s'arrête sans message ni éjection ; le lancement qui suit le remontage refait l'analyse.
 Un seul rip tourne à la fois : un DVD inséré pendant un rip est ignoré.
 Seul le titre principal du DVD (le film) est rippé ; les bonus et menus sont ignorés. Il est déterminé avec l'option `--main-feature` de HandBrakeCLI, plus fiable que le choix du titre le plus long face aux DVD protégés qui contiennent de faux titres.
 

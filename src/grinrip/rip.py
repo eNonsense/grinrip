@@ -5,7 +5,9 @@ DVD vidéo ? → analyse → question → langue d'origine → encodage de chaqu
 deux dernières étapes si activées). Si la copie est activée, le disque réseau
 est vérifié avant tout. En cas d'échec : éjection et message d'erreur ; un échec
 de copie laisse le film sur le disque local. Sur « Non », ou
-annulation pendant l'encodage : arrêt sans éjection ni message.
+annulation pendant l'encodage : arrêt sans éjection ni message. Un DVD que le
+lecteur recharge (démonté puis remonté) ne redemande rien après un « Non »
+(voir refusals.py) et ne provoque pas d'erreur s'il disparaît pendant l'analyse.
 """
 
 import logging
@@ -18,7 +20,9 @@ from grinrip.encode_jobs import encode_jobs
 from grinrip.jobs import RipJob, describe_job, plan_jobs
 from grinrip.language import candidate_languages
 from grinrip.logs import close_logging, default_log_dir, setup_logging, single_instance
-from grinrip.scan import ScanError, scan_disc
+from grinrip.refusals import recently_refused, remember_refusal
+from grinrip.disc_scan import DiscVanished, scan_present_disc
+from grinrip.scan import ScanError
 from grinrip.titles import select_titles
 from grinrip.tmdb import find_original_language
 from grinrip.transfer import TransferError, check_remote
@@ -64,13 +68,13 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
             logger.error("Disque réseau injoignable : rip abandonné.")
             _fail(device, str(error), log_file, config_path)
             return EXIT_FAILED
-        except ConfigError as error:
+        except DiscVanished as error:  # le remontage du DVD relancera grinrip
+            logger.warning("Le DVD a disparu pendant l'analyse (%s) : arrêt sans message.", error)
+            return EXIT_OK
+        except (ConfigError, ScanError, EncodeError) as error:
             logger.error("Échec : %s", error)
-            _fail(device, f"Le rip a échoué : {error}", log_file, config_path)
-            return EXIT_FAILED
-        except (ScanError, EncodeError) as error:
-            logger.error("Échec : %s", error)
-            _fail(device, f"Le rip a échoué : {error}", log_file)
+            fixable = config_path if isinstance(error, ConfigError) else None  # bouton « Modifier la configuration »
+            _fail(device, f"Le rip a échoué : {error}", log_file, fixable)
             return EXIT_FAILED
         except Exception:
             logger.exception("Erreur inattendue")
@@ -82,13 +86,17 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_secon
          log_dir: Path) -> int:
     config = load_config(config_path)
     name = disc.disc_name(mount_point, device)
-    scan = scan_disc(mount_point)
+    if recently_refused(log_dir, name):
+        logger.info("DVD « %s » refusé il y a peu (disque remonté par le système) : arrêt.", name)
+        return EXIT_CANCELLED
+    scan = scan_present_disc(mount_point)
     titles = select_titles(scan, config.episode_min_minutes)
     logger.info("DVD « %s » : titres %s choisis.", name, [t.index for t in titles])
     if config.transfer.enabled:
         _check_remote(config, config_path)
     if not ui.ask_rip(name, config.dialog_timeout, len(titles)):
         logger.info("Rip refusé par l'utilisateur.")
+        remember_refusal(log_dir, name)
         return EXIT_CANCELLED
     match = find_original_language(name, config.tmdb_api_key, candidate_languages(titles[0].audio))
     logger.info("TMDb : %s", f"{match.title} (VO {match.original_language})" if match else "aucun résultat")
