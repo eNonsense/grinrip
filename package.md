@@ -49,3 +49,5 @@ Today, grinrip is started by thunar-volman, which only exists under Xfce. It wil
 ### Graphical toolkits
 
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
+
+Decision: survey first. For each target distribution and desktop, list the graphical libraries installed by default, then choose between GTK 3 alone, GTK 3 plus another toolkit (Qt, for example), or GTK 4. The windows stay in GTK 3 until then.
