@@ -31,19 +31,41 @@ Build a `.deb` package that installs grinrip and its dependencies.
 
 ## 3. Broader compatibility
 
+Targets are in two tiers:
+- **Supported:** grinrip is tested on these distributions and desktops before each release.
+- **Best effort:** grinrip should work there too, but is not tested systematically; reported problems are fixed when possible.
+
 ### Distributions
 
-Debian-based distributions:
-- Linux Mint
-- Ubuntu
-- Debian
-- other Debian-based distributions
+Most Debian-based distributions are built on Ubuntu LTS or Debian stable: a package that works on these two covers nearly all of them.
 
-### Desktop environments and window managers
+Supported:
 
-- Xfce
-- GNOME
-- others
+| Distribution | Versions | Based on |
+|---|---|---|
+| Ubuntu | 24.04 LTS, 26.04 LTS | Debian |
+| Linux Mint | 22.x, and LMDE 7 (the edition built directly on Debian) | Ubuntu LTS |
+| Debian | 13 "Trixie" (stable) | — |
+
+Best effort: the official Ubuntu flavours (Kubuntu, Xubuntu, Lubuntu, Ubuntu MATE, Ubuntu Budgie), Pop!_OS, Zorin OS, MX Linux, elementary OS, KDE neon.
+
+Out of scope: Kali (a security distribution, not meant for multimedia use), Raspberry Pi OS (rarely fitted with a DVD drive), deepin (no longer based on Debian since version 23).
+
+### Desktop environments
+
+Supported:
+
+| Desktop | Found on | Graphical library |
+|---|---|---|
+| GNOME | Ubuntu, Debian (default), Zorin OS | GTK 4 (GTK 3 usually installed too) |
+| Cinnamon | Linux Mint (main edition) | GTK 3 |
+| Xfce | Linux Mint Xfce, Xubuntu, MX Linux, Debian | GTK 3 |
+| KDE Plasma | Kubuntu, KDE neon, Debian | Qt 6 |
+| MATE | Linux Mint MATE, Ubuntu MATE, Debian | GTK 3 |
+
+Best effort: COSMIC (Pop!_OS; its own toolkit, iced, but it displays GTK and Qt applications), LXQt (Lubuntu; Qt 6), Budgie (Ubuntu Budgie; GTK 3), Pantheon (elementary OS; GTK 4).
+
+GNOME, KDE Plasma and COSMIC run on Wayland by default. Some window behaviours differ there (window position, "always on top" for the rip question) and must be checked.
 
 ### Automatic launch
 
