@@ -9,7 +9,8 @@ Une session Xfce est ouverte. Le script se lance automatiquement lorsqu'un DVD v
 Vérifier qu'il s'agit d'un DVD vidéo et non d'un CD audio ou d'un disque de données.
 S'il s'agit bien d'un DVD vidéo, afficher une boîte de dialogue pour proposer à l'utilisateur de ripper le DVD, avec les boutons « Oui » et « Non ».
 La boîte de dialogue affiche un décompte des secondes restantes. S'il n'y a pas de réponse au bout de 30 secondes (durée réglable dans le fichier de configuration), on considère que c'est accepté et le rip démarre.
-Si l'utilisateur choisit « Non », le programme s'arrête.
+Si l'utilisateur choisit « Non » ou ferme la fenêtre, le programme s'arrête, sans éjecter le DVD. Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre comme sans réponse.
+Un seul rip tourne à la fois : un DVD inséré pendant un rip est ignoré.
 Seul le titre principal du DVD (le film) est rippé ; les bonus et menus sont ignorés. Il est déterminé avec l'option `--main-feature` de HandBrakeCLI, plus fiable que le choix du titre le plus long face aux DVD protégés qui contiennent de faux titres.
 
 Exception, les DVD de série : si le DVD contient au moins deux titres d'au moins 20 minutes (durée réglable dans le fichier de configuration), il s'agit d'épisodes et tous ces titres sont rippés, chacun dans son fichier. Pour ne pas prendre de faux épisodes :
@@ -17,15 +18,35 @@ Exception, les DVD de série : si le DVD contient au moins deux titres d'au moin
 - les titres de moins de la moitié de la durée du plus long sont ignorés (making-of, bonus).
 La boîte de dialogue indique alors le nombre d'épisodes trouvés.
 Une fois le rip terminé, le DVD est éjecté.
-Étape finale facultative (réglage `open_destination`, activé par défaut) : le dossier des films s'ouvre dans le gestionnaire de fichiers. C'est le dossier du disque réseau si une copie a été demandée et a réussi, sinon le dossier local.
-En cas d'échec du rip, le DVD est éjecté et une boîte de dialogue informe l'utilisateur de l'erreur.
+Si la copie vers un disque réseau est activée, le film y est ensuite copié (voir « Copie vers un disque réseau »).
+Étape finale facultative (réglage `open_destination`, activé par défaut) : le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar. C'est le dossier du disque réseau si une copie a été demandée et a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
+En cas d'échec du rip, le DVD est éjecté et une boîte de dialogue informe l'utilisateur de l'erreur et indique le journal à consulter.
+Si l'utilisateur annule l'encodage, le programme s'arrête sans éjecter le DVD ni afficher d'erreur.
+
+Le scénario complet est donc : DVD vidéo ? → analyse du DVD → vérification du disque réseau (si la copie est activée) → question → langue d'origine → encodage de chaque titre → éjection → copie vers le disque réseau (si activée) → ouverture du dossier des films (si activée).
 
 ## Technique
 
 On utilisera `handbrake-cli` pour le rip du DVD.
-Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression affiche une estimation du temps restant ; quand HandBrake commence par une recherche des sous-titres forcés (passe rapide, sans encodage), celle-ci ne compte que pour 10 % de la barre et l'estimation n'est calculée qu'à partir du début de l'encodage ; le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours. Toutes les fenêtres portent l'icône de Grinrip (`src/grinrip/grinrip.svg`), un DVD au large sourire avec la faux de la Faucheuse derrière lui : dans la barre des tâches, à gauche du titre de la fenêtre, et à la place du « ? » dans la question.
+Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression tourne dans un processus à part, pour rester réactive pendant l'encodage ; les titres d'un DVD de série partagent une seule fenêtre. Elle affiche une estimation du temps restant. Quand HandBrake commence par une recherche des sous-titres forcés (passe rapide, sans encodage), celle-ci ne compte que pour 10 % de la barre et l'estimation n'est calculée qu'à partir du début de l'encodage : sinon, elle serait très optimiste. Le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours. Toutes les fenêtres portent l'icône de Grinrip (`src/grinrip/grinrip.svg`), un DVD au large sourire avec la faux de la Faucheuse derrière lui : dans la barre des tâches, à gauche du titre de la fenêtre, et à la place du « ? » dans la question.
 
 Le script doit être écrit pour être facilement lisible par un humain. On évitera Bash et Perl ; Python semble une bonne option.
+
+### Installation et commandes
+
+Le script s'appelle `src/grinrip.py` et propose plusieurs commandes :
+- `check` vérifie les dépendances et le fichier de configuration, et donne la commande `apt` pour installer ce qui manque ;
+- `setup` crée le fichier de configuration s'il n'existe pas, propose d'installer les dépendances manquantes (aucune commande `sudo` n'est lancée sans confirmation), règle thunar-volman et crée le dossier de destination. L'ancien réglage de thunar-volman est sauvegardé ; `setup --undo` le restaure ;
+- `rip <point de montage>` est la commande lancée par thunar-volman ; l'option `--extrait SECONDES` n'encode que le début de chaque titre, pour essayer ;
+- `scan <point de montage>` affiche les titres et les pistes du DVD et ce qui serait rippé, sans rien encoder (diagnostic).
+
+Toutes acceptent `--config FICHIER` pour utiliser un autre fichier de configuration.
+Les dépendances sont : HandBrakeCLI, libdvdcss (paquet `libdvd-pkg`, pour les DVD protégés), PyGObject et GTK 3, `lsblk`, `eject`, `xfconf-query`, thunar-volman, Thunar si `open_destination` est activé, et `sftp`, `scp` ou `rsync` et `ssh` selon la méthode de copie.
+
+### Journal et fichiers temporaires
+
+- Le journal du rip est écrit dans `~/.cache/grinrip/grinrip.log` : DVD, titres choisis, langue d'origine trouvée, pistes gardées, fin de chaque encodage, éjection, copie. La sortie de HandBrakeCLI va dans `handbrake.log`, celle de la copie dans `transfer.log`, dans le même dossier.
+- Pendant l'encodage, le film est écrit sous le nom `NOM.mkv.part` et ne prend son nom final qu'une fois terminé ; en cas d'échec ou d'annulation, ce fichier est supprimé.
 
 ## Réglages
 
@@ -68,8 +89,9 @@ Le script détermine la langue d'origine (VO) du film :
 ### Sous-titres
 
 Le fichier généré contient les sous-titres d'origine du DVD, au format image (VobSub), en pistes séparées, non incrustés dans l'image.
-Les langues conservées, dans l'ordre et si elles sont disponibles, sont : français, anglais, puis français et anglais pour sourds et malentendants.
+Les langues conservées, dans l'ordre et si elles sont disponibles, sont : français, anglais, puis français et anglais pour sourds et malentendants. La liste des langues et la conservation des sous-titres pour sourds et malentendants sont des réglages du fichier de configuration.
 Aucune de ces pistes n'est activée par défaut.
+Les sous-titres de commentaires sont écartés. Quand le DVD propose plusieurs pistes du même type pour une langue (par exemple « Wide Screen » et « Letterbox »), seule la première est gardée.
 
 #### Sous-titres forcés
 
@@ -81,9 +103,40 @@ Le fichier produit doit conserver ce fonctionnement :
 - pour chaque langue audio conservée, une piste de sous-titres « forcés » ne contenant que ces images est ajoutée (nommée par exemple « Coréen (forcés) ») ;
 - la piste « forcés » de la VO est la seule piste de sous-titres activée par défaut : elle s'affiche automatiquement avec la piste audio par défaut, uniquement pendant les passages concernés ;
 - les sous-titres forcés ne sont pas incrustés dans l'image : incruster ceux de la VO les afficherait aussi pendant l'écoute en français. Pour l'audio français, il faut choisir la piste « Français (forcés) » dans le lecteur.
+- Les pistes « forcés » peuvent être désactivées dans le fichier de configuration.
 - Limite connue : HandBrake crée la piste « forcés » même si le DVD ne contient aucun sous-titre forcé ; elle est alors vide.
+
+## Copie vers un disque réseau
+
+Le film peut être copié sur un disque réseau (NAS, serveur) après l'encodage. La copie s'active dans la section `[transfer]` du fichier de configuration (`enabled = yes`) ; le fichier local est toujours conservé.
+
+### Réglages
+
+- `host` : le serveur, sous la forme `utilisateur@serveur`, ou un nom déclaré dans `~/.ssh/config` (par exemple `myserver`, avec son adresse, son utilisateur et sa clé).
+- `remote_path` : le dossier de destination, tel que le voit le compte utilisé. Pour un compte enfermé dans un dossier (« chroot »), c'est le chemin vu depuis ce dossier.
+- `method` : la commande utilisée, parmi celles du système, sans bibliothèque Python supplémentaire :
+  - `sftp` : convient aux comptes limités au SFTP, sans shell. Le film est envoyé sous le nom `NOM.mkv.part`, puis renommé une fois complet : un fichier incomplet ne porte jamais le nom final. C'est la méthode recommandée.
+  - `rsync` : demande un shell sur le serveur ; il écrit dans un fichier temporaire caché, renommé à la fin.
+  - `scp` : écrit directement sous le nom final ; une copie interrompue laisse un fichier tronqué.
+
+### Authentification
+
+L'authentification se fait uniquement par clé SSH : grinrip tourne sans terminal et ne peut pas saisir de mot de passe. Les commandes sont lancées en mode non interactif (`BatchMode=yes`) : sans clé valide, la copie échoue aussitôt au lieu d'attendre une saisie. Il faut donc :
+1. créer une clé SSH sans phrase de passe, réservée à cet usage ;
+2. l'installer sur le serveur (`ssh-copy-id`, ou à la main dans le fichier `authorized_keys` du compte si celui-ci n'accepte que le SFTP) ;
+3. vérifier que `sftp serveur` se connecte sans rien demander, et que le compte peut écrire dans le dossier de destination.
+
+### Déroulement
+
+- Vérification préalable : quand la copie est activée, grinrip vérifie que le dossier distant est joignable (avec `sftp`, en entrant dans le dossier ; avec `ssh test -d` pour `rsync`). Elle a lieu après s'être assuré qu'il s'agit d'un DVD vidéo et l'avoir analysé, mais avant la question, pour ne pas lancer un long encodage dont la copie échouerait. Si le dossier est injoignable, le DVD n'est pas rippé : il est éjecté et un message donne la cause (par exemple « No route to host » ou « No such file or directory ») et les deux solutions : désactiver la copie (`enabled = no`) ou corriger `host` et `remote_path`, dans le fichier de configuration dont le chemin est indiqué.
+- La copie a lieu après l'encodage de tous les titres et l'éjection du DVD, titre après titre.
+- Une fenêtre de progression « Copie vers serveur » indique l'avancement de chaque fichier. Ces commandes n'affichant leur progression que dans un terminal, l'avancement est lu dans `/proc/PID/fdinfo` : c'est la position de lecture du fichier local par la commande de copie.
+- La copie peut être annulée depuis cette fenêtre.
+- En cas d'échec ou d'annulation, un message indique la cause, l'emplacement du fichier local et le journal à consulter (`transfer.log`) ; les fichiers suivants ne sont pas copiés.
+- Si un fichier du même nom existe déjà sur le serveur, il est remplacé.
 
 ## Pour aller plus loin
 
 D'autres besoins à prendre en considération :
-- pouvoir copier le fichier généré sur un disque réseau (SFTP) après l'encodage. Cette copie s'active dans le fichier de configuration ; le fichier local est conservé ; l'authentification se fait par clé SSH. La copie utilise les commandes `rsync`, `scp` ou `sftp` du système, sans bibliothèque Python supplémentaire ; `sftp` convient aux comptes limités au SFTP, et un fichier incomplet n'y prend jamais le nom final. La copie a lieu après l'éjection du DVD ; en cas d'échec, un message indique où se trouve le fichier local. Quand la copie est activée, grinrip vérifie que le dossier distant est joignable, après s'être assuré qu'il s'agit d'un DVD vidéo et l'avoir analysé, mais avant la question. Sinon, le DVD n'est pas rippé : il est éjecté et un message explique la cause et les deux solutions, désactiver la copie ou corriger ses paramètres dans le fichier de configuration.
+- copier le fichier généré sur un disque réseau : fait, voir « Copie vers un disque réseau » ;
+- créer un frontend pour éditer la configuration.
