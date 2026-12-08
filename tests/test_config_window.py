@@ -90,6 +90,34 @@ class WindowTest(unittest.TestCase):
         self.widget("transfer", "enabled").set_text("yes")
         self.assertTrue(host.get_sensitive())
 
+    def test_network_test_uses_the_values_typed_even_unsaved(self) -> None:
+        from grinrip import config_window
+        from grinrip.config_checks import CheckResult
+
+        for key, text in (("enabled", "yes"), ("method", "sftp"), ("host", "nas"), ("remote_path", "/films")):
+            self.widget("transfer", key).set_text(text)
+        seen = []
+
+        def fake_check(settings):
+            seen.append(settings)
+            return CheckResult(False, "Échec : <injoignable> & co")
+
+        check = self.editor.checks["transfer"]
+        with mock.patch.object(config_window, "check_network_folder", fake_check):
+            check.start()
+            check.thread.join(timeout=5)
+        Gtk = GTK[0]
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        self.assertEqual((seen[0].method, seen[0].host, seen[0].remote_path), ("sftp", "nas", "/films"))
+        self.assertIn("Échec : <injoignable> & co", check.result.get_text())
+        self.assertTrue(check.button.get_sensitive())
+        self.assertNotIn("nas", self.path.read_text(encoding="utf-8"))  # rien n'est enregistré
+
+    def test_network_test_is_greyed_with_the_copy(self) -> None:
+        self.assertFalse(self.editor.checks["transfer"].widget.get_sensitive())
+        self.assertTrue(self.editor.checks["tmdb"].widget.get_sensitive())
+
     def test_close_without_changes_needs_no_question(self) -> None:
         self.assertTrue(self.editor.close())
 

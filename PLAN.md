@@ -47,6 +47,7 @@ grinrip/
 │       ├── config_window.py  fenêtre GTK de configuration, onglets (étape 16)
 │       ├── config_widgets.py champs GTK selon le type de réglage (étape 16)
 │       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
+│       ├── check_button.py   bouton « Tester » et son résultat, test hors du fil de l'interface (étape 17)
 │       ├── desktop.py    entrée de menu et icône de l'éditeur (étape 18)
 │       └── rip.py        enchaînement du scénario complet
 └── tests/

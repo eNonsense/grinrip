@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from grinrip.config_fields import FIELDS, SECTIONS, Field, Kind, changes_between, current_texts, fields_of
+from grinrip.config_fields import (
+    FIELDS, SECTIONS, Field, Kind, changes_between, current_texts, fields_of, transfer_settings,
+)
 from grinrip.config_template import DEFAULT_CONFIG_TEXT
 from grinrip.langcodes import known_languages
 
@@ -88,6 +90,12 @@ class CurrentTextsTest(unittest.TestCase):
     def test_missing_file_gives_defaults(self) -> None:
         texts = current_texts(Path("/fichier/absent"))
         self.assertEqual(texts[("general", "destination")], "~/Vidéos/grinrip")
+
+    def test_transfer_settings_from_typed_texts(self) -> None:
+        texts = {("transfer", "method"): " SFTP ", ("transfer", "host"): "myserver ", ("transfer", "remote_path"): "/films"}
+        settings = transfer_settings(texts)
+        self.assertEqual((settings.enabled, settings.method, settings.host, settings.remote_path),
+                         (True, "sftp", "myserver", "/films"))
 
     def test_changes(self) -> None:
         original = {("general", "dialog_timeout"): "30", ("transfer", "host"): ""}

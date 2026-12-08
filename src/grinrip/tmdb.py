@@ -58,7 +58,7 @@ def find_original_language(
     words = search_query(volume_name).split()
     while words:
         try:
-            match = _best_match(fetch(_url(" ".join(words), api_key), _headers(api_key)), disc_languages)
+            match = best_match(fetch(search_url(" ".join(words), api_key), request_headers(api_key)), disc_languages)
         except Exception:  # réseau, clé refusée, réponse illisible : on renonce
             return None
         if match:
@@ -69,14 +69,14 @@ def find_original_language(
     return None
 
 
-def _url(query: str, api_key: str) -> str:
+def search_url(query: str, api_key: str) -> str:
     params = {"query": query, "include_adult": "false"}
     if not _is_bearer_token(api_key):
         params["api_key"] = api_key
     return f"{API_URL}?{urllib.parse.urlencode(params)}"
 
 
-def _headers(api_key: str) -> dict[str, str]:
+def request_headers(api_key: str) -> dict[str, str]:
     """TMDb fournit une clé courte (v3) et un jeton long (« jeton d'accès en lecture ») : les deux sont acceptés."""
     headers = {"Accept": "application/json"}
     if _is_bearer_token(api_key):
@@ -88,7 +88,7 @@ def _is_bearer_token(api_key: str) -> bool:
     return len(api_key) > 40
 
 
-def _best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
+def best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
     """Premier film ou série dont la VO est sur le disque ; à défaut, le premier film ou série."""
     matches = [
         TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower())

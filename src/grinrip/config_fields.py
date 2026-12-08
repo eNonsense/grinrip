@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from grinrip.config import ENCODER_PRESETS, TRANSFER_METHODS
+from grinrip.config import ENCODER_PRESETS, TRANSFER_METHODS, TransferSettings
 from grinrip.config_template import DEFAULT_CONFIG_TEXT
 from grinrip.config_writer import Changes, template_comment
 
@@ -119,3 +119,13 @@ def current_texts(path: Path) -> dict[tuple[str, str], str]:
 def changes_between(original: dict[tuple[str, str], str], edited: dict[tuple[str, str], str]) -> Changes:
     """Réglages dont le texte a changé dans l'éditeur, à enregistrer avec config_writer."""
     return {key: text for key, text in edited.items() if text != original.get(key)}
+
+
+def transfer_settings(texts: dict[tuple[str, str], str]) -> TransferSettings:
+    """Réglages de copie saisis dans l'éditeur, pour tester le disque réseau avant d'enregistrer."""
+    return TransferSettings(
+        enabled=True,
+        method=texts[("transfer", "method")].strip().lower(),
+        host=texts[("transfer", "host")].strip(),
+        remote_path=texts[("transfer", "remote_path")].strip(),
+    )

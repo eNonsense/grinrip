@@ -5,12 +5,15 @@ modifiés changent, et une valeur invalide n'est jamais écrite.
 """
 
 import configparser
+from functools import partial
 from html import escape
 from pathlib import Path
 from typing import Any
 
+from grinrip.check_button import CheckButton
 from grinrip.config import ConfigError
-from grinrip.config_fields import SECTIONS, changes_between, current_texts, fields_of
+from grinrip.config_checks import check_network_folder, check_tmdb_key
+from grinrip.config_fields import SECTIONS, changes_between, current_texts, fields_of, transfer_settings
 from grinrip.config_widgets import FieldWidget
 from grinrip.config_writer import save_config
 from grinrip.dialogs import add_header, load_gtk, show_error_dialog
@@ -23,11 +26,12 @@ EXIT_UNREADABLE = 3
 
 class ConfigWindow:
     def __init__(self, Gtk: Any, GLib: Any, path: Path, texts: dict[tuple[str, str], str]) -> None:
-        self.Gtk, self.path, self.original = Gtk, path, texts
+        self.Gtk, self.GLib, self.path, self.original = Gtk, GLib, path, texts
         self.window = Gtk.Window(default_width=620, border_width=12)
         add_header(Gtk, GLib, self.window, TITLE)
         self.window.connect("delete-event", lambda *_: not self.close())
         self.widgets: dict[tuple[str, str], FieldWidget] = {}
+        self.checks: dict[str, CheckButton] = {}
         notebook = Gtk.Notebook()
         for section, title in SECTIONS.items():
             notebook.append_page(self._page(section), Gtk.Label(label=title))
@@ -62,7 +66,23 @@ class ConfigWindow:
             grid.attach(label, 0, 2 * row, 1, 1)
             grid.attach(widget.widget, 1, 2 * row, 1, 1)
             grid.attach(help_text, 1, 2 * row + 1, 1, 1)
+        check = self._check_button(section)
+        if check:
+            grid.attach(check.widget, 1, 2 * len(fields_of(section)), 1, 1)
+            self.checks[section] = check
         return grid
+
+    def _check_button(self, section: str) -> CheckButton | None:
+        """Bouton « Tester » des onglets TMDb et Copie réseau, avec les valeurs saisies (même non enregistrées)."""
+        checks = {
+            "tmdb": ("Tester la clé TMDb", lambda texts: partial(check_tmdb_key, texts[("tmdb", "api_key")])),
+            "transfer": ("Tester le disque réseau",
+                         lambda texts: partial(check_network_folder, transfer_settings(texts))),
+        }
+        if section not in checks:
+            return None
+        label, prepare = checks[section]
+        return CheckButton(self.Gtk, self.GLib, label, lambda: prepare(self.edited_texts()))
 
     def edited_texts(self) -> dict[tuple[str, str], str]:
         return {key: widget.get_text() for key, widget in self.widgets.items()}
@@ -77,6 +97,7 @@ class ConfigWindow:
         for (section, key), widget in self.widgets.items():
             if section == "transfer" and key != "enabled":
                 widget.widget.set_sensitive(copy_enabled)
+        self.checks["transfer"].widget.set_sensitive(copy_enabled)
 
     def save(self) -> bool:
         """Enregistre les modifications ; en cas de valeur invalide, l'explique et n'écrit rien."""
