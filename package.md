@@ -49,6 +49,8 @@ Debian-based distributions:
 
 Today, grinrip is started by thunar-volman, which only exists under Xfce. It will instead be started by a small systemd user service that watches DVD insertions through udisks (D-Bus) and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed.
 
+The package enables this service for every user (`systemctl --global enable`): grinrip works from the next login, with no setup. Each user can disable it.
+
 ### Graphical toolkits
 
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
