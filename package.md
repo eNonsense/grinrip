@@ -93,7 +93,24 @@ The package enables this service for every user (`systemctl --global enable`): g
 
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
 
-Decision: survey first. For each target distribution and desktop, list the graphical libraries installed by default, then choose between GTK 3 alone, GTK 3 plus another toolkit (Qt, for example), or GTK 4. The windows stay in GTK 3 until then.
+Survey (from memory, to be confirmed in the test environments):
+
+| Distribution and desktop | GTK 3 | GTK 4 | Qt 6 | PyGObject with GTK 3 |
+|---|---|---|---|---|
+| Linux Mint (Cinnamon, Xfce, MATE) | yes | yes | no | yes (Mint's own tools use it) |
+| Ubuntu (GNOME) | yes | yes | no | yes |
+| Debian 13 GNOME | yes | yes | no | probably |
+| Debian 13 KDE Plasma, Kubuntu | yes (Firefox, Breeze-GTK theme) | partly | yes | no |
+
+Since grinrip is a `.deb` package, apt installs whatever is missing: the question is the look and the footprint, not whether it works.
+
+Decision: **GTK 3 alone.**
+- The current interface is kept: it is already written and tested.
+- Under KDE Plasma, the Breeze-GTK theme, installed by default, gives GTK windows the KDE look. Only `python3-gi` and `gir1.2-gtk-3.0` are missing there: a few MB.
+- GTK 3 only receives fixes now. It is still in Debian 13 and Ubuntu 26.04 and will stay for years, but a move to GTK 4 will be needed one day. The interface is therefore isolated behind dependency injection (see "Code quality"), so that this move only touches the window code.
+- Outside GNOME (KDE Plasma, Xfce, Cinnamon, MATE), the windows use the system's regular title bar instead of the GTK-drawn header bar, which looks like GNOME.
+
+Rejected: GTK 4 (rewrite of every window, weaker integration under KDE, no "always on top" at all), GTK 3 plus Qt 6 (two interfaces to write, test and translate for a single desktop), Tk (dated look, runs through XWayland).
 
 ### Rip question under Wayland
 
