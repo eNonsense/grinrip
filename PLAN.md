@@ -187,7 +187,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 ## Frontend de configuration
 
-Éditeur graphique de `~/.grinrip_config` (voir « Frontend de configuration » dans le brief). Décisions :
+Éditeur graphique de `~/.grinrip_config` (voir « Éditeur de configuration » dans le brief). Décisions :
 - lancement par une entrée du menu des applications, par la commande `grinrip.py config` et par un bouton « Modifier la configuration » dans les messages d'erreur qui en dépendent ;
 - enregistrement par modification en place : seules les lignes des réglages modifiés changent, commentaires et ajouts manuels sont conservés, une copie de sauvegarde est faite avant ;
 - fenêtre à onglets, un par section du fichier ;
