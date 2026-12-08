@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from grinrip.config.settings import Config, parse_config
-from grinrip.config.template import DEFAULT_CONFIG_TEXT
+from grinrip.config.template import default_config_text
 
 # Settings to change: (section, key) → value, as written in the file.
 Changes = dict[tuple[str, str], str]
@@ -56,7 +56,7 @@ def save_config(path: Path, changes: Changes) -> Config:
     Raises ConfigError, without writing anything, if the result is not valid. A
     missing file is created from the default template, comments included.
     """
-    old_text = path.read_text(encoding="utf-8") if path.exists() else DEFAULT_CONFIG_TEXT
+    old_text = path.read_text(encoding="utf-8") if path.exists() else default_config_text()
     new_text = update_config_text(old_text, changes)
     config = parse_config(new_text, path)
     if path.exists() and new_text == old_text:
@@ -103,7 +103,7 @@ def template_comment(section: str, key: str) -> list[str]:
     """Comment lines that precede this setting in the default template."""
     comments: list[str] = []
     current = ""
-    for line in DEFAULT_CONFIG_TEXT.splitlines(keepends=True):
+    for line in default_config_text().splitlines(keepends=True):
         header = SECTION_LINE.match(line)
         setting = SETTING_LINE.match(line)
         if header:

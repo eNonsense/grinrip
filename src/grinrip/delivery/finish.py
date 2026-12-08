@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from grinrip.config.settings import Config
 from grinrip.delivery.transfer import TransferError
+from grinrip.i18n import _
 from grinrip.services import FileManager, NetworkCopy, UserInterface
 
 logger = logging.getLogger("grinrip")
@@ -21,11 +22,12 @@ def copy_all(files: list[Path], config: Config, log_dir: Path, ui: UserInterface
     """
     host = config.transfer.host
     log_path = log_dir / "transfer.log"
-    with ui.progress(f"Copie vers {host}") as window:
+    with ui.progress(_("Copy to {host}").format(host=host)) as window:
         for done, path in enumerate(files):
             def on_progress(fraction: float, path: Path = path, done: int = done) -> bool:
                 window.update((done + fraction) / len(files) * 100,
-                              f"Copie de {path.name} vers {host} : {fraction * 100:.0f} %")
+                              _("Copying {file} to {host}: {percent}%").format(
+                                  file=path.name, host=host, percent=f"{fraction * 100:.0f}"))
                 return not window.cancelled
 
             on_progress(0.0)
@@ -33,11 +35,12 @@ def copy_all(files: list[Path], config: Config, log_dir: Path, ui: UserInterface
                 network_copy.copy(config.transfer, path, on_progress, log_path)
             except TransferError as error:
                 logger.error("Copy of %s: %s", path.name, error)
-                ui.show_error(f"Le film est encodé, mais sa copie vers {host} a échoué : {error}\n\n"
-                              f"Il est conservé ici : {path}\nDétails : {log_path}")
+                ui.show_error(_("The film is encoded, but its copy to {host} failed: {error}\n\n"
+                                "It is kept here: {path}\nDetails: {log}").format(
+                                    host=host, error=error, path=path, log=log_path))
                 return False
             logger.info("Copied to %s: %s", host, path.name)
-        window.update(100, "Copie terminée.")
+        window.update(100, _("Copy finished."))
     return True
 
 

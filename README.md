@@ -7,18 +7,22 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 ## How it works
 
 1. **DVD insertion.** The Xfce volume manager (thunar-volman) starts grinrip. An audio CD or a data disc is ignored.
-2. **Rip question.** A window asks "Voulez-vous le ripper ?" ("Do you want to rip it?"), with a countdown. With no answer after 30 seconds, the rip starts; "Non" ("No") stops everything.
+2. **Rip question.** A window asks "Do you want to rip it?", with a countdown. With no answer after 30 seconds, the rip starts; "No" stops everything.
 3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
 4. **Original language.** It is looked up on TMDb from the DVD name, or worked out from the disc's tracks if there is no TMDb key.
 5. **Tracks kept.**
    - Audio: the original language first (default track), then the dubbing language (French by default). Audio description is excluded.
    - Subtitles: the chosen languages, subtitles for the deaf and hard of hearing (SDH), and one forced subtitles track for each audio language. The original-language one is shown automatically for passages in a foreign language.
-6. **Encoding.** A window shows the progress and the time remaining; "Annuler" ("Cancel") stops the encoding and deletes the file in progress. The file is named `NOM_DU_DVD.mkv` (the DVD name), or `NOM_DU_DVD_E01.mkv`, `_E02`… for a series.
+6. **Encoding.** A window shows the progress and the time remaining; "Cancel" stops the encoding and deletes the file in progress. The file is named `DVD_NAME.mkv`, or `DVD_NAME_E01.mkv`, `_E02`… for a series.
 7. **End.** The DVD is ejected, then the film is copied to the network disk if copying is enabled. The local file is always kept. The films folder then opens in Thunar (setting `open_destination`): the network disk's folder after a successful copy, otherwise the local folder.
 
 When copying is enabled, grinrip checks, once the video DVD has been recognised and analysed, that the network disk's folder can be reached. If not, it stops before the rip question, ejects the DVD and explains how to disable copying or fix its settings.
 
 If an error occurs, the DVD is ejected and a window shows the cause and the log to read: `~/.cache/grinrip/grinrip.log`.
+
+## Languages
+
+grinrip speaks English and French: its windows, messages, configuration file comments and the track names written into the films follow the language of the system (`LANGUAGE`, `LANG`). For example, `LANGUAGE=en python3 src/grinrip.py check` shows the English messages on a French system.
 
 ## Installation
 
@@ -52,13 +56,13 @@ All of them accept `--config FILE` to use a file other than `~/.grinrip_config`.
 
 ## Configuration
 
-The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip.py config` command, or with the "Modifier la configuration" ("Edit the configuration") button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
+The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip.py config` command, or with the "Edit configuration" button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
 
 The `~/.grinrip_config` file (INI format) is created by `setup` with its default values and comments. It is never overwritten. A deleted setting goes back to its default value; an unknown setting, for example a typo, causes a clear error.
 
 | Section | Setting | Default | Purpose |
 |---|---|---|---|
-| `[general]` | `destination` | `~/Vidéos/grinrip` | Folder for the ripped films. |
+| `[general]` | `destination` | `grinrip` in your videos folder (`~/Videos/grinrip`, `~/Vidéos/grinrip` in French…) | Folder for the ripped films. |
 | | `dialog_timeout` | `30` | Time allowed for the rip question, in seconds. |
 | | `episode_min_minutes` | `20` | Minimum length of a series episode. |
 | | `open_destination` | `yes` | Open the films folder in Thunar at the end. |
@@ -80,7 +84,7 @@ The `~/.grinrip_config` file (INI format) is created by `setup` with its default
 
 Copying uses an SSH key, without a password: grinrip runs without a terminal and cannot type one. Create a key without a passphrase, install it on the server, then check that `sftp server_name` connects without asking for anything.
 
-In the configuration editor, the "Copie réseau" ("Network copy") tab offers the SFTP disks mounted or bookmarked in Thunar to prefill these settings.
+In the configuration editor, the "Network copy" tab offers the SFTP disks mounted or bookmarked in Thunar to prefill these settings.
 
 Choose `method = sftp` if the server account accepts only SFTP. It is also the safest method: the film is sent under a temporary `.part` name, then renamed once complete.
 
@@ -99,5 +103,7 @@ The code is in `src/` (entry point `src/grinrip.py`, modules in `src/grinrip/`).
 ```bash
 python3 -m unittest discover -s tests -t .
 ```
+
+The messages are written in English in the code and translated in `po/fr.po`. After adding or changing a message, run `tools/update-po.sh` (needs the `gettext` package), translate the new entries, then run the tests: they check that every message is translated.
 
 To go further: [docs/poc-design.md](docs/poc-design.md) (in French) describes the expected behaviour in detail, [PLAN.md](PLAN.md) the development steps, and [CLAUDE.md](CLAUDE.md) the coding conventions.

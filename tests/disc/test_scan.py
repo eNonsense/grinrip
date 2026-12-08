@@ -47,9 +47,9 @@ class RealDvdTest(unittest.TestCase):
 
     def test_report(self) -> None:
         lines = describe(self.scan, [self.title])
-        self.assertEqual(lines[0], "Titres du DVD (film) :")
-        self.assertEqual(lines[1], "  n° 1 — 0 h 43 min 06 s [principal, à ripper]")
-        self.assertEqual(lines[2], "  n° 2 — 0 h 47 min 36 s")
+        self.assertEqual(lines[0], "DVD titles (film):")
+        self.assertEqual(lines[1], "  No. 1 — 0 h 43 min 06 s [main, to rip]")
+        self.assertEqual(lines[2], "  No. 2 — 0 h 47 min 36 s")
         self.assertIn("  2. en — English (AC3, 2.0 ch, 192 kbps)", lines)
 
 
@@ -121,7 +121,7 @@ class ParseTest(unittest.TestCase):
         self.assertTrue(cc.hearing_impaired and not cc.forced)
         self.assertTrue(forced.forced and not forced.hearing_impaired)
         self.assertEqual(unknown.language, "und")
-        self.assertIn("[malentendants]", describe(scan, [parsed])[-3])
+        self.assertIn("[SDH]", describe(scan, [parsed])[-3])
 
     def test_longest_title_without_main_feature(self) -> None:
         output = handbrake_output({"TitleList": [title(1, 5), title(2, 95), title(3, 20)]})

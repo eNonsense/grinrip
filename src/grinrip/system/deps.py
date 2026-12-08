@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from grinrip.config.settings import Config
+from grinrip.i18n import N_
 
 
 @dataclass(frozen=True)
@@ -15,45 +16,45 @@ class Dependency:
     """A required external tool, and the apt package that provides it."""
 
     name: str
-    purpose: str
+    purpose: str  # marked with N_(), translated where it is shown
     package: str
     command: str | None = None  # command looked up in the PATH
     library: str | None = None  # library looked up by the linker
     python_module: str | None = None  # Python module installed by apt (not by pip)
     typelib: str | None = None  # GObject description of a library (for PyGObject)
-    hint: str = ""  # extra action after installing the package
+    hint: str = ""  # extra action after installing the package (marked with N_())
 
 
 BASE_DEPENDENCIES = (
-    Dependency("HandBrakeCLI", "encodage des DVD", "handbrake-cli", command="HandBrakeCLI"),
+    Dependency("HandBrakeCLI", N_("DVD encoding"), "handbrake-cli", command="HandBrakeCLI"),
     Dependency(
         "libdvdcss",
-        "lecture des DVD du commerce (protégés)",
+        N_("reading protected (commercial) DVDs"),
         "libdvd-pkg",
         library="dvdcss",
-        hint="puis lancer : sudo dpkg-reconfigure libdvd-pkg",
+        hint=N_("then run: sudo dpkg-reconfigure libdvd-pkg"),
     ),
-    Dependency("PyGObject", "fenêtres GTK de grinrip", "python3-gi", python_module="gi"),
-    Dependency("GTK 3", "fenêtres GTK de grinrip", "gir1.2-gtk-3.0", typelib="Gtk-3.0"),
-    Dependency("lsblk", "nom du volume du DVD", "util-linux", command="lsblk"),
-    Dependency("eject", "éjection du DVD", "eject", command="eject"),
-    Dependency("xfconf-query", "réglage du lancement automatique", "xfconf", command="xfconf-query"),
-    Dependency("thunar-volman", "lancement à l'insertion du DVD", "thunar-volman", command="thunar-volman"),
+    Dependency("PyGObject", N_("grinrip's GTK windows"), "python3-gi", python_module="gi"),
+    Dependency("GTK 3", N_("grinrip's GTK windows"), "gir1.2-gtk-3.0", typelib="Gtk-3.0"),
+    Dependency("lsblk", N_("DVD volume name"), "util-linux", command="lsblk"),
+    Dependency("eject", N_("DVD ejection"), "eject", command="eject"),
+    Dependency("xfconf-query", N_("automatic launch setup"), "xfconf", command="xfconf-query"),
+    Dependency("thunar-volman", N_("launch when a DVD is inserted"), "thunar-volman", command="thunar-volman"),
 )
 
 TRANSFER_DEPENDENCIES = {
     "rsync": (
-        Dependency("rsync", "copie vers le disque réseau", "rsync", command="rsync"),
-        Dependency("ssh", "connexion au disque réseau", "openssh-client", command="ssh"),
+        Dependency("rsync", N_("copy to the network disk"), "rsync", command="rsync"),
+        Dependency("ssh", N_("connection to the network disk"), "openssh-client", command="ssh"),
     ),
     "scp": (
-        Dependency("scp", "copie vers le disque réseau", "openssh-client", command="scp"),
-        Dependency("sftp", "vérification du disque réseau", "openssh-client", command="sftp"),
+        Dependency("scp", N_("copy to the network disk"), "openssh-client", command="scp"),
+        Dependency("sftp", N_("network disk check"), "openssh-client", command="sftp"),
     ),
-    "sftp": (Dependency("sftp", "copie vers le disque réseau", "openssh-client", command="sftp"),),
+    "sftp": (Dependency("sftp", N_("copy to the network disk"), "openssh-client", command="sftp"),),
 }
 
-FILE_MANAGER = Dependency("thunar", "ouverture du dossier des films", "thunar", command="thunar")
+FILE_MANAGER = Dependency("thunar", N_("opening the films folder"), "thunar", command="thunar")
 
 
 def required_dependencies(config: Config) -> list[Dependency]:

@@ -9,7 +9,7 @@ from grinrip.ui import dialogs
 from grinrip.ui import interaction
 from grinrip.ui import progress_window
 from grinrip.ui.dialogs import Answer, ErrorChoice, countdown_text
-from grinrip.ui.progress_window import remaining_text
+from grinrip.ui.remaining_time import remaining_text
 
 
 def answering(answer: Answer):
@@ -75,16 +75,17 @@ class AskRipTest(unittest.TestCase):
         title, text, timeout = ask.calls[0]
         self.assertEqual((title, timeout), ("Grinrip", 12))
         self.assertIn("FILM <&>", text)
-        self.assertNotIn("épisodes", text)
+        self.assertEqual(text, "A video DVD was inserted: FILM <&>\n\nDo you want to rip it?")
 
     def test_series_mentions_episodes(self) -> None:
         ask = answering(Answer.YES)
         interaction.ask_rip("SERIE", 30, episodes=3, ask=ask)
-        self.assertIn("DVD de série : 3 épisodes.", ask.calls[0][1])
+        self.assertEqual(ask.calls[0][1],
+                         "A video DVD was inserted: SERIE\nSeries DVD: 3 episodes.\n\nDo you want to rip it?")
 
     def test_countdown_text(self) -> None:
-        self.assertEqual(countdown_text(30), "Sans réponse, le rip démarre dans 30 secondes.")
-        self.assertEqual(countdown_text(1), "Sans réponse, le rip démarre dans 1 seconde.")
+        self.assertEqual(countdown_text(30), "Without an answer, the rip starts in 30 seconds.")
+        self.assertEqual(countdown_text(1), "Without an answer, the rip starts in 1 second.")
 
 
 class IconTest(unittest.TestCase):
@@ -108,8 +109,8 @@ class IconTest(unittest.TestCase):
 class ErrorTest(unittest.TestCase):
     def test_error(self) -> None:
         shown: list[tuple[str, str]] = []
-        interaction.show_error("Échec du rip", show=lambda title, message: shown.append((title, message)))
-        self.assertEqual(shown, [("Grinrip", "Échec du rip")])
+        interaction.show_error("Rip failed", show=lambda title, message: shown.append((title, message)))
+        self.assertEqual(shown, [("Grinrip", "Rip failed")])
 
     def test_config_error_button_opens_the_editor(self) -> None:
         opened: list[Path] = []
@@ -117,39 +118,39 @@ class ErrorTest(unittest.TestCase):
             with self.subTest(choice):
                 opened.clear()
                 labels: list[str] = []
-                interaction.show_error("Configuration invalide", Path("/c"),
+                interaction.show_error("Invalid configuration", Path("/c"),
                               show=lambda title, message, action: labels.append(action) or choice,
                               open_editor=opened.append)
-                self.assertEqual((labels, opened), (["Modifier la configuration"], expected))
+                self.assertEqual((labels, opened), (["Edit configuration"], expected))
 
 
 class ProgressTest(unittest.TestCase):
     def test_window_is_a_separate_python_process(self) -> None:
         fake = FakeProgress()
-        with interaction.ProgressWindow("Encodage de A & B", start=fake):
+        with interaction.ProgressWindow("Encoding A & B", start=fake):
             pass
         self.assertTrue(fake.args[1].endswith("progress_window.py"))
-        self.assertEqual(fake.args[2:], ["Grinrip", "Encodage de A & B"])
+        self.assertEqual(fake.args[2:], ["Grinrip", "Encoding A & B"])
 
     def test_updates_are_sent_then_input_closed(self) -> None:
         fake = FakeProgress()
-        with interaction.ProgressWindow("Encodage", start=fake) as window:
-            window.update(12.75, "Titre <1> &\nsuite")
+        with interaction.ProgressWindow("Encoding", start=fake) as window:
+            window.update(12.75, "Title <1> &\nnext")
             window.update(150)
             window.update(-3)
-        self.assertEqual(fake.lines(), ["# Titre <1> & suite", "12.8", "100.0", "0.0"])
+        self.assertEqual(fake.lines(), ["# Title <1> & next", "12.8", "100.0", "0.0"])
         self.assertFalse(fake.terminated)  # closed cleanly, by the end of its input
 
     def test_estimate_pause_and_resume(self) -> None:
         fake = FakeProgress()
-        with interaction.ProgressWindow("Encodage", start=fake) as window:
-            window.pause_estimate("Temps restant :\nplus tard")
+        with interaction.ProgressWindow("Encoding", start=fake) as window:
+            window.pause_estimate("Time left:\nlater")
             window.resume_estimate()
-        self.assertEqual(fake.lines(), ["~ Temps restant : plus tard", "~"])
+        self.assertEqual(fake.lines(), ["~ Time left: later", "~"])
 
     def test_cancel(self) -> None:
         fake = FakeProgress()
-        with interaction.ProgressWindow("Encodage", start=fake) as window:
+        with interaction.ProgressWindow("Encoding", start=fake) as window:
             self.assertFalse(window.cancelled)
             fake.exit_code = interaction.PROGRESS_CANCELLED  # "Cancel" confirmed
             self.assertTrue(window.cancelled)
@@ -158,17 +159,17 @@ class ProgressTest(unittest.TestCase):
 
     def test_window_failure_is_not_a_cancel(self) -> None:
         fake = FakeProgress()
-        with interaction.ProgressWindow("Encodage", start=fake) as window:
+        with interaction.ProgressWindow("Encoding", start=fake) as window:
             fake.exit_code = 2  # no graphical display
             self.assertFalse(window.cancelled)
             window.update(10)  # ignored without an error
 
     def test_remaining_time(self) -> None:
-        self.assertEqual(remaining_text(0, 5, 0, 10), "Temps restant : estimation en cours…")
-        self.assertEqual(remaining_text(0, 600, 0, 10), "Temps restant : 1 h 30 min")
-        self.assertEqual(remaining_text(0, 600, 0, 50), "Temps restant : 10 min")
-        self.assertEqual(remaining_text(0, 20, 0, 98), "Temps restant : moins d'une minute")
-        self.assertEqual(remaining_text(100, 700, 20, 30), "Temps restant : 1 h 10 min")
+        self.assertEqual(remaining_text(0, 5, 0, 10), "Time left: estimating…")
+        self.assertEqual(remaining_text(0, 600, 0, 10), "Time left: 1 h 30 min")
+        self.assertEqual(remaining_text(0, 600, 0, 50), "Time left: 10 min")
+        self.assertEqual(remaining_text(0, 20, 0, 98), "Time left: less than a minute")
+        self.assertEqual(remaining_text(100, 700, 20, 30), "Time left: 1 h 10 min")
 
 
 if __name__ == "__main__":

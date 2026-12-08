@@ -5,6 +5,8 @@ ISO 639-1 (fr, en). Both variants of ISO 639-2 are recognised:
 terminological (fra, deu) and bibliographic (fre, ger).
 """
 
+from grinrip.i18n import N_, _
+
 UNDETERMINED = "und"
 
 _TWO_LETTER = {
@@ -31,20 +33,23 @@ def to_two_letter(code: str) -> str:
     return _TWO_LETTER.get(code, code)
 
 
-# Names shown by media players to name the tracks.
+# Names of the tracks in media players and of the languages in the configuration editor;
+# translated into the user's language when they are shown.
 _NAMES = {
-    "ar": "Arabe", "da": "Danois", "de": "Allemand", "el": "Grec", "en": "Anglais", "es": "Espagnol",
-    "fi": "Finnois", "fr": "Français", "he": "Hébreu", "hi": "Hindi", "hu": "Hongrois", "it": "Italien",
-    "ja": "Japonais", "ko": "Coréen", "nl": "Néerlandais", "no": "Norvégien", "pl": "Polonais",
-    "pt": "Portugais", "ru": "Russe", "sv": "Suédois", "th": "Thaï", "tr": "Turc", "zh": "Chinois",
+    "ar": N_("Arabic"), "da": N_("Danish"), "de": N_("German"), "el": N_("Greek"), "en": N_("English"),
+    "es": N_("Spanish"), "fi": N_("Finnish"), "fr": N_("French"), "he": N_("Hebrew"), "hi": N_("Hindi"),
+    "hu": N_("Hungarian"), "it": N_("Italian"), "ja": N_("Japanese"), "ko": N_("Korean"), "nl": N_("Dutch"),
+    "no": N_("Norwegian"), "pl": N_("Polish"), "pt": N_("Portuguese"), "ru": N_("Russian"), "sv": N_("Swedish"),
+    "th": N_("Thai"), "tr": N_("Turkish"), "zh": N_("Chinese"),
 }
 
 
 def language_name(code: str) -> str:
-    """French name of the language ("Coréen"); otherwise, the code itself."""
-    return _NAMES.get(code, code)
+    """Name of the language in the user's language ("Korean"); otherwise, the code itself."""
+    name = _NAMES.get(code)
+    return _(name) if name else code
 
 
 def known_languages() -> list[tuple[str, str]]:
-    """Languages that have a French name, sorted by name: [("de", "Allemand"), …]."""
-    return sorted(_NAMES.items(), key=lambda item: item[1])
+    """Languages that have a name, with their name in the user's language, sorted by it: [("de", "German"), …]."""
+    return sorted(((code, _(name)) for code, name in _NAMES.items()), key=lambda item: item[1])

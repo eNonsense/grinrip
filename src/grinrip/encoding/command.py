@@ -9,6 +9,7 @@ The forced subtitles were searched for before encoding (forced_search.py).
 
 from pathlib import Path
 
+from grinrip.i18n import _
 from grinrip.tracks.langcodes import language_name
 from grinrip.tracks.selection import TrackSelection
 from grinrip.tracks.subtitles import SubtitleOutput
@@ -81,10 +82,10 @@ def _subtitle_options(selection: TrackSelection) -> list[str]:
 
 
 def subtitle_name(output: SubtitleOutput) -> str:
-    """Name of the track in media players: "Français", "Anglais (malentendants)", "Coréen (forcés)"."""
+    """Name of the track in media players, in the user's language: "French", "English (SDH)", "Korean (forced)"."""
     name = language_name(output.source.language)
     if output.forced:
-        return f"{name} (forcés)"
+        return _("{language} (forced)").format(language=name)
     if output.source.hearing_impaired:
-        return f"{name} (malentendants)"
+        return _("{language} (SDH)").format(language=name)
     return name

@@ -8,8 +8,15 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from grinrip.i18n import N_, _
+
 SCHEMES = ("sftp", "ssh")
 DEFAULT_BOOKMARKS = Path.home() / ".config" / "gtk-3.0" / "bookmarks"
+
+# Labels of the selector, by origin of the location.
+BOOKMARKED = N_("Bookmark: {place}")
+MOUNTED = N_("Mounted: {place}")
+MOUNTED_AND_BOOKMARKED = N_("Mounted and bookmarked: {place}")
 
 
 @dataclass(frozen=True)
@@ -21,7 +28,10 @@ class NetworkPlace:
 
 
 def place_from_uri(uri: str, origin: str, name: str = "") -> NetworkPlace | None:
-    """Location matching an address, or None if it is not suitable for the copy."""
+    """Location matching an address, or None if it is not suitable for the copy.
+
+    `origin`: label template (BOOKMARKED, MOUNTED or MOUNTED_AND_BOOKMARKED).
+    """
     try:
         parts = urlsplit(uri.strip())
         port = parts.port
@@ -35,7 +45,7 @@ def place_from_uri(uri: str, origin: str, name: str = "") -> NetworkPlace | None
         path = path.rstrip("/")
     where = f"{host}:{port}:{path}" if port else f"{host}:{path}"
     shown = f"{name} — {where}" if name and name != host else where
-    return NetworkPlace(label=f"{origin} : {shown}", host=host, remote_path=path, port=port)
+    return NetworkPlace(label=_(origin).format(place=shown), host=host, remote_path=path, port=port)
 
 
 def bookmarked_places(bookmarks: Path = DEFAULT_BOOKMARKS) -> list[NetworkPlace]:
@@ -46,8 +56,8 @@ def bookmarked_places(bookmarks: Path = DEFAULT_BOOKMARKS) -> list[NetworkPlace]
         return []
     places = []
     for line in lines:
-        uri, _, name = line.strip().partition(" ")
-        place = place_from_uri(uri, "Favori", name.strip())
+        uri, _separator, name = line.strip().partition(" ")
+        place = place_from_uri(uri, BOOKMARKED, name.strip())
         if place:
             places.append(place)
     return places
@@ -67,15 +77,22 @@ def mounted_uris() -> list[tuple[str, str]]:
 
 def known_places(bookmarks: Path = DEFAULT_BOOKMARKS,
                  mounted: list[tuple[str, str]] | None = None) -> list[NetworkPlace]:
-    """Mounted locations then bookmarks; a bookmark already mounted appears only once ("Monté et favori")."""
+    """Mounted locations then bookmarks; a bookmark already mounted appears only once (MOUNTED_AND_BOOKMARKED)."""
     mounted = mounted_uris() if mounted is None else mounted
     places = {}
-    for place in [place_from_uri(uri, "Monté", name) for name, uri in mounted]:
+    mounted_sources = {}  # key → (address, name) of the mounted locations
+    for name, uri in mounted:
+        place = place_from_uri(uri, MOUNTED, name)
         if place:
-            places.setdefault((place.host, place.port, place.remote_path), place)
+            key = (place.host, place.port, place.remote_path)
+            if key not in places:
+                places[key] = place
+                mounted_sources[key] = (uri, name)
     for place in bookmarked_places(bookmarks):
         key = (place.host, place.port, place.remote_path)
-        if key in places and places[key].label.startswith("Monté :"):
-            places[key] = replace(places[key], label=places[key].label.replace("Monté :", "Monté et favori :", 1))
+        if key in mounted_sources:
+            uri, name = mounted_sources.pop(key)
+            both = place_from_uri(uri, MOUNTED_AND_BOOKMARKED, name)
+            places[key] = replace(places[key], label=both.label) if both else places[key]
         places.setdefault(key, place)
     return list(places.values())

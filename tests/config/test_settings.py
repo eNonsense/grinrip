@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from grinrip.config.settings import ConfigError, ensure_config_file, load_config
-from grinrip.config.template import DEFAULT_CONFIG_TEXT
+from grinrip.config.template import default_config_text
 
 
 class ConfigTest(unittest.TestCase):
@@ -21,7 +21,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_creates_file_with_defaults(self) -> None:
         self.assertTrue(ensure_config_file(self.path))
-        self.assertEqual(self.path.read_text(encoding="utf-8"), DEFAULT_CONFIG_TEXT)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), default_config_text())
 
     def test_never_overwrites_existing_file(self) -> None:
         self.write("[general]\ndialog_timeout = 5\n")
@@ -72,24 +72,24 @@ class ConfigTest(unittest.TestCase):
         self.assertIn(expected_message, str(caught.exception))
 
     def test_invalid_values(self) -> None:
-        self.assert_invalid("[general]\ndialog_timeout = vingt\n", "nombre entier")
-        self.assert_invalid("[general]\ndialog_timeout = 0\n", "positif")
-        self.assert_invalid("[general]\nepisode_min_minutes = -5\n", "positif")
-        self.assert_invalid("[subtitles]\nforced = peut-être\n", "yes ou no")
-        self.assert_invalid("[audio]\ndub_language = fra\n", "deux lettres")
+        self.assert_invalid("[general]\ndialog_timeout = vingt\n", "whole number")
+        self.assert_invalid("[general]\ndialog_timeout = 0\n", "positive number")
+        self.assert_invalid("[general]\nepisode_min_minutes = -5\n", "positive number")
+        self.assert_invalid("[subtitles]\nforced = peut-être\n", "yes or no")
+        self.assert_invalid("[audio]\ndub_language = fra\n", "two-letter")
         self.assert_invalid("[subtitles]\nlanguages = fr, english\n", "english")
-        self.assert_invalid("[transfer]\nmethod = ftp\n", "rsync, scp ou sftp")
-        self.assert_invalid("[transfer]\nport = 70000\n", "numéro de port")
-        self.assert_invalid("[transfer]\nport = ssh\n", "numéro de port")
+        self.assert_invalid("[transfer]\nmethod = ftp\n", "rsync, scp or sftp")
+        self.assert_invalid("[transfer]\nport = 70000\n", "port number")
+        self.assert_invalid("[transfer]\nport = ssh\n", "port number")
         self.assert_invalid("[encoding]\nencoder_preset = turbo\n", "veryfast")
-        self.assert_invalid("[transfer]\nenabled = yes\n", "obligatoires")
+        self.assert_invalid("[transfer]\nenabled = yes\n", "required")
 
     def test_unknown_settings_are_reported(self) -> None:
-        self.assert_invalid("[general]\ndestinaton = /srv\n", "réglage inconnu « destinaton »")
-        self.assert_invalid("[video]\ncodec = h265\n", "section inconnue [video]")
+        self.assert_invalid("[general]\ndestinaton = /srv\n", 'unknown setting "destinaton"')
+        self.assert_invalid("[video]\ncodec = h265\n", "unknown section [video]")
 
     def test_unreadable_file(self) -> None:
-        self.assert_invalid("pas de section\n", "illisible")
+        self.assert_invalid("pas de section\n", "unreadable file")
 
 
 if __name__ == "__main__":

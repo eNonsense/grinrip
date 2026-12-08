@@ -85,7 +85,7 @@ class WindowTest(unittest.TestCase):
         self.widget("transfer", "enabled").set_text("yes")  # no server and no folder: invalid
         with mock.patch.object(self.editor, "_message") as message:
             self.assertFalse(self.editor.save())
-        self.assertIn("obligatoires", message.call_args[0][2])
+        self.assertIn("required", message.call_args[0][2])
         self.assertNotIn("transfer", self.path.read_text(encoding="utf-8"))
 
     def test_network_copy_fields_follow_the_switch(self) -> None:
@@ -112,7 +112,7 @@ class WindowTest(unittest.TestCase):
 
         def fake_check(settings):
             seen.append(settings)
-            return CheckResult(False, "Échec : <injoignable> & co")
+            return CheckResult(False, "Failed: <unreachable> & co")
 
         check = self.editor.checks["transfer"]
         with mock.patch.object(check_button, "check_network_folder", fake_check):
@@ -122,7 +122,7 @@ class WindowTest(unittest.TestCase):
         while Gtk.events_pending():
             Gtk.main_iteration()
         self.assertEqual((seen[0].method, seen[0].host, seen[0].remote_path), ("sftp", "nas", "/films"))
-        self.assertIn("Échec : <injoignable> & co", check.result.get_text())
+        self.assertIn("Failed: <unreachable> & co", check.result.get_text())
         self.assertTrue(check.button.get_sensitive())
         self.assertNotIn("nas", self.path.read_text(encoding="utf-8"))  # nothing is saved
 

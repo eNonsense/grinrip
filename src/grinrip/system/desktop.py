@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from grinrip.config.settings import default_config_path
+from grinrip.i18n import _
 from grinrip.ui.dialogs import ICON_PATH
 
 ENTRY_POINT = Path(__file__).resolve().parents[2] / "grinrip.py"
@@ -26,11 +27,13 @@ def editor_command(config_path: Path) -> list[str]:
 def desktop_entry_text(config_path: Path) -> str:
     """Content of the .desktop file of the "Grinrip – Configuration" entry."""
     command = " ".join(_desktop_quote(arg) for arg in editor_command(config_path))
+    name = _("Grinrip – Configuration")
+    comment = _("Set up the automatic ripping of DVDs")
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Grinrip – Configuration\n"
-        "Comment=Régler le rip automatique des DVD\n"
+        f"Name={name}\n"
+        f"Comment={comment}\n"
         f"Exec={command}\n"
         f"Icon={ICON_NAME}\n"
         "Terminal=false\n"

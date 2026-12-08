@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from grinrip.i18n import _
 from grinrip.tracks.langcodes import to_two_letter
 
 # Runs a command and returns (exit code, standard output).
@@ -73,7 +74,7 @@ def scan_disc(mount_point: Path, run: Runner = run_command) -> ScanResult:
     """Scan the DVD and return all its titles."""
     code, output = run(["HandBrakeCLI", "--input", str(mount_point), "--scan", "--main-feature", "--json"])
     if code != 0:
-        raise ScanError(f"HandBrakeCLI n'a pas pu analyser le DVD (code {code}).")
+        raise ScanError(_("HandBrakeCLI could not scan the DVD (code {code}).").format(code=code))
     return parse_scan_output(output)
 
 
@@ -85,15 +86,15 @@ def parse_scan_output(output: str) -> ScanResult:
     """
     start = output.find(TITLE_SET_MARKER)
     if start < 0:
-        raise ScanError("Aucun titre vidéo trouvé sur le DVD.")
+        raise ScanError(_("No video title found on the DVD."))
     text = output[start + len(TITLE_SET_MARKER):].lstrip()
     try:
-        title_set, _ = json.JSONDecoder().raw_decode(text)
+        title_set, _end = json.JSONDecoder().raw_decode(text)
     except json.JSONDecodeError as error:
-        raise ScanError(f"Résultat d'analyse illisible ({error}).") from error
+        raise ScanError(_("Unreadable scan result ({error}).").format(error=error)) from error
     titles = tuple(_parse_title(title) for title in title_set.get("TitleList") or [])
     if not titles:
-        raise ScanError("Aucun titre vidéo trouvé sur le DVD.")
+        raise ScanError(_("No video title found on the DVD."))
     return ScanResult(titles=titles, main_feature=title_set.get("MainFeature"))
 
 

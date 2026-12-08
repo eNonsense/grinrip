@@ -6,6 +6,7 @@ from pathlib import Path
 from grinrip.config.settings import Config
 from grinrip.disc.scan import Title
 from grinrip.encoding.naming import output_path
+from grinrip.i18n import _
 from grinrip.tracks.language import original_language
 from grinrip.tracks.selection import TrackSelection, select_tracks
 
@@ -16,7 +17,7 @@ class RipJob:
     original_language: str
     selection: TrackSelection
     output: Path
-    label: str  # "PATH_OF_THE_DRAGON" or "PATH_OF_THE_DRAGON, épisode 2/3"
+    label: str  # "PATH_OF_THE_DRAGON" or "PATH_OF_THE_DRAGON, episode 2/3", in the user's language
 
 
 def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, config: Config) -> list[RipJob]:
@@ -30,7 +31,8 @@ def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, co
             original_language=language,
             selection=select_tracks(title, language, config),
             output=output_path(config.destination, disc_name, number if series else None),
-            label=f"{disc_name}, épisode {number}/{len(titles)}" if series else disc_name,
+            label=_("{name}, episode {number}/{count}").format(name=disc_name, number=number, count=len(titles))
+            if series else disc_name,
         ))
     return jobs
 

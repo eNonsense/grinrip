@@ -6,10 +6,12 @@ value conversion is done by config/fields.py.
 
 import os
 from collections.abc import Callable
+from html import escape
 from typing import Any
 
 from grinrip.config.fields import Field, Kind
 from grinrip.delivery.network_places import NetworkPlace
+from grinrip.i18n import _
 from grinrip.tracks.langcodes import known_languages
 
 
@@ -27,7 +29,7 @@ class FieldWidget:
             spin = Gtk.SpinButton.new_with_range(self.field.minimum, self.field.maximum, 1)
             box = Gtk.Box(spacing=6)
             box.pack_start(spin, False, False, 0)
-            box.pack_start(Gtk.Label(label=self.field.unit), False, False, 0)
+            box.pack_start(Gtk.Label(label=_(self.field.unit) if self.field.unit else ""), False, False, 0)
             return box, spin
         if kind is Kind.SWITCH:
             switch = Gtk.Switch(halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
@@ -38,14 +40,14 @@ class FieldWidget:
             for code, name in options:
                 combo.append(code, f"{name} ({code})" if kind is Kind.LANGUAGE else name)
             return combo, combo
-        entry = Gtk.Entry(hexpand=True, placeholder_text=self.field.placeholder)
+        entry = Gtk.Entry(hexpand=True, placeholder_text=_(self.field.placeholder) if self.field.placeholder else "")
         if kind is Kind.SECRET:
             entry.set_visibility(False)
             entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
-            entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, "Afficher ou masquer")
+            entry.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, _("Show or hide"))
             entry.connect("icon-press", lambda *_: entry.set_visibility(not entry.get_visibility()))
         if kind is Kind.FOLDER:
-            button = Gtk.Button(label="Choisir…")
+            button = Gtk.Button(label=_("Choose…"))
             button.connect("clicked", lambda _button: self._choose_folder(entry))
             box = Gtk.Box(spacing=6)
             box.pack_start(entry, True, True, 0)
@@ -83,9 +85,9 @@ class FieldWidget:
 
     def _choose_folder(self, entry: Any) -> None:
         Gtk = self.Gtk
-        dialog = Gtk.FileChooserDialog(title=self.field.label, transient_for=entry.get_toplevel(),
+        dialog = Gtk.FileChooserDialog(title=_(self.field.label), transient_for=entry.get_toplevel(),
                                        action=Gtk.FileChooserAction.SELECT_FOLDER)
-        dialog.add_buttons("Annuler", Gtk.ResponseType.CANCEL, "Choisir", Gtk.ResponseType.ACCEPT)
+        dialog.add_buttons(_("Cancel"), Gtk.ResponseType.CANCEL, _("Choose"), Gtk.ResponseType.ACCEPT)
         current = os.path.expanduser(entry.get_text().strip())
         if os.path.isdir(current):
             dialog.set_current_folder(current)
@@ -106,15 +108,15 @@ class PlaceChooser:
     def __init__(self, Gtk: Any, places: list[NetworkPlace], on_choose: Callable[[NetworkPlace], None]) -> None:
         self.places = places
         self.widget = Gtk.ComboBoxText(sensitive=bool(places))
-        self.widget.append("", "Choisir un disque pour préremplir…" if places else "Aucun disque réseau SFTP")
+        self.widget.append("", _("Choose a disk to prefill…") if places else _("No SFTP network disk"))
         for index, place in enumerate(places):
             self.widget.append(str(index), place.label)
         self.widget.set_active_id("")
         self.widget.connect("changed", lambda combo: combo.get_active_id() and on_choose(self.chosen()))
-        text = ("Disques SFTP montés ou en favori dans Thunar : en choisir un remplit le serveur et le "
-                "port et le dossier (à compléter si besoin), et passe la méthode à sftp.")
+        text = _("SFTP disks mounted or bookmarked in Thunar: choosing one fills in the server, the port "
+                 "and the folder (to complete if needed), and sets the method to sftp.")
         self.help = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_bottom=8)
-        self.help.set_markup(f"<small>{text}</small>")
+        self.help.set_markup(f"<small>{escape(text)}</small>")
         self.help.get_style_context().add_class("dim-label")
 
     def chosen(self) -> NetworkPlace:

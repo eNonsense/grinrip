@@ -6,6 +6,14 @@ from pathlib import Path
 from grinrip.config.settings import ConfigError, load_config
 from grinrip.disc.scan import AudioTrack, ScanError, ScanResult, SubtitleTrack, Title, scan_disc
 from grinrip.disc.titles import select_titles
+from grinrip.i18n import N_, _, ngettext
+
+MAIN = N_("main")
+TO_RIP = N_("to rip")
+COMMENTARY = N_("commentary")
+AUDIO_DESCRIPTION = N_("audio description")
+HEARING_IMPAIRED = N_("SDH")
+FORCED = N_("forced")
 
 
 def run_scan(mount_point: Path, config_path: Path, out: Callable[[str], None] = print) -> int:
@@ -13,7 +21,7 @@ def run_scan(mount_point: Path, config_path: Path, out: Callable[[str], None] = 
         config = load_config(config_path)
         scan = scan_disc(mount_point)
     except (ConfigError, ScanError) as error:
-        out(f"Analyse impossible : {error}")
+        out(_("Scan failed: {error}").format(error=error))
         return 1
     for line in describe(scan, select_titles(scan, config.episode_min_minutes)):
         out(line)
@@ -21,21 +29,25 @@ def run_scan(mount_point: Path, config_path: Path, out: Callable[[str], None] = 
 
 
 def describe(scan: ScanResult, selected: list[Title]) -> list[str]:
-    kind = f"DVD de série, {len(selected)} épisodes" if len(selected) > 1 else "film"
-    lines = [f"Titres du DVD ({kind}) :"]
+    if len(selected) > 1:
+        header = ngettext("DVD titles (series DVD, {count} episode):", "DVD titles (series DVD, {count} episodes):",
+                          len(selected)).format(count=len(selected))
+    else:
+        header = _("DVD titles (film):")
+    lines = [header]
     for title in scan.titles:
-        marks = [mark for mark, present in (("principal", title.index == scan.main_feature),
-                                             ("à ripper", title in selected)) if present]
-        lines.append(f"  n° {title.index} — {_duration(title.duration_seconds)}" + (f" [{', '.join(marks)}]" if marks else ""))
+        duration = _duration(title.duration_seconds)
+        line = "  " + _("No. {number} — {duration}").format(number=title.index, duration=duration)
+        lines.append(line + _marks(((MAIN, title.index == scan.main_feature), (TO_RIP, title in selected))))
     for title in selected:
         lines.extend(describe_tracks(title))
     return lines
 
 
 def describe_tracks(title: Title) -> list[str]:
-    lines = [f"Titre n° {title.index} — pistes audio ({len(title.audio)}) :"]
+    lines = [_("Title {number} — audio tracks ({count}):").format(number=title.index, count=len(title.audio))]
     lines.extend(_audio_line(track) for track in title.audio)
-    lines.append(f"Titre n° {title.index} — sous-titres ({len(title.subtitles)}) :")
+    lines.append(_("Title {number} — subtitles ({count}):").format(number=title.index, count=len(title.subtitles)))
     lines.extend(_subtitle_line(track) for track in title.subtitles)
     return lines
 
@@ -43,19 +55,21 @@ def describe_tracks(title: Title) -> list[str]:
 def _duration(seconds: int) -> str:
     minutes, seconds = divmod(seconds, 60)
     hours, minutes = divmod(minutes, 60)
-    return f"{hours} h {minutes:02d} min {seconds:02d} s"
+    return _("{hours} h {minutes} min {seconds} s").format(hours=hours, minutes=f"{minutes:02d}", seconds=f"{seconds:02d}")
 
 
 def _audio_line(track: AudioTrack) -> str:
-    flags = _flags(commentaire=track.commentary, audiodescription=track.audio_description)
+    flags = _marks(((COMMENTARY, track.commentary), (AUDIO_DESCRIPTION, track.audio_description)))
     return f"  {track.number}. {track.language} — {track.description}{flags}"
 
 
 def _subtitle_line(track: SubtitleTrack) -> str:
-    flags = _flags(malentendants=track.hearing_impaired, forcés=track.forced, commentaire=track.commentary)
+    flags = _marks(((HEARING_IMPAIRED, track.hearing_impaired), (FORCED, track.forced),
+                    (COMMENTARY, track.commentary)))
     return f"  {track.number}. {track.language} — {track.description}{flags}"
 
 
-def _flags(**flags: bool) -> str:
-    names = [name for name, value in flags.items() if value]
+def _marks(marks: tuple[tuple[str, bool], ...]) -> str:
+    """The translated names of the marks present, in brackets; empty if there is none."""
+    names = [_(name) for name, present in marks if present]
     return f" [{', '.join(names)}]" if names else ""

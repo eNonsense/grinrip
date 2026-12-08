@@ -14,6 +14,7 @@ from pathlib import Path
 
 from grinrip.config.settings import ConfigError
 from grinrip.disc.scan import Runner, run_command
+from grinrip.i18n import _
 
 PRESET_NAME = "grinrip"
 SEARCH_KEY = "SubtitleAddForeignAudioSearch"
@@ -42,5 +43,6 @@ def prepare_preset(preset: str, path: Path, run: Runner = run_command) -> list[s
     try:
         path.write_text(without_search(path.read_text(encoding="utf-8")), encoding="utf-8")
     except (OSError, ValueError):
-        raise ConfigError(f"Le preset HandBrake « {preset} » est introuvable (réglage [encoding] preset).") from None
+        message = _("HandBrake preset \"{preset}\" not found ([encoding] preset setting).")
+        raise ConfigError(message.format(preset=preset)) from None
     return ["--preset-import-file", str(path), "--preset", PRESET_NAME]

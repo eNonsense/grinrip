@@ -11,7 +11,8 @@ End of input: the window closes (code 0). "Cancel" or closing the window,
 after confirmation: code 3 (distinct from code 1 of a Python crash).
 No graphical display: code 2.
 
-Standalone script (no grinrip import) so that it can be started directly.
+Started directly by its path: it adds the src folder to the import path to
+use grinrip.i18n, and imports nothing else from grinrip.
 """
 
 import os
@@ -19,28 +20,22 @@ import sys
 import time
 from pathlib import Path
 
-import gi
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
+
+from grinrip.i18n import _  # noqa: E402
+from grinrip.ui.remaining_time import remaining_text  # noqa: E402
 
 EXIT_DONE = 0
 EXIT_NO_DISPLAY = 2
 EXIT_CANCELLED = 3
 ICON_PATH = Path(__file__).with_name("grinrip.svg")
 ICON_SIZES = (16, 24, 32, 48, 64, 128)  # a 512 px image would be ignored without an error
-
-
-def remaining_text(started: float, now: float, first_percent: float, percent: float) -> str:
-    """Remaining time estimate, from the speed observed since the first percentage received."""
-    if percent - first_percent < 1 or now - started < 10:
-        return "Temps restant : estimation en cours…"
-    seconds = (now - started) * (100 - percent) / (percent - first_percent)
-    hours, minutes = divmod(round(seconds / 60), 60)
-    if hours:
-        return f"Temps restant : {hours} h {minutes:02d} min"
-    return f"Temps restant : {minutes} min" if minutes else "Temps restant : moins d'une minute"
 
 
 def icon_pixbufs(sizes: tuple[int, ...]) -> list[GdkPixbuf.Pixbuf]:
@@ -75,7 +70,7 @@ class ProgressApp:
         self.bar = Gtk.ProgressBar(show_text=True)
         self.detail = Gtk.Label(label="", xalign=0)
         self.remaining = Gtk.Label(label="", xalign=0)
-        cancel = Gtk.Button(label="Annuler")
+        cancel = Gtk.Button(label=_("Cancel"))
         cancel.connect("clicked", lambda _button: self.confirm_cancel())
         buttons = Gtk.Box(halign=Gtk.Align.END)
         buttons.pack_start(cancel, False, False, 0)
@@ -107,7 +102,7 @@ class ProgressApp:
         except ValueError:
             return
         self.bar.set_fraction(percent / 100)
-        self.bar.set_text(f"{percent:.0f} %")
+        self.bar.set_text(_("{percent}%").format(percent=round(percent)))
         if not self.estimating:
             return
         now = time.monotonic()
@@ -119,7 +114,7 @@ class ProgressApp:
         """Non-empty text: estimate suspended. Empty: estimate restarted from scratch."""
         self.estimating = not pause_text
         self.started = None
-        self.remaining.set_text(pause_text or "Temps restant : estimation en cours…")
+        self.remaining.set_text(pause_text or _("Time left: estimating…"))
 
     def on_close(self, _window: Gtk.Window, _event: object) -> bool:
         self.confirm_cancel()
@@ -128,9 +123,10 @@ class ProgressApp:
     def confirm_cancel(self) -> None:
         dialog = Gtk.MessageDialog(
             transient_for=self.window, message_type=Gtk.MessageType.WARNING,
-            text="Annuler l'encodage ?", secondary_text="Le fichier en cours sera supprimé.",
+            text=_("Cancel the encoding?"), secondary_text=_("The file being encoded will be deleted."),
         )
-        dialog.add_buttons("Continuer l'encodage", Gtk.ResponseType.NO, "Annuler l'encodage", Gtk.ResponseType.YES)
+        dialog.add_buttons(_("Continue the encoding"), Gtk.ResponseType.NO, _("Cancel the encoding"),
+                           Gtk.ResponseType.YES)
         confirmed = dialog.run() == Gtk.ResponseType.YES
         dialog.destroy()
         if confirmed:

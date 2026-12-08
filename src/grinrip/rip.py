@@ -26,6 +26,7 @@ from grinrip.disc.titles import select_titles
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.encoding.jobs import RipJob, describe_job, plan_jobs
 from grinrip.encoding.run_jobs import encode_jobs
+from grinrip.i18n import _
 from grinrip.services import Services
 from grinrip.system.logs import close_logging, default_log_dir, setup_logging, single_instance
 from grinrip.tracks.language import candidate_languages
@@ -76,12 +77,12 @@ def _run_locked(mount_point: Path, config_path: Path, services: Services, excerp
             return EXIT_OK
         except (ConfigError, ScanError, EncodeError) as error:
             logger.error("Failure: %s", error)
-            fixable = config_path if isinstance(error, ConfigError) else None  # "Modifier la configuration" button
-            _fail(services, device, f"Le rip a échoué : {error}", log_file, fixable)
+            fixable = config_path if isinstance(error, ConfigError) else None  # "Edit configuration" button
+            _fail(services, device, _("The rip failed: {error}").format(error=error), log_file, fixable)
             return EXIT_FAILED
         except Exception:
             logger.exception("Unexpected error")
-            _fail(services, device, "Le rip a échoué : Erreur inattendue.", log_file)
+            _fail(services, device, _("The rip failed: unexpected error."), log_file)
             return EXIT_FAILED
 
 
@@ -123,14 +124,14 @@ def _check_remote(config: Config, config_path: Path, services: Services) -> None
         services.network_copy.check(config.transfer)
     except TransferError as error:
         logger.error("Network disk check: %s", error)
-        raise RemoteUnreachable(
-            f"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais {error}\n\n"
-            f"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie réseau)\n"
-            f"ou dans la section [transfer] de {config_path} :\n"
-            "• soit désactivez la copie : enabled = no ;\n"
-            "• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
-            "Réinsérez ensuite le DVD."
-        ) from error
+        raise RemoteUnreachable(_(
+            "The DVD was not ripped: the copy to the network disk is enabled, but {error}\n\n"
+            "To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
+            "or in the [transfer] section of {config_path}:\n"
+            "• either disable the copy: enabled = no;\n"
+            "• or fix host, port and remote_path, then check the SSH key.\n"
+            "Then insert the DVD again."
+        ).format(error=error, config_path=config_path)) from error
     logger.info("Network disk reachable: %s:%s", config.transfer.host, config.transfer.remote_path)
 
 
@@ -138,8 +139,9 @@ def _fail(services: Services, device: str | None, message: str, log_file: Path,
           config_path: Path | None = None) -> None:
     """Eject the DVD and explain the failure; with `config_path`, offer to open the configuration editor."""
     ejected = device is not None and _eject(services, device)
-    services.ui.show_error(f"{message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
-                           + f"Détails : {log_file}", config_path)
+    text = (_("{message}\n\nThe DVD has been ejected.\nDetails: {log}") if ejected
+            else _("{message}\n\nDetails: {log}"))
+    services.ui.show_error(text.format(message=message, log=log_file), config_path)
 
 
 def _eject(services: Services, device: str) -> bool:

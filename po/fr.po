@@ -1,0 +1,1195 @@
+# French translation of grinrip.
+# The English messages of the code are the msgid; this file gives their French.
+msgid ""
+msgstr ""
+"Project-Id-Version: grinrip 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 00:43+0100\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/grinrip/cli.py:40
+msgid "Automatic ripping of video DVDs with HandBrakeCLI."
+msgstr "Rip automatique de DVD vidéo avec HandBrakeCLI."
+
+#: src/grinrip/cli.py:47
+msgid "configuration file (default: ~/.grinrip_config)"
+msgstr "fichier de configuration (par défaut : ~/.grinrip_config)"
+
+#: src/grinrip/cli.py:49
+msgid "command"
+msgstr "commande"
+
+#: src/grinrip/cli.py:51
+msgid "check the dependencies"
+msgstr "vérifier les dépendances"
+
+#: src/grinrip/cli.py:52
+msgid "edit the configuration in a window"
+msgstr "modifier la configuration dans une fenêtre"
+
+#: src/grinrip/cli.py:54
+msgid "install and configure grinrip"
+msgstr "installer et configurer grinrip"
+
+#: src/grinrip/cli.py:58
+msgid ""
+"remove the menu entry and restore the thunar-volman configuration from "
+"before the installation"
+msgstr ""
+"retirer l'entrée de menu et restaurer la configuration de thunar-volman "
+"d'avant l'installation"
+
+#: src/grinrip/cli.py:61
+msgid "rip the mounted DVD"
+msgstr "ripper le DVD monté"
+
+#: src/grinrip/cli.py:62 src/grinrip/cli.py:67
+msgid "mount point of the DVD"
+msgstr "point de montage du DVD"
+
+#: src/grinrip/cli.py:63
+msgid "SECONDS"
+msgstr "SECONDES"
+
+#: src/grinrip/cli.py:64
+msgid "encode only the beginning of each title (for testing)"
+msgstr "n'encoder que le début de chaque titre (pour tester)"
+
+#: src/grinrip/cli.py:66
+msgid "scan the DVD and show its tracks (diagnosis)"
+msgstr "analyser le DVD et afficher ses pistes (diagnostic)"
+
+#: src/grinrip/cli.py:71
+msgid "timeout of the rip question, in seconds"
+msgstr "délai de la question, en secondes"
+
+#: src/grinrip/config/checks.py:29
+msgid "No key: the original language will be worked out from the DVD tracks."
+msgstr "Aucune clé : la langue d'origine sera déduite des pistes du DVD."
+
+#: src/grinrip/config/checks.py:34
+msgid "Key refused by TMDb: check that it is complete and without spaces."
+msgstr "Clé refusée par TMDb : vérifiez qu'elle est complète et sans espace."
+
+#: src/grinrip/config/checks.py:35
+#, python-brace-format
+msgid "TMDb answered with an error (code {code})."
+msgstr "TMDb a répondu par une erreur (code {code})."
+
+#: src/grinrip/config/checks.py:38
+#, python-brace-format
+msgid "TMDb cannot be reached: no Internet connection? ({reason})"
+msgstr "TMDb est injoignable : pas de connexion à Internet ? ({reason})"
+
+#: src/grinrip/config/checks.py:40
+msgid "Unreadable answer from TMDb."
+msgstr "Réponse de TMDb illisible."
+
+#: src/grinrip/config/checks.py:43
+msgid "Unexpected answer from TMDb: the test search found nothing."
+msgstr "Réponse de TMDb inattendue : la recherche d'essai n'a rien trouvé."
+
+#: src/grinrip/config/checks.py:44
+#, python-brace-format
+msgid "Key accepted: the test search found \"{title}\"."
+msgstr "Clé acceptée : la recherche d'essai a trouvé « {title} »."
+
+#: src/grinrip/config/checks.py:51
+msgid "Enter the server and the folder on the server."
+msgstr "Indiquez le serveur et le dossier sur le serveur."
+
+#: src/grinrip/config/checks.py:55
+#, python-brace-format
+msgid "Failed: {error}"
+msgstr "Échec : {error}"
+
+#: src/grinrip/config/checks.py:56
+#, python-brace-format
+msgid "The folder {host}:{path} can be reached."
+msgstr "Le dossier {host}:{path} est joignable."
+
+#: src/grinrip/config/fields.py:64
+#, python-brace-format
+msgid "\"{text}\" is neither yes nor no."
+msgstr "« {text} » n'est ni yes ni no."
+
+#: src/grinrip/config/fields.py:77
+msgid "General"
+msgstr "Général"
+
+#: src/grinrip/config/fields.py:78
+msgid "Encoding"
+msgstr "Encodage"
+
+#: src/grinrip/config/fields.py:79
+msgid "Audio"
+msgstr "Audio"
+
+#: src/grinrip/config/fields.py:80
+msgid "Subtitles"
+msgstr "Sous-titres"
+
+#: src/grinrip/config/fields.py:82
+msgid "Network copy"
+msgstr "Copie réseau"
+
+#: src/grinrip/config/fields.py:86
+msgid "Films folder"
+msgstr "Dossier des films"
+
+#: src/grinrip/config/fields.py:87
+msgid "Question delay"
+msgstr "Délai de la question"
+
+#: src/grinrip/config/fields.py:87
+msgid "s"
+msgstr "s"
+
+#: src/grinrip/config/fields.py:88
+msgid "Minimum length of an episode"
+msgstr "Durée minimale d'un épisode"
+
+#: src/grinrip/config/fields.py:88
+msgid "min"
+msgstr "min"
+
+#: src/grinrip/config/fields.py:90
+msgid "Open the films folder at the end"
+msgstr "Ouvrir le dossier des films à la fin"
+
+#: src/grinrip/config/fields.py:91
+msgid "HandBrake preset"
+msgstr "Preset HandBrake"
+
+#: src/grinrip/config/fields.py:92
+msgid "Encoder speed"
+msgstr "Vitesse de l'encodeur"
+
+#: src/grinrip/config/fields.py:93
+msgid "Dubbing language"
+msgstr "Langue de doublage"
+
+#: src/grinrip/config/fields.py:94
+msgid "Fallback language"
+msgstr "Langue de repli"
+
+#: src/grinrip/config/fields.py:95
+msgid "Subtitle languages"
+msgstr "Langues des sous-titres"
+
+#: src/grinrip/config/fields.py:96
+msgid "two-letter codes, separated by commas: fr, en"
+msgstr "codes à deux lettres, séparés par des virgules : fr, en"
+
+#: src/grinrip/config/fields.py:97
+msgid "Subtitles for the deaf and hard of hearing"
+msgstr "Sous-titres pour sourds et malentendants"
+
+#: src/grinrip/config/fields.py:98
+msgid "Forced subtitles"
+msgstr "Sous-titres forcés"
+
+#: src/grinrip/config/fields.py:99
+msgid "TMDb API key"
+msgstr "Clé API TMDb"
+
+#: src/grinrip/config/fields.py:100
+msgid "Copy the films to the network disk"
+msgstr "Copier les films sur le disque réseau"
+
+#: src/grinrip/config/fields.py:101
+msgid "Copy method"
+msgstr "Méthode de copie"
+
+#: src/grinrip/config/fields.py:102
+msgid "Server"
+msgstr "Serveur"
+
+#: src/grinrip/config/fields.py:103
+msgid "22, or the port in ~/.ssh/config"
+msgstr "22, ou celui de ~/.ssh/config"
+
+#: src/grinrip/config/fields.py:103
+msgid "Port"
+msgstr "Port"
+
+#: src/grinrip/config/fields.py:104
+msgid "Folder on the server"
+msgstr "Dossier sur le serveur"
+
+#: src/grinrip/config/settings.py:75
+#, python-brace-format
+msgid "{path}: unreadable file ({error})."
+msgstr "{path} : fichier illisible ({error})."
+
+#: src/grinrip/config/settings.py:81
+#, python-brace-format
+msgid "{path}: {error}"
+msgstr "{path} : {error}"
+
+#: src/grinrip/config/settings.py:94
+#, python-brace-format
+msgid "{path}: unknown section [{section}]."
+msgstr "{path} : section inconnue [{section}]."
+
+#: src/grinrip/config/settings.py:97
+#, python-brace-format
+msgid "{path}: unknown setting \"{key}\" in [{section}]."
+msgstr "{path} : réglage inconnu « {key} » dans [{section}]."
+
+#: src/grinrip/config/settings.py:128
+#, python-brace-format
+msgid "[transfer] method must be {methods} or {last}."
+msgstr "[transfer] method doit valoir {methods} ou {last}."
+
+#: src/grinrip/config/settings.py:131
+msgid "[transfer] host and remote_path are required if enabled = yes."
+msgstr "[transfer] host et remote_path sont obligatoires si enabled = yes."
+
+#: src/grinrip/config/template.py:25
+msgid ""
+"grinrip configuration.\n"
+"Lines starting with # are comments.\n"
+"A deleted setting takes back its default value.\n"
+"Languages: two-letter codes (fr, en, es, ko…)."
+msgstr ""
+"Configuration de grinrip.\n"
+"Les lignes commençant par # sont des commentaires.\n"
+"Un réglage supprimé reprend sa valeur par défaut.\n"
+"Langues : codes à deux lettres (fr, en, es, ko…)."
+
+#: src/grinrip/config/template.py:32
+msgid "Folder where the ripped films are saved."
+msgstr "Dossier où sont enregistrés les films rippés."
+
+#: src/grinrip/config/template.py:33
+msgid ""
+"Delay (in seconds) of the \"Rip this DVD?\" question, with a countdown "
+"shown.\n"
+"Without an answer within this delay, the rip starts."
+msgstr ""
+"Délai (en secondes) de la question « Ripper ce DVD ? », avec décompte "
+"affiché.\n"
+"Sans réponse dans ce délai, le rip démarre."
+
+#: src/grinrip/config/template.py:35
+msgid ""
+"Series DVD: from two titles of this length (in minutes),\n"
+"each one is ripped as an episode. Otherwise, only the main film is ripped."
+msgstr ""
+"DVD de série : à partir de deux titres de cette durée (en minutes),\n"
+"chacun est rippé comme un épisode. Sinon, seul le film principal est rippé."
+
+#: src/grinrip/config/template.py:38
+msgid ""
+"Open the films folder in the file manager at the end of the rip\n"
+"(yes / no): the network disk folder if the copy is enabled and succeeded."
+msgstr ""
+"Ouvrir le dossier des films dans le gestionnaire de fichiers à la fin du "
+"rip\n"
+"(yes / no) : le dossier du disque réseau si la copie est activée et a réussi."
+
+#: src/grinrip/config/template.py:43
+msgid "HandBrake preset used for encoding."
+msgstr "Preset HandBrake utilisé pour l'encodage."
+
+#: src/grinrip/config/template.py:44
+msgid ""
+"Speed of the x264 encoder: ultrafast, superfast, veryfast, faster, fast,\n"
+"medium, slow… The faster, the bigger the file for the same quality."
+msgstr ""
+"Vitesse de l'encodeur x264 : ultrafast, superfast, veryfast, faster, fast,\n"
+"medium, slow… Plus c'est rapide, plus le fichier est gros à qualité égale."
+
+#: src/grinrip/config/template.py:48
+msgid ""
+"The track in the original language is always kept, first.\n"
+"Dubbing language added second (none if it is already the original language)."
+msgstr ""
+"La piste en langue d'origine (VO) est toujours gardée, en premier.\n"
+"Langue de doublage ajoutée en second (aucune si c'est déjà la VO)."
+
+#: src/grinrip/config/template.py:51
+msgid "Language added second if the DVD has no track in the dubbing language."
+msgstr ""
+"Langue ajoutée en second si le DVD n'a pas de piste en langue de doublage."
+
+#: src/grinrip/config/template.py:55
+msgid "Subtitle languages kept, in order, separated by commas."
+msgstr ""
+"Langues de sous-titres gardées, dans l'ordre, séparées par des virgules."
+
+#: src/grinrip/config/template.py:56
+msgid ""
+"Also keep the subtitles for the deaf and hard of hearing in these languages."
+msgstr ""
+"Garder aussi les sous-titres pour sourds et malentendants de ces langues."
+
+#: src/grinrip/config/template.py:58
+msgid ""
+"Forced subtitles: translation shown automatically when a character speaks a\n"
+"language other than that of the audio track. A \"forced\" track is added "
+"for\n"
+"each audio language; the one of the original language is shown automatically."
+msgstr ""
+"Sous-titres forcés : traduction affichée d'office quand un personnage parle "
+"une\n"
+"autre langue que celle de la piste audio. Une piste « forcés » est ajoutée "
+"pour\n"
+"chaque langue audio ; celle de la VO s'affiche automatiquement."
+
+#: src/grinrip/config/template.py:64
+msgid ""
+"TMDb API key (https://www.themoviedb.org/settings/api) to find\n"
+"the original language of the film. Empty: the language is worked out from "
+"the DVD tracks."
+msgstr ""
+"Clé API TMDb (https://www.themoviedb.org/settings/api) pour trouver\n"
+"la langue d'origine du film. Vide : la langue est déduite des pistes du DVD."
+
+#: src/grinrip/config/template.py:69
+msgid "Copy the film to a network disk after encoding (yes / no)."
+msgstr "Copie du film vers un disque réseau après l'encodage (yes / no)."
+
+#: src/grinrip/config/template.py:70
+msgid ""
+"Command used: rsync, scp or sftp. Authentication is done with an SSH key.\n"
+"sftp suits accounts limited to SFTP, where rsync is refused."
+msgstr ""
+"Commande utilisée : rsync, scp ou sftp. L'authentification se fait par clé "
+"SSH.\n"
+"sftp convient aux comptes limités au SFTP, où rsync est refusé."
+
+#: src/grinrip/config/template.py:72
+msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
+msgstr ""
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
+"ssh/config."
+
+#: src/grinrip/config/template.py:73
+msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
+msgstr "Port SSH du serveur. Vide : celui de ~/.ssh/config, sinon 22."
+
+#: src/grinrip/config/template.py:74
+msgid "Destination folder on the server."
+msgstr "Dossier de destination sur le serveur."
+
+#: src/grinrip/config/values.py:15
+#, python-brace-format
+msgid "[{section}] {key} must be a whole number."
+msgstr "[{section}] {key} doit être un nombre entier."
+
+#: src/grinrip/config/values.py:21
+#, python-brace-format
+msgid "[{section}] {key} must be a positive number."
+msgstr "[{section}] {key} doit être un nombre positif."
+
+#: src/grinrip/config/values.py:28
+#, python-brace-format
+msgid "[{section}] {key} must be one of: {choices}."
+msgstr "[{section}] {key} doit valoir : {choices}."
+
+#: src/grinrip/config/values.py:37
+#, python-brace-format
+msgid "[{section}] {key} must be yes or no."
+msgstr "[{section}] {key} doit valoir yes ou no."
+
+#: src/grinrip/config/values.py:43
+#, python-brace-format
+msgid "[{section}] {key} must be a two-letter language code."
+msgstr "[{section}] {key} doit être un code de langue à deux lettres."
+
+#: src/grinrip/config/values.py:51
+#, python-brace-format
+msgid "[{section}] {key}: \"{code}\" is not a two-letter language code."
+msgstr ""
+"[{section}] {key} : « {code} » n'est pas un code de langue à deux lettres."
+
+#: src/grinrip/config/values.py:62
+#, python-brace-format
+msgid "[{section}] {key} must be empty or a port number (1 to 65535)."
+msgstr "[{section}] {key} doit être vide ou un numéro de port (1 à 65535)."
+
+#: src/grinrip/delivery/finish.py:25
+#, python-brace-format
+msgid "Copy to {host}"
+msgstr "Copie vers {host}"
+
+#: src/grinrip/delivery/finish.py:29
+#, python-brace-format
+msgid "Copying {file} to {host}: {percent}%"
+msgstr "Copie de {file} vers {host} : {percent} %"
+
+#: src/grinrip/delivery/finish.py:38
+#, python-brace-format
+msgid ""
+"The film is encoded, but its copy to {host} failed: {error}\n"
+"\n"
+"It is kept here: {path}\n"
+"Details: {log}"
+msgstr ""
+"Le film est encodé, mais sa copie vers {host} a échoué : {error}\n"
+"\n"
+"Il est conservé ici : {path}\n"
+"Détails : {log}"
+
+#: src/grinrip/delivery/finish.py:43
+msgid "Copy finished."
+msgstr "Copie terminée."
+
+#: src/grinrip/delivery/network_places.py:17
+#, python-brace-format
+msgid "Bookmark: {place}"
+msgstr "Favori : {place}"
+
+#: src/grinrip/delivery/network_places.py:18
+#, python-brace-format
+msgid "Mounted: {place}"
+msgstr "Monté : {place}"
+
+#: src/grinrip/delivery/network_places.py:19
+#, python-brace-format
+msgid "Mounted and bookmarked: {place}"
+msgstr "Monté et favori : {place}"
+
+#: src/grinrip/delivery/transfer.py:89
+#, python-brace-format
+msgid "the network disk {place} is not responding."
+msgstr "le disque réseau {place} ne répond pas."
+
+#: src/grinrip/delivery/transfer.py:91
+#, python-brace-format
+msgid "the folder {place} is unreachable ({detail})."
+msgstr "le dossier {place} est injoignable ({detail})."
+
+#: src/grinrip/delivery/transfer.py:99
+msgid "no detail"
+msgstr "sans détail"
+
+#: src/grinrip/delivery/transfer.py:135
+msgid "copy cancelled"
+msgstr "copie annulée"
+
+#: src/grinrip/delivery/transfer.py:137
+#, python-brace-format
+msgid "{method} to {host} failed (code {code})."
+msgstr "{method} a échoué (code {code}) vers {host}."
+
+#: src/grinrip/disc/report.py:11
+msgid "main"
+msgstr "principal"
+
+#: src/grinrip/disc/report.py:12
+msgid "to rip"
+msgstr "à ripper"
+
+#: src/grinrip/disc/report.py:13
+msgid "commentary"
+msgstr "commentaire"
+
+#: src/grinrip/disc/report.py:14
+msgid "audio description"
+msgstr "audiodescription"
+
+#: src/grinrip/disc/report.py:15
+msgid "SDH"
+msgstr "malentendants"
+
+#: src/grinrip/disc/report.py:16
+msgid "forced"
+msgstr "forcés"
+
+#: src/grinrip/disc/report.py:24
+#, python-brace-format
+msgid "Scan failed: {error}"
+msgstr "Analyse impossible : {error}"
+
+#: src/grinrip/disc/report.py:33
+#, python-brace-format
+msgid "DVD titles (series DVD, {count} episode):"
+msgid_plural "DVD titles (series DVD, {count} episodes):"
+msgstr[0] "Titres du DVD (DVD de série, {count} épisode) :"
+msgstr[1] "Titres du DVD (DVD de série, {count} épisodes) :"
+
+#: src/grinrip/disc/report.py:36
+msgid "DVD titles (film):"
+msgstr "Titres du DVD (film) :"
+
+#: src/grinrip/disc/report.py:40
+#, python-brace-format
+msgid "No. {number} — {duration}"
+msgstr "n° {number} — {duration}"
+
+#: src/grinrip/disc/report.py:48
+#, python-brace-format
+msgid "Title {number} — audio tracks ({count}):"
+msgstr "Titre n° {number} — pistes audio ({count}) :"
+
+#: src/grinrip/disc/report.py:50
+#, python-brace-format
+msgid "Title {number} — subtitles ({count}):"
+msgstr "Titre n° {number} — sous-titres ({count}) :"
+
+#: src/grinrip/disc/report.py:58
+#, python-brace-format
+msgid "{hours} h {minutes} min {seconds} s"
+msgstr "{hours} h {minutes} min {seconds} s"
+
+#: src/grinrip/disc/scan.py:77
+#, python-brace-format
+msgid "HandBrakeCLI could not scan the DVD (code {code})."
+msgstr "HandBrakeCLI n'a pas pu analyser le DVD (code {code})."
+
+#: src/grinrip/disc/scan.py:89 src/grinrip/disc/scan.py:97
+msgid "No video title found on the DVD."
+msgstr "Aucun titre vidéo trouvé sur le DVD."
+
+#: src/grinrip/disc/scan.py:94
+#, python-brace-format
+msgid "Unreadable scan result ({error})."
+msgstr "Résultat d'analyse illisible ({error})."
+
+#: src/grinrip/encoding/command.py:88
+#, python-brace-format
+msgid "{language} (forced)"
+msgstr "{language} (forcés)"
+
+#: src/grinrip/encoding/command.py:90
+#, python-brace-format
+msgid "{language} (SDH)"
+msgstr "{language} (malentendants)"
+
+#: src/grinrip/encoding/encode.py:58
+msgid "HandBrakeCLI produced no file."
+msgstr "HandBrakeCLI n'a produit aucun fichier."
+
+#: src/grinrip/encoding/encode.py:79
+#, python-brace-format
+msgid "HandBrakeCLI failed (code {code})."
+msgstr "HandBrakeCLI a échoué (code {code})."
+
+#: src/grinrip/encoding/forced_search.py:82
+#, python-brace-format
+msgid "HandBrakeCLI failed while searching for forced subtitles (code {code})."
+msgstr ""
+"HandBrakeCLI a échoué pendant la recherche des sous-titres forcés (code "
+"{code})."
+
+#: src/grinrip/encoding/jobs.py:34
+#, python-brace-format
+msgid "{name}, episode {number}/{count}"
+msgstr "{name}, épisode {number}/{count}"
+
+#: src/grinrip/encoding/preset.py:46
+#, python-brace-format
+msgid "HandBrake preset \"{preset}\" not found ([encoding] preset setting)."
+msgstr ""
+"Le preset HandBrake « {preset} » est introuvable (réglage [encoding] preset)."
+
+#: src/grinrip/encoding/run_jobs.py:26
+msgid "Time remaining: calculated as soon as encoding starts"
+msgstr "Temps restant : calculé dès le début de l'encodage"
+
+#: src/grinrip/encoding/run_jobs.py:41
+#, python-brace-format
+msgid "Encoding {name}"
+msgstr "Encodage de {name}"
+
+#: src/grinrip/encoding/run_jobs.py:58
+#, python-brace-format
+msgid "{label}: {percent}%"
+msgstr "{label} : {percent} %"
+
+#: src/grinrip/encoding/run_jobs.py:85
+#, python-brace-format
+msgid "{label}: searching for forced subtitles ({language}), {percent}%"
+msgstr "{label} : recherche des sous-titres forcés ({language}), {percent} %"
+
+#: src/grinrip/rip.py:81
+#, python-brace-format
+msgid "The rip failed: {error}"
+msgstr "Le rip a échoué : {error}"
+
+#: src/grinrip/rip.py:85
+msgid "The rip failed: unexpected error."
+msgstr "Le rip a échoué : Erreur inattendue."
+
+#: src/grinrip/rip.py:128
+#, python-brace-format
+msgid ""
+"The DVD was not ripped: the copy to the network disk is enabled, but "
+"{error}\n"
+"\n"
+"To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
+"or in the [transfer] section of {config_path}:\n"
+"• either disable the copy: enabled = no;\n"
+"• or fix host, port and remote_path, then check the SSH key.\n"
+"Then insert the DVD again."
+msgstr ""
+"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais "
+"{error}\n"
+"\n"
+"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie "
+"réseau)\n"
+"ou dans la section [transfer] de {config_path} :\n"
+"• soit désactivez la copie : enabled = no ;\n"
+"• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
+"Réinsérez ensuite le DVD."
+
+#: src/grinrip/rip.py:142
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"The DVD has been ejected.\n"
+"Details: {log}"
+msgstr ""
+"{message}\n"
+"\n"
+"Le DVD a été éjecté.\n"
+"Détails : {log}"
+
+#: src/grinrip/rip.py:143
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"Details: {log}"
+msgstr ""
+"{message}\n"
+"\n"
+"Détails : {log}"
+
+#: src/grinrip/system/check.py:22
+msgid "Dependencies:"
+msgstr "Dépendances :"
+
+#: src/grinrip/system/check.py:26
+msgid "Everything is in place."
+msgstr "Tout est en place."
+
+#: src/grinrip/system/check.py:29
+msgid "To install what is missing:"
+msgstr "Pour installer ce qui manque :"
+
+#: src/grinrip/system/check.py:40 src/grinrip/system/install.py:51
+#, python-brace-format
+msgid "Invalid configuration: {error}"
+msgstr "Configuration invalide : {error}"
+
+#: src/grinrip/system/check.py:43
+#, python-brace-format
+msgid "Configuration: {path}"
+msgstr "Configuration : {path}"
+
+#: src/grinrip/system/check.py:45
+#, python-brace-format
+msgid "Configuration: {path} missing, default values (created by \"setup\")."
+msgstr ""
+"Configuration : {path} absent, valeurs par défaut (créé par « setup »)."
+
+#: src/grinrip/system/check.py:52
+#, python-brace-format
+msgid "{line} (package {package})"
+msgstr "{line} (paquet {package})"
+
+#: src/grinrip/system/deps.py:29
+msgid "DVD encoding"
+msgstr "encodage des DVD"
+
+#: src/grinrip/system/deps.py:32
+msgid "reading protected (commercial) DVDs"
+msgstr "lecture des DVD du commerce (protégés)"
+
+#: src/grinrip/system/deps.py:35
+msgid "then run: sudo dpkg-reconfigure libdvd-pkg"
+msgstr "puis lancer : sudo dpkg-reconfigure libdvd-pkg"
+
+#: src/grinrip/system/deps.py:37 src/grinrip/system/deps.py:38
+msgid "grinrip's GTK windows"
+msgstr "fenêtres GTK de grinrip"
+
+#: src/grinrip/system/deps.py:39
+msgid "DVD volume name"
+msgstr "nom du volume du DVD"
+
+#: src/grinrip/system/deps.py:40
+msgid "DVD ejection"
+msgstr "éjection du DVD"
+
+#: src/grinrip/system/deps.py:41
+msgid "automatic launch setup"
+msgstr "réglage du lancement automatique"
+
+#: src/grinrip/system/deps.py:42
+msgid "launch when a DVD is inserted"
+msgstr "lancement à l'insertion du DVD"
+
+#: src/grinrip/system/deps.py:47 src/grinrip/system/deps.py:51
+#: src/grinrip/system/deps.py:54
+msgid "copy to the network disk"
+msgstr "copie vers le disque réseau"
+
+#: src/grinrip/system/deps.py:48
+msgid "connection to the network disk"
+msgstr "connexion au disque réseau"
+
+#: src/grinrip/system/deps.py:52
+msgid "network disk check"
+msgstr "vérification du disque réseau"
+
+#: src/grinrip/system/deps.py:57
+msgid "opening the films folder"
+msgstr "ouverture du dossier des films"
+
+#: src/grinrip/system/desktop.py:30 src/grinrip/ui/config_window.py:21
+msgid "Grinrip – Configuration"
+msgstr "Grinrip – Configuration"
+
+#: src/grinrip/system/desktop.py:31
+msgid "Set up the automatic ripping of DVDs"
+msgstr "Régler le rip automatique des DVD"
+
+#: src/grinrip/system/install.py:25
+#, python-brace-format
+msgid "{question} Cannot answer here (no interactive terminal):"
+msgstr "{question} Impossible de répondre ici (pas de terminal interactif) :"
+
+#: src/grinrip/system/install.py:26
+msgid "run the command yourself in a terminal, then run setup again."
+msgstr "lancer la commande vous-même dans un terminal, puis relancer setup."
+
+#: src/grinrip/system/install.py:29
+#, python-brace-format
+msgid "{question} [y/N] "
+msgstr "{question} [o/N] "
+
+#: src/grinrip/system/install.py:45
+#, python-brace-format
+msgid "Configuration created: {path}"
+msgstr "Configuration créée : {path}"
+
+#: src/grinrip/system/install.py:47
+#, python-brace-format
+msgid "Existing configuration kept: {path}"
+msgstr "Configuration existante conservée : {path}"
+
+#: src/grinrip/system/install.py:60
+#, python-brace-format
+msgid "Cannot set up the automatic launch: {error}."
+msgstr "Réglage du lancement automatique impossible : {error}."
+
+#: src/grinrip/system/install.py:61
+msgid "The setup command must be run from the Xfce session."
+msgstr "La commande setup doit être lancée depuis la session Xfce."
+
+#: src/grinrip/system/install.py:65
+#, python-brace-format
+msgid "Destination folder: {path}"
+msgstr "Dossier de destination : {path}"
+
+#: src/grinrip/system/install.py:67
+#, python-brace-format
+msgid "Applications menu: \"Grinrip – Configuration\" ({path})"
+msgstr "Menu des applications : « Grinrip – Configuration » ({path})"
+
+#: src/grinrip/system/install.py:68
+msgid "Installation finished: grinrip will start when a video DVD is inserted."
+msgstr ""
+"Installation terminée : grinrip se lancera à l'insertion d'un DVD vidéo."
+
+#: src/grinrip/system/install.py:76
+msgid "Entry \"Grinrip – Configuration\" removed from the applications menu."
+msgstr "Entrée « Grinrip – Configuration » retirée du menu des applications."
+
+#: src/grinrip/system/install.py:80
+#, python-brace-format
+msgid "Cannot restore: {error}."
+msgstr "Restauration impossible : {error}."
+
+#: src/grinrip/system/install.py:82
+msgid "Original automatic launch settings restored."
+msgstr "Réglages d'origine du lancement automatique restaurés."
+
+#: src/grinrip/system/install.py:83
+msgid "No backup: nothing to restore."
+msgstr "Aucune sauvegarde : rien à restaurer."
+
+#: src/grinrip/system/install.py:90
+msgid "Dependencies: everything is in place."
+msgstr "Dépendances : tout est en place."
+
+#: src/grinrip/system/install.py:92
+#, python-brace-format
+msgid "Missing dependencies: {names}"
+msgstr "Dépendances manquantes : {names}"
+
+#: src/grinrip/system/install.py:95
+msgid "Run this command now?"
+msgstr "Lancer cette commande maintenant ?"
+
+#: src/grinrip/system/install.py:96
+msgid "Dependencies not installed; run setup again afterwards."
+msgstr "Installation des dépendances non faite ; relancer setup ensuite."
+
+#: src/grinrip/system/install.py:101
+#, python-brace-format
+msgid "Still missing: {name} ({hint})"
+msgstr "Toujours manquant : {name} ({hint})"
+
+#: src/grinrip/system/install.py:103
+#, python-brace-format
+msgid "Still missing: {name}"
+msgstr "Toujours manquant : {name}"
+
+#: src/grinrip/system/install.py:110
+msgid "Automatic launch: already configured."
+msgstr "Lancement automatique : déjà configuré."
+
+#: src/grinrip/system/install.py:114
+#, python-brace-format
+msgid "Automatic launch configured: {command}"
+msgstr "Lancement automatique configuré : {command}"
+
+#: src/grinrip/system/install.py:116
+#, python-brace-format
+msgid "(previous command saved: {command}; \"setup --undo\" to restore it)"
+msgstr ""
+"(commande précédente sauvegardée : {command} ; « setup --undo » pour la "
+"restaurer)"
+
+#: src/grinrip/system/xfconf.py:35
+#, python-brace-format
+msgid "cannot write {channel} {property}"
+msgstr "impossible d'écrire {channel} {property}"
+
+#: src/grinrip/system/xfconf.py:40
+#, python-brace-format
+msgid "cannot delete {channel} {property}"
+msgstr "impossible de supprimer {channel} {property}"
+
+#: src/grinrip/tracks/langcodes.py:39
+msgid "Arabic"
+msgstr "Arabe"
+
+#: src/grinrip/tracks/langcodes.py:39
+msgid "Danish"
+msgstr "Danois"
+
+#: src/grinrip/tracks/langcodes.py:39
+msgid "English"
+msgstr "Anglais"
+
+#: src/grinrip/tracks/langcodes.py:39
+msgid "German"
+msgstr "Allemand"
+
+#: src/grinrip/tracks/langcodes.py:39
+msgid "Greek"
+msgstr "Grec"
+
+#: src/grinrip/tracks/langcodes.py:40
+msgid "Finnish"
+msgstr "Finnois"
+
+#: src/grinrip/tracks/langcodes.py:40
+msgid "French"
+msgstr "Français"
+
+#: src/grinrip/tracks/langcodes.py:40
+msgid "Hebrew"
+msgstr "Hébreu"
+
+#: src/grinrip/tracks/langcodes.py:40
+msgid "Hindi"
+msgstr "Hindi"
+
+#: src/grinrip/tracks/langcodes.py:40
+msgid "Spanish"
+msgstr "Espagnol"
+
+#: src/grinrip/tracks/langcodes.py:41
+msgid "Dutch"
+msgstr "Néerlandais"
+
+#: src/grinrip/tracks/langcodes.py:41
+msgid "Hungarian"
+msgstr "Hongrois"
+
+#: src/grinrip/tracks/langcodes.py:41
+msgid "Italian"
+msgstr "Italien"
+
+#: src/grinrip/tracks/langcodes.py:41
+msgid "Japanese"
+msgstr "Japonais"
+
+#: src/grinrip/tracks/langcodes.py:41
+msgid "Korean"
+msgstr "Coréen"
+
+#: src/grinrip/tracks/langcodes.py:42
+msgid "Norwegian"
+msgstr "Norvégien"
+
+#: src/grinrip/tracks/langcodes.py:42
+msgid "Polish"
+msgstr "Polonais"
+
+#: src/grinrip/tracks/langcodes.py:42
+msgid "Portuguese"
+msgstr "Portugais"
+
+#: src/grinrip/tracks/langcodes.py:42
+msgid "Russian"
+msgstr "Russe"
+
+#: src/grinrip/tracks/langcodes.py:42
+msgid "Swedish"
+msgstr "Suédois"
+
+#: src/grinrip/tracks/langcodes.py:43
+msgid "Chinese"
+msgstr "Chinois"
+
+#: src/grinrip/tracks/langcodes.py:43
+msgid "Thai"
+msgstr "Thaï"
+
+#: src/grinrip/tracks/langcodes.py:43
+msgid "Turkish"
+msgstr "Turc"
+
+#: src/grinrip/ui/check_button.py:36
+msgid "Testing…"
+msgstr "Test en cours…"
+
+#: src/grinrip/ui/check_button.py:51
+msgid "Test the TMDb key"
+msgstr "Tester la clé TMDb"
+
+#: src/grinrip/ui/check_button.py:52
+msgid "Test the network disk"
+msgstr "Tester le disque réseau"
+
+#: src/grinrip/ui/config_widgets.py:47
+msgid "Show or hide"
+msgstr "Afficher ou masquer"
+
+#: src/grinrip/ui/config_widgets.py:50
+msgid "Choose…"
+msgstr "Choisir…"
+
+#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:123
+#: src/grinrip/ui/progress_window.py:73
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/grinrip/ui/config_widgets.py:90
+msgid "Choose"
+msgstr "Choisir"
+
+#: src/grinrip/ui/config_widgets.py:111
+msgid "Choose a disk to prefill…"
+msgstr "Choisir un disque pour préremplir…"
+
+#: src/grinrip/ui/config_widgets.py:111
+msgid "No SFTP network disk"
+msgstr "Aucun disque réseau SFTP"
+
+#: src/grinrip/ui/config_widgets.py:116
+msgid ""
+"SFTP disks mounted or bookmarked in Thunar: choosing one fills in the "
+"server, the port and the folder (to complete if needed), and sets the method "
+"to sftp."
+msgstr ""
+"Disques SFTP montés ou en favori dans Thunar : en choisir un remplit le "
+"serveur et le port et le dossier (à compléter si besoin), et passe la "
+"méthode à sftp."
+
+#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:124
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:134
+#: src/grinrip/ui/dialogs.py:130
+msgid "Close"
+msgstr "Fermer"
+
+#: src/grinrip/ui/config_window.py:61
+msgid "Thunar network disk"
+msgstr "Disque réseau de Thunar"
+
+#: src/grinrip/ui/config_window.py:110
+msgid "Configuration not saved"
+msgstr "Configuration non enregistrée"
+
+#: src/grinrip/ui/config_window.py:122
+msgid "Save the changes?"
+msgstr "Enregistrer les modifications ?"
+
+#: src/grinrip/ui/config_window.py:123
+msgid "Don't save"
+msgstr "Ne pas enregistrer"
+
+#: src/grinrip/ui/config_window.py:143
+#, python-brace-format
+msgid "No graphical display: edit the file by hand: {path}"
+msgstr "Pas d'affichage graphique : modifier le fichier à la main : {path}"
+
+#: src/grinrip/ui/config_window.py:149
+#, python-brace-format
+msgid ""
+"The file {path} is unreadable: {error}\n"
+"\n"
+"Fix it with a text editor."
+msgstr ""
+"Le fichier {path} est illisible : {error}\n"
+"\n"
+"Corrigez-le avec un éditeur de texte."
+
+#: src/grinrip/ui/demo.py:10
+#, python-brace-format
+msgid "1/3 Question (answer Yes, No, or wait {timeout} s)…"
+msgstr "1/3 Question (répondre Oui, Non, ou attendre {timeout} s)…"
+
+#: src/grinrip/ui/demo.py:12
+msgid "    → rip accepted"
+msgstr "    → rip accepté"
+
+#: src/grinrip/ui/demo.py:12
+msgid "    → rip refused"
+msgstr "    → rip refusé"
+
+#: src/grinrip/ui/demo.py:14
+msgid "2/3 Progress over 10 s (the Cancel button must interrupt it)…"
+msgstr "2/3 Progression sur 10 s (le bouton Annuler doit l'interrompre)…"
+
+#: src/grinrip/ui/demo.py:15
+msgid "Encoding <DVD & DEMO>"
+msgstr "Encodage de <DVD & DEMO>"
+
+#: src/grinrip/ui/demo.py:18
+msgid "    → cancelled by the user"
+msgstr "    → annulé par l'utilisateur"
+
+#: src/grinrip/ui/demo.py:20
+#, python-brace-format
+msgid "Encoding: {percent}% <test & escaping>"
+msgstr "Encodage : {percent} % <test & échappement>"
+
+#: src/grinrip/ui/demo.py:23
+msgid "    → finished"
+msgstr "    → terminée"
+
+#: src/grinrip/ui/demo.py:25
+msgid "3/3 Error message…"
+msgstr "3/3 Message d'erreur…"
+
+#: src/grinrip/ui/demo.py:26
+msgid ""
+"This is a demonstration error.\n"
+"The DVD would have been ejected."
+msgstr ""
+"Ceci est une erreur de démonstration.\n"
+"Le DVD aurait été éjecté."
+
+#: src/grinrip/ui/demo.py:27
+msgid "    → closed"
+msgstr "    → fermé"
+
+#: src/grinrip/ui/dialogs.py:32
+#, python-brace-format
+msgid "Without an answer, the rip starts in {count} second."
+msgid_plural "Without an answer, the rip starts in {count} seconds."
+msgstr[0] "Sans réponse, le rip démarre dans {count} seconde."
+msgstr[1] "Sans réponse, le rip démarre dans {count} secondes."
+
+#: src/grinrip/ui/dialogs.py:92
+msgid "No"
+msgstr "Non"
+
+#: src/grinrip/ui/dialogs.py:92
+msgid "Yes"
+msgstr "Oui"
+
+#: src/grinrip/ui/interaction.py:28
+#, python-brace-format
+msgid ""
+"A video DVD was inserted: {disc}\n"
+"Series DVD: {count} episode.\n"
+"\n"
+"Do you want to rip it?"
+msgid_plural ""
+"A video DVD was inserted: {disc}\n"
+"Series DVD: {count} episodes.\n"
+"\n"
+"Do you want to rip it?"
+msgstr[0] ""
+"Un DVD vidéo a été inséré : {disc}\n"
+"DVD de série : {count} épisode.\n"
+"\n"
+"Voulez-vous le ripper ?"
+msgstr[1] ""
+"Un DVD vidéo a été inséré : {disc}\n"
+"DVD de série : {count} épisodes.\n"
+"\n"
+"Voulez-vous le ripper ?"
+
+#: src/grinrip/ui/interaction.py:32
+#, python-brace-format
+msgid ""
+"A video DVD was inserted: {disc}\n"
+"\n"
+"Do you want to rip it?"
+msgstr ""
+"Un DVD vidéo a été inséré : {disc}\n"
+"\n"
+"Voulez-vous le ripper ?"
+
+#: src/grinrip/ui/interaction.py:36
+msgid "Edit configuration"
+msgstr "Modifier la configuration"
+
+#: src/grinrip/ui/progress_window.py:105
+#, python-brace-format
+msgid "{percent}%"
+msgstr "{percent} %"
+
+#: src/grinrip/ui/progress_window.py:117 src/grinrip/ui/remaining_time.py:12
+msgid "Time left: estimating…"
+msgstr "Temps restant : estimation en cours…"
+
+#: src/grinrip/ui/progress_window.py:126
+msgid "Cancel the encoding?"
+msgstr "Annuler l'encodage ?"
+
+#: src/grinrip/ui/progress_window.py:126
+msgid "The file being encoded will be deleted."
+msgstr "Le fichier en cours sera supprimé."
+
+#: src/grinrip/ui/progress_window.py:128
+msgid "Cancel the encoding"
+msgstr "Annuler l'encodage"
+
+#: src/grinrip/ui/progress_window.py:128
+msgid "Continue the encoding"
+msgstr "Continuer l'encodage"
+
+#: src/grinrip/ui/remaining_time.py:16
+#, python-brace-format
+msgid "Time left: {hours} h {minutes:02d} min"
+msgstr "Temps restant : {hours} h {minutes:02d} min"
+
+#: src/grinrip/ui/remaining_time.py:18
+#, python-brace-format
+msgid "Time left: {minutes} min"
+msgstr "Temps restant : {minutes} min"
+
+#: src/grinrip/ui/remaining_time.py:19
+msgid "Time left: less than a minute"
+msgstr "Temps restant : moins d'une minute"

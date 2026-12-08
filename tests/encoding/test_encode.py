@@ -49,14 +49,14 @@ class BuildCommandTest(unittest.TestCase):
     def test_audio_in_selected_order_as_stereo(self) -> None:
         command = build_command(MOUNT, 1, self.selection, PRESET, "veryfast", OUTPUT)
         self.assertEqual(option(command, "--audio"), "3,1")
-        self.assertEqual(option(command, "--aname"), "Coréen,Français")
+        self.assertEqual(option(command, "--aname"), "Korean,French")
         self.assertEqual(option(command, "--mixdown"), "stereo,stereo")
         self.assertEqual(option(command, "--aencoder"), "av_aac,av_aac")
 
     def test_subtitles_never_burned_forced_of_vo_by_default(self) -> None:
         command = build_command(MOUNT, 1, self.selection, PRESET, "veryfast", OUTPUT)
         self.assertEqual(option(command, "--subtitle"), "2,4,6,9")
-        self.assertEqual(option(command, "--subname"), "Français,Anglais (malentendants),Coréen (forcés),Français (forcés)")
+        self.assertEqual(option(command, "--subname"), "French,English (SDH),Korean (forced),French (forced)")
         self.assertIn("--subtitle-burned=none", command)
         # Positions in the --subtitle list, not DVD track numbers; the dedicated track is kept whole.
         self.assertIn("--subtitle-forced=3", command)

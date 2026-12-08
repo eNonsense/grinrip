@@ -19,6 +19,7 @@ from typing import IO
 
 from grinrip.config.settings import TransferSettings
 from grinrip.delivery.read_progress import read_fraction
+from grinrip.i18n import _
 
 SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
 POLL_SECONDS = 0.5
@@ -85,16 +86,17 @@ def check_remote(settings: TransferSettings, run: Callable[..., subprocess.Compl
         result = run(command.args, input=command.stdin or "", capture_output=True, text=True,
                      timeout=CHECK_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
-        raise TransferError(f"le disque réseau {where} ne répond pas.") from None
+        raise TransferError(_("the network disk {place} is not responding.").format(place=where)) from None
     if result.returncode != 0:
-        raise TransferError(f"le dossier {where} est injoignable ({error_detail(result.stderr)}).")
+        raise TransferError(_("the folder {place} is unreachable ({detail}).").format(
+            place=where, detail=error_detail(result.stderr)))
 
 
 def error_detail(stderr: str) -> str:
     """The useful error line of ssh or sftp; "Connection closed", which always follows, tells nothing."""
     lines = [line.strip() for line in stderr.splitlines() if line.strip()]
     useful = [line for line in lines if line != "Connection closed"]
-    return (useful or lines or ["sans détail"])[-1]
+    return (useful or lines or [_("no detail")])[-1]
 
 
 def sftp_quote(text: str) -> str:
@@ -130,9 +132,10 @@ def copy_file(settings: TransferSettings, local: Path, on_progress: CopyProgress
         if log:
             log.close()
     if code is None:
-        raise TransferError("copie annulée")
+        raise TransferError(_("copy cancelled"))
     if code != 0:
-        raise TransferError(f"{settings.method} a échoué (code {code}) vers {settings.host}.")
+        raise TransferError(_("{method} to {host} failed (code {code}).").format(
+            method=settings.method, host=settings.host, code=code))
 
 
 def _read_fraction(process: subprocess.Popen, local: Path) -> float:

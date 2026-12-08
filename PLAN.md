@@ -352,6 +352,13 @@ src/grinrip/
 - Complete French translation in `po/fr.po`, compiled to `.mo`; the language follows the system's (`LANGUAGE`, `LANG`).
 - Translations looked up in `/usr/share/locale` once installed, in the project folder when run from the sources.
 - The comments of the configuration file created by grinrip are translated too.
+- Implementation:
+  - `i18n.py`: `_()`, `ngettext()`, `N_()`; language from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, as gettext reads them; chosen at the first translation, or with `use_language()`.
+  - From the sources, `po/fr.po` is compiled in memory (`po_file.py`, pure Python): no `.mo` to build or commit. Installed, the `.mo` files of `/usr/share/locale` are used (compiled with `msgfmt` by the package, step 27).
+  - `tools/update-po.sh`: extracts the messages (`xgettext`) into `po/grinrip.pot` and merges them into `po/fr.po` (`msgmerge`).
+  - Configuration file: built from translated comment blocks (`config/template.py`); the default films folder is in the user's videos folder (`XDG_VIDEOS_DIR`: `~/Vidéos/grinrip` in French, `~/Videos/grinrip` in English) instead of a fixed French path.
+  - Track names written into the MKV (language names, forced and hearing-impaired tracks) follow the user's language.
+  - The tests run in English (`tests/__init__.py`).
 - **Test (unit):** all the marked messages are in `fr.po` and translated; `LANGUAGE=fr` and `LANGUAGE=en` give the right language; no visible message escapes `_()` (search for French strings left in the code).
 - **Test (manual):** the configuration editor and a deliberately caused error, in French then in English.
 

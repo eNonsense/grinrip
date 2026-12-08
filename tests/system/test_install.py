@@ -57,7 +57,7 @@ class SetupTest(unittest.TestCase):
         writes = len(self.query.calls)
         self.lines.clear()
         self.assertEqual(self.setup([[]]), install.EXIT_OK)
-        self.assertIn("Lancement automatique : déjà configuré.", self.lines)
+        self.assertIn("Automatic launch: already configured.", self.lines)
         self.assertTrue(all("-s" not in call for call in self.query.calls[writes:]))
 
     def test_creates_missing_config(self) -> None:
@@ -89,8 +89,8 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(self.query.values, {})
         self.assertFalse((desktop.applications_dir(self.home) / desktop.DESKTOP_FILE_NAME).exists())
         self.assertFalse(desktop.icon_file(self.home).exists())
-        self.assertIn("Entrée « Grinrip – Configuration » retirée du menu des applications.", self.lines)
-        self.assertIn("Aucune sauvegarde", self._undo_again())
+        self.assertIn("Entry \"Grinrip – Configuration\" removed from the applications menu.", self.lines)
+        self.assertIn("No backup", self._undo_again())
 
     def _undo_again(self) -> str:
         install.run_undo(Xfconf(self.query), self.backup, self.lines.append, self.home)

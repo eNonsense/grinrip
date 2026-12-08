@@ -4,7 +4,7 @@ Forced subtitles: when a character speaks a language other than that of the
 audio track, the DVD shows the translation automatically, even with subtitles
 turned off. On the DVD, they are either images flagged as forced in the subtitle
 track of the audio language, or a dedicated track, almost empty and not flagged.
-To keep this behaviour, a "(forcés)" track is added for each audio language
+To keep this behaviour, a "(forced)" track is added for each audio language
 kept; the one of the original language is enabled by default, so that it shows
 by itself with the default audio track. The track that carries them is first
 assumed (select_subtitles), then set by HandBrake's search
@@ -23,7 +23,7 @@ class SubtitleOutput:
     """A subtitle track of the output file."""
 
     source: SubtitleTrack
-    forced: bool = False  # forced subtitle track of an audio language, named "(forcés)"
+    forced: bool = False  # forced subtitle track of an audio language, named "(forced)"
     forced_only: bool = False  # keep only the images of the source that are flagged as forced
     default: bool = False  # shown automatically during playback
 

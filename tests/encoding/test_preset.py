@@ -37,7 +37,7 @@ class PresetTest(unittest.TestCase):
 
     def test_unknown_preset(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(ConfigError, "« Rapide » est introuvable"):
+            with self.assertRaisesRegex(ConfigError, "\"Rapide\" not found"):
                 prepare_preset("Rapide", Path(tmp) / "preset.json", lambda command: (1, ""))
 
 

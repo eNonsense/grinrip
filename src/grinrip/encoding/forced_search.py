@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from grinrip.encoding.encode import EncodeCancelled, EncodeError, Starter, raw_progress, start_handbrake
+from grinrip.i18n import _
 from grinrip.tracks.subtitles import ForcedTrack
 
 CANDIDATE_PATTERN = re.compile(r"Found a subtitle candidate with id (0x[0-9a-fA-F]+)")
@@ -77,7 +78,8 @@ def search_forced(command: list[str], output: Path, log_path: Path, on_progress:
             code = process.wait()
             output.unlink(missing_ok=True)
     if not stopped and code != 0:
-        raise EncodeError(f"HandBrakeCLI a échoué pendant la recherche des sous-titres forcés (code {code}).")
+        raise EncodeError(
+            _("HandBrakeCLI failed while searching for forced subtitles (code {code}).").format(code=code))
     return parse_search_log(_read_from(log_path, offset))
 
 

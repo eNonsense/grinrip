@@ -1,4 +1,4 @@
-"""Check button ("Tester") of the configuration editor, with its result shown next to it.
+"""Check button ("Test…") of the configuration editor, with its result shown next to it.
 
 The check runs in a separate thread so that the window stays responsive; its
 result comes back to the interface thread through GLib.idle_add.
@@ -12,6 +12,7 @@ from typing import Any
 
 from grinrip.config.checks import CheckResult, check_network_folder, check_tmdb_key
 from grinrip.config.fields import transfer_settings
+from grinrip.i18n import _
 
 # Called in the interface thread (reading the fields), it returns the check to run outside that thread.
 CheckFactory = Callable[[], Callable[[], CheckResult]]
@@ -32,7 +33,7 @@ class CheckButton:
     def start(self) -> None:
         check = self.make_check()
         self.button.set_sensitive(False)
-        self.result.set_text("Test en cours…")
+        self.result.set_text(_("Testing…"))
         self.thread = threading.Thread(target=lambda: self.GLib.idle_add(self.show, check()), daemon=True)
         self.thread.start()
 
@@ -47,8 +48,8 @@ def section_check(Gtk: Any, GLib: Any, section: str,
                   edited_texts: Callable[[], dict[tuple[str, str], str]]) -> CheckButton | None:
     """Check button of the TMDb and network copy tabs, with the typed values (even unsaved)."""
     checks = {
-        "tmdb": ("Tester la clé TMDb", lambda texts: partial(check_tmdb_key, texts[("tmdb", "api_key")])),
-        "transfer": ("Tester le disque réseau", lambda texts: partial(check_network_folder, transfer_settings(texts))),
+        "tmdb": (_("Test the TMDb key"), lambda texts: partial(check_tmdb_key, texts[("tmdb", "api_key")])),
+        "transfer": (_("Test the network disk"), lambda texts: partial(check_network_folder, transfer_settings(texts))),
     }
     if section not in checks:
         return None

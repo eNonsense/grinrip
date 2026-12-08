@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from grinrip.config.settings import ConfigError, ensure_config_file, load_config
+from grinrip.i18n import _
 from grinrip.system import volman
 from grinrip.system.deps import find_missing, install_command, required_dependencies
 from grinrip.system.desktop import ENTRY_POINT, install_menu_entry, remove_menu_entry
@@ -21,11 +22,11 @@ Output = Callable[[str], None]
 def ask_yes_no(question: str) -> bool:
     """Ask a question in the terminal; the default answer is no."""
     if not sys.stdin.isatty():
-        print(f"{question} Impossible de répondre ici (pas de terminal interactif) :")
-        print("lancer la commande vous-même dans un terminal, puis relancer setup.")
+        print(_("{question} Cannot answer here (no interactive terminal):").format(question=question))
+        print(_("run the command yourself in a terminal, then run setup again."))
         return False
     try:
-        return input(f"{question} [o/N] ").strip().lower() in ("o", "oui", "y", "yes")
+        return input(_("{question} [y/N] ").format(question=question)).strip().lower() in ("o", "oui", "y", "yes")
     except EOFError:
         return False
 
@@ -41,13 +42,13 @@ def run_setup(
 ) -> int:
     """Install grinrip step by step; stop at the first step that fails."""
     if ensure_config_file(config_path):
-        out(f"Configuration créée : {config_path}")
+        out(_("Configuration created: {path}").format(path=config_path))
     else:
-        out(f"Configuration existante conservée : {config_path}")
+        out(_("Existing configuration kept: {path}").format(path=config_path))
     try:
         config = load_config(config_path)
     except ConfigError as error:
-        out(f"Configuration invalide : {error}")
+        out(_("Invalid configuration: {error}").format(error=error))
         return EXIT_BAD_CONFIG
 
     if not _install_dependencies(required_dependencies(config), out, ask, run):
@@ -56,15 +57,15 @@ def run_setup(
     try:
         _configure_volman(xfconf or Xfconf(), backup_path or volman.default_backup_path(), out)
     except XfconfError as error:
-        out(f"Réglage du lancement automatique impossible : {error}.")
-        out("La commande setup doit être lancée depuis la session Xfce.")
+        out(_("Cannot set up the automatic launch: {error}.").format(error=error))
+        out(_("The setup command must be run from the Xfce session."))
         return EXIT_INCOMPLETE
 
     config.destination.mkdir(parents=True, exist_ok=True)
-    out(f"Dossier de destination : {config.destination}")
+    out(_("Destination folder: {path}").format(path=config.destination))
     entry = install_menu_entry(config_path, home)
-    out(f"Menu des applications : « Grinrip – Configuration » ({entry})")
-    out("Installation terminée : grinrip se lancera à l'insertion d'un DVD vidéo.")
+    out(_("Applications menu: \"Grinrip – Configuration\" ({path})").format(path=entry))
+    out(_("Installation finished: grinrip will start when a video DVD is inserted."))
     return EXIT_OK
 
 
@@ -72,41 +73,44 @@ def run_undo(xfconf: Xfconf | None = None, backup_path: Path | None = None, out:
              home: Path | None = None) -> int:
     """Remove the menu entry and restore the automatic launch from before the installation."""
     if remove_menu_entry(home):
-        out("Entrée « Grinrip – Configuration » retirée du menu des applications.")
+        out(_("Entry \"Grinrip – Configuration\" removed from the applications menu."))
     try:
         restored = volman.restore(xfconf or Xfconf(), backup_path or volman.default_backup_path())
     except XfconfError as error:
-        out(f"Restauration impossible : {error}.")
+        out(_("Cannot restore: {error}.").format(error=error))
         return EXIT_INCOMPLETE
-    out("Réglages d'origine du lancement automatique restaurés." if restored
-        else "Aucune sauvegarde : rien à restaurer.")
+    out(_("Original automatic launch settings restored.") if restored
+        else _("No backup: nothing to restore."))
     return EXIT_OK
 
 
 def _install_dependencies(dependencies, out: Output, ask, run) -> bool:
     missing = find_missing(dependencies)
     if not missing:
-        out("Dépendances : tout est en place.")
+        out(_("Dependencies: everything is in place."))
         return True
-    out("Dépendances manquantes : " + ", ".join(d.name for d in missing))
+    out(_("Missing dependencies: {names}").format(names=", ".join(d.name for d in missing)))
     command = install_command(missing)
     out("  " + " ".join(command))
-    if not ask("Lancer cette commande maintenant ?") or run(command) != 0:
-        out("Installation des dépendances non faite ; relancer setup ensuite.")
+    if not ask(_("Run this command now?")) or run(command) != 0:
+        out(_("Dependencies not installed; run setup again afterwards."))
         return False
     still_missing = find_missing(dependencies)
     for dependency in still_missing:
-        out(f"Toujours manquant : {dependency.name}" + (f" ({dependency.hint})" if dependency.hint else ""))
+        if dependency.hint:
+            out(_("Still missing: {name} ({hint})").format(name=dependency.name, hint=_(dependency.hint)))
+        else:
+            out(_("Still missing: {name}").format(name=dependency.name))
     return not still_missing
 
 
 def _configure_volman(xfconf: Xfconf, backup_path: Path, out: Output) -> None:
     settings = volman.wanted_settings(ENTRY_POINT)
     if volman.is_configured(xfconf, settings):
-        out("Lancement automatique : déjà configuré.")
+        out(_("Automatic launch: already configured."))
         return
     previous = xfconf.get("thunar-volman", "/autoplay-video-cds/command")
     volman.apply(xfconf, settings, backup_path)
-    out(f"Lancement automatique configuré : {volman.rip_command(ENTRY_POINT)}")
+    out(_("Automatic launch configured: {command}").format(command=volman.rip_command(ENTRY_POINT)))
     if previous:
-        out(f"  (commande précédente sauvegardée : {previous} ; « setup --undo » pour la restaurer)")
+        out("  " + _("(previous command saved: {command}; \"setup --undo\" to restore it)").format(command=previous))

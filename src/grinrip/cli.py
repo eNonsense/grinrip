@@ -14,6 +14,7 @@ from grinrip.delivery.ssh_copy import SshCopy
 from grinrip.disc.drive import SystemDrive
 from grinrip.disc.report import run_scan
 from grinrip.encoding.handbrake import HandBrakeCli
+from grinrip.i18n import _
 from grinrip.rip import run_rip as rip_command
 from grinrip.services import Services
 from grinrip.system.check import run_check as check_command
@@ -36,38 +37,38 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser with its subcommands."""
     parser = argparse.ArgumentParser(
         prog="grinrip",
-        description="Rip automatique de DVD vidéo avec HandBrakeCLI.",
+        description=_("Automatic ripping of video DVDs with HandBrakeCLI."),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
         "--config",
         type=Path,
         default=default_config_path(),
-        help="fichier de configuration (par défaut : ~/.grinrip_config)",
+        help=_("configuration file (default: ~/.grinrip_config)"),
     )
-    commands = parser.add_subparsers(dest="command", required=True, metavar="commande")
+    commands = parser.add_subparsers(dest="command", required=True, metavar=_("command"))
 
-    commands.add_parser("check", help="vérifier les dépendances")
-    commands.add_parser("config", help="modifier la configuration dans une fenêtre")
+    commands.add_parser("check", help=_("check the dependencies"))
+    commands.add_parser("config", help=_("edit the configuration in a window"))
 
-    setup = commands.add_parser("setup", help="installer et configurer grinrip")
+    setup = commands.add_parser("setup", help=_("install and configure grinrip"))
     setup.add_argument(
         "--undo",
         action="store_true",
-        help="retirer l'entrée de menu et restaurer la configuration de thunar-volman d'avant l'installation",
+        help=_("remove the menu entry and restore the thunar-volman configuration from before the installation"),
     )
 
-    rip = commands.add_parser("rip", help="ripper le DVD monté")
-    rip.add_argument("mount_point", type=Path, help="point de montage du DVD")
-    rip.add_argument("--extrait", type=int, metavar="SECONDES",
-                     help="n'encoder que le début de chaque titre (pour tester)")
+    rip = commands.add_parser("rip", help=_("rip the mounted DVD"))
+    rip.add_argument("mount_point", type=Path, help=_("mount point of the DVD"))
+    rip.add_argument("--extrait", type=int, metavar=_("SECONDS"),
+                     help=_("encode only the beginning of each title (for testing)"))
 
-    scan = commands.add_parser("scan", help="analyser le DVD et afficher ses pistes (diagnostic)")
-    scan.add_argument("mount_point", type=Path, help="point de montage du DVD")
+    scan = commands.add_parser("scan", help=_("scan the DVD and show its tracks (diagnosis)"))
+    scan.add_argument("mount_point", type=Path, help=_("mount point of the DVD"))
 
     # Test command, not listed in the help: shows each dialog box.
     demo = commands.add_parser("demo-ui")
-    demo.add_argument("--timeout", type=int, default=30, help="délai de la question, en secondes")
+    demo.add_argument("--timeout", type=int, default=30, help=_("timeout of the rip question, in seconds"))
 
     return parser
 

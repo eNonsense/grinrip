@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import IO
 
 from grinrip.encoding.naming import partial_path
+from grinrip.i18n import _
 
 # Example line: "Encoding: task 1 of 1, 42.17 % (130.2 fps, avg 128.9 fps, ETA 00h03m12s)"
 PROGRESS_PATTERN = re.compile(r"Encoding: task (\d+) of (\d+), ([\d.]+) %")
@@ -54,7 +55,7 @@ def encode_to(
     try:
         _run(command_for(partial), on_progress, log_path, start)
         if not partial.exists() or partial.stat().st_size == 0:
-            raise EncodeError("HandBrakeCLI n'a produit aucun fichier.")
+            raise EncodeError(_("HandBrakeCLI produced no file."))
         partial.rename(final_path)
     finally:
         partial.unlink(missing_ok=True)
@@ -75,7 +76,7 @@ def _run(command: list[str], on_progress: ProgressCallback, log_path: Path | Non
         if log:
             log.close()
     if code != 0:
-        raise EncodeError(f"HandBrakeCLI a échoué (code {code}).")
+        raise EncodeError(_("HandBrakeCLI failed (code {code}).").format(code=code))
 
 
 def progress_values(stream: IO[bytes]) -> Iterator[EncodeProgress]:

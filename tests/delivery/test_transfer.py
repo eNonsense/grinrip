@@ -105,7 +105,7 @@ class CheckRemoteTest(unittest.TestCase):
         def run(args, **options):
             return subprocess.CompletedProcess(args, 1, "", "Connecting...\nssh: connect to host myserver: No route to host\n")
 
-        with self.assertRaisesRegex(TransferError, r"myserver:/srv/video/grinrip/ est injoignable \(ssh: connect"):
+        with self.assertRaisesRegex(TransferError, r"myserver:/srv/video/grinrip/ is unreachable \(ssh: connect"):
             check_remote(settings("sftp"), run)
 
     def test_connection_closed_is_not_the_cause(self) -> None:
@@ -120,7 +120,7 @@ class CheckRemoteTest(unittest.TestCase):
         def run(args, **options):
             raise subprocess.TimeoutExpired(args, options["timeout"])
 
-        with self.assertRaisesRegex(TransferError, "ne répond pas"):
+        with self.assertRaisesRegex(TransferError, "is not responding"):
             check_remote(settings("sftp"), run)
 
 
@@ -148,12 +148,12 @@ class CopyFileTest(unittest.TestCase):
         self.assertEqual(seen, [0.0, 0.0])  # fake process without pid: progress unknown
 
     def test_failure(self) -> None:
-        with self.assertRaisesRegex(TransferError, r"sftp a échoué \(code 1\) vers myserver"):
+        with self.assertRaisesRegex(TransferError, r"sftp to myserver failed \(code 1\)"):
             self.copy(FakeCopy(1))
 
     def test_cancel_stops_the_copy(self) -> None:
         process = FakeCopy(0, polls=5)
-        with self.assertRaisesRegex(TransferError, "annulée"):
+        with self.assertRaisesRegex(TransferError, "cancelled"):
             self.copy(process, on_progress=lambda fraction: False)
         self.assertTrue(process.terminated)
 

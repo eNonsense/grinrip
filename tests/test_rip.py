@@ -65,7 +65,7 @@ class RipTest(unittest.TestCase):
         self.assertEqual([p.name for p in self.handbrake.encoded],
                          ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
         # Overall progress: episode 1 at 50 % → 25 %, episode 2 at 50 % → 75 %.
-        self.assertEqual(self.ui.windows[0].updates[3][1], "PATH_OFTHE_DRAGON_SCN, épisode 2/2 : 50 %")
+        self.assertEqual(self.ui.windows[0].updates[3][1], "PATH_OFTHE_DRAGON_SCN, episode 2/2: 50%")
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         self.assertEqual(self.ui.errors, [])
 
@@ -80,23 +80,23 @@ class RipTest(unittest.TestCase):
         self.assertEqual([option(command, "--audio") for command in self.handbrake.searches], ["1", "1"])
         self.assertEqual(window.estimate, ["pause", "resume", "pause", "resume"])
         self.assertEqual(window.updates[0][1],
-                         "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : recherche des sous-titres forcés (français), 50 %")
+                         "PATH_OFTHE_DRAGON_SCN, episode 1/2: searching for forced subtitles (French), 50%")
         # Search = 10 % of the title, encoding = remaining 90 %; two episodes for the whole bar.
         self.assertEqual([round(u[0], 2) for u in window.updates], [2.5, 27.5, 52.5, 77.5])
-        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : 50 %")
+        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, episode 1/2: 50%")
 
     def test_forced_track_found_by_the_search_is_encoded(self) -> None:
         self.handbrake.forced_found = ForcedTrack(number=1, flagged_only=False)
         self.run_rip()
         command = self.handbrake.commands[0]
         self.assertEqual(option(command, "--subtitle"), "1,1")
-        self.assertEqual(option(command, "--subname"), "Français,Français (forcés)")
+        self.assertEqual(option(command, "--subname"), "French,French (forced)")
         self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))  # whole dedicated track
         self.assertIn("Forced subtitles (fr): DVD track 1 (dedicated track, kept whole)", self.journal())
 
     def test_no_forced_track_when_the_search_finds_nothing(self) -> None:
         self.run_rip()
-        self.assertNotIn("(forcés)", option(self.handbrake.commands[0], "--subname"))
+        self.assertNotIn("(forced)", option(self.handbrake.commands[0], "--subname"))
 
     def test_journal(self) -> None:
         self.run_rip()
@@ -134,7 +134,7 @@ class RipTest(unittest.TestCase):
         self.assertEqual(len(self.ui.questions), 2)
 
     def test_disc_vanishing_during_scan_is_silent(self) -> None:
-        self.handbrake.scan_error = ScanError("HandBrakeCLI n'a pas pu analyser le DVD (code 2).")
+        self.handbrake.scan_error = ScanError("HandBrakeCLI could not scan the DVD (code 2).")
         self.drive.presence = [True, False]  # present at start, gone after the scan
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
         self.assertEqual(self.ui.errors, [])
@@ -148,7 +148,7 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.drive.ejected, [])
 
     def test_scan_failure_on_a_present_disc_is_reported(self) -> None:
-        self.handbrake.scan_error = ScanError("HandBrakeCLI n'a pas pu analyser le DVD (code 2).")
+        self.handbrake.scan_error = ScanError("HandBrakeCLI could not scan the DVD (code 2).")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
         self.assertIn("code 2", self.error_message())
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
@@ -160,12 +160,12 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.ui.errors, [])
 
     def test_encoding_failure_ejects_and_shows_error(self) -> None:
-        self.handbrake.encode_error = EncodeError("HandBrakeCLI a échoué (code 3).")
+        self.handbrake.encode_error = EncodeError("HandBrakeCLI failed (code 3).")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         message = self.error_message()
-        self.assertIn("HandBrakeCLI a échoué (code 3).", message)
-        self.assertIn("Le DVD a été éjecté.", message)
+        self.assertIn("HandBrakeCLI failed (code 3).", message)
+        self.assertIn("The DVD has been ejected.", message)
         self.assertIn("grinrip.log", message)
         self.assertIsNone(self.ui.errors[0][1])  # nothing to fix in the configuration
 
@@ -178,14 +178,14 @@ class RipTest(unittest.TestCase):
     def test_unexpected_error_is_logged(self) -> None:
         self.handbrake.scan_error = RuntimeError("bug")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
-        self.assertIn("Erreur inattendue", self.error_message())
+        self.assertIn("unexpected error", self.error_message())
         self.assertIn("RuntimeError: bug", self.journal())
 
     def test_failed_ejection_is_not_announced(self) -> None:
         self.drive.eject_works = False
-        self.handbrake.encode_error = EncodeError("échec")
+        self.handbrake.encode_error = EncodeError("failure")
         self.run_rip()
-        self.assertNotIn("éjecté", self.error_message())
+        self.assertNotIn("ejected", self.error_message())
 
     def enable_transfer(self) -> None:
         with self.config.open("a", encoding="utf-8") as config:
@@ -206,18 +206,18 @@ class RipTest(unittest.TestCase):
 
     def test_unreachable_remote_folder_stops_before_the_question(self) -> None:
         self.enable_transfer()
-        self.network_copy.check_error = TransferError("le dossier myserver:/films est injoignable (refus).")
+        self.network_copy.check_error = TransferError("the folder myserver:/films is unreachable (refused).")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
         self.assertEqual(self.handbrake.scans, 1)  # it is indeed a readable video DVD
         self.assertEqual(self.ui.questions, [])
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         message = self.error_message()
-        self.assertTrue(message.startswith("Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, "
-                                           "mais le dossier myserver:/films est injoignable (refus)."))
-        self.assertIn(f"section [transfer] de {self.config}", message)
+        self.assertTrue(message.startswith("The DVD was not ripped: the copy to the network disk is enabled, "
+                                           "but the folder myserver:/films is unreachable (refused)."))
+        self.assertIn(f"[transfer] section of {self.config}", message)
         self.assertIn("enabled = no", message)
-        self.assertIn("host, port et remote_path", message)
-        self.assertEqual(self.ui.errors[0][1], self.config)  # "Modifier la configuration" button
+        self.assertIn("host, port and remote_path", message)
+        self.assertEqual(self.ui.errors[0][1], self.config)  # "Edit configuration" button
 
     def test_no_remote_check_for_a_non_video_disc(self) -> None:
         self.enable_transfer()
@@ -239,7 +239,7 @@ class RipTest(unittest.TestCase):
     def test_opens_local_folder_when_copy_failed(self) -> None:
         self.enable_open_destination()
         self.enable_transfer()
-        self.network_copy.copy_error = TransferError("échec")
+        self.network_copy.copy_error = TransferError("failure")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
         self.assertEqual(self.opened_location(), str(Path(self._tmp.name) / "films"))
 
@@ -255,17 +255,17 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
         self.assertEqual([path.name for path in self.network_copy.copied],
                          ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
-        self.assertEqual(self.ui.windows[1].updates[-1], (100, "Copie terminée."))
+        self.assertEqual(self.ui.windows[1].updates[-1], (100, "Copy finished."))
         self.assertIn("Copied to myserver: PATH_OFTHE_DRAGON_SCN_E02.mkv", self.journal())
 
     def test_copy_failure_keeps_the_local_file(self) -> None:
         self.enable_transfer()
-        self.network_copy.copy_error = TransferError("sftp a échoué (code 1) vers myserver.")
+        self.network_copy.copy_error = TransferError("sftp to myserver failed (code 1).")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         self.assertEqual(len(self.network_copy.copied), 1)  # no other attempt after a failure
         message = self.error_message()
-        self.assertIn("copie vers myserver a échoué : sftp a échoué (code 1)", message)
+        self.assertIn("copy to myserver failed: sftp to myserver failed (code 1)", message)
         self.assertIn("PATH_OFTHE_DRAGON_SCN_E01.mkv", message)
         self.assertIn("transfer.log", message)
 

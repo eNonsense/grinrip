@@ -104,7 +104,7 @@ class CheckCommandTest(unittest.TestCase):
 
     def test_all_present(self) -> None:
         self.assertEqual(self.run_check([]), check.EXIT_OK)
-        self.assertIn("Tout est en place.", self.lines)
+        self.assertIn("Everything is in place.", self.lines)
 
     def test_missing_shows_install_command_and_hint(self) -> None:
         self.assertEqual(self.run_check([HANDBRAKE, DVDCSS]), check.EXIT_MISSING)
@@ -114,7 +114,7 @@ class CheckCommandTest(unittest.TestCase):
     def test_invalid_config(self) -> None:
         self.path.write_text("[general]\ndialog_timeout = vingt\n", encoding="utf-8")
         self.assertEqual(self.run_check([]), check.EXIT_BAD_CONFIG)
-        self.assertTrue(self.lines[0].startswith("Configuration invalide"))
+        self.assertTrue(self.lines[0].startswith("Invalid configuration"))
 
 
 if __name__ == "__main__":

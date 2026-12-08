@@ -8,13 +8,13 @@ from pathlib import Path
 from grinrip.config.fields import (
     FIELDS, SECTIONS, Field, Kind, changes_between, current_texts, fields_of, transfer_settings,
 )
-from grinrip.config.template import DEFAULT_CONFIG_TEXT
+from grinrip.config.template import default_config_text
 from grinrip.tracks.langcodes import known_languages
 
 
 def template_settings() -> set[tuple[str, str]]:
     parser = configparser.ConfigParser(interpolation=None)
-    parser.read_string(DEFAULT_CONFIG_TEXT)
+    parser.read_string(default_config_text())
     return {(section, key) for section in parser.sections() for key in parser[section]}
 
 
@@ -25,7 +25,7 @@ class FieldsTest(unittest.TestCase):
 
     def test_every_section_has_a_tab_in_template_order(self) -> None:
         parser = configparser.ConfigParser(interpolation=None)
-        parser.read_string(DEFAULT_CONFIG_TEXT)
+        parser.read_string(default_config_text())
         self.assertEqual(list(SECTIONS), parser.sections())
         self.assertTrue(all(fields_of(section) for section in SECTIONS))
 
@@ -35,7 +35,7 @@ class FieldsTest(unittest.TestCase):
                 self.assertTrue(field.label)
                 self.assertTrue(field.help, "no comment in the template")
         destination = next(f for f in FIELDS if f.key == "destination")
-        self.assertEqual(destination.help, "Dossier où sont enregistrés les films rippés.")
+        self.assertEqual(destination.help, "Folder where the ripped films are saved.")
 
     def test_choices_match_the_configuration_rules(self) -> None:
         method = next(f for f in FIELDS if f.key == "method")
@@ -71,8 +71,8 @@ class FieldsTest(unittest.TestCase):
 
     def test_known_languages_sorted_by_name(self) -> None:
         languages = known_languages()
-        self.assertEqual(languages[0], ("de", "Allemand"))
-        self.assertIn(("fr", "Français"), languages)
+        self.assertEqual(languages[0], ("ar", "Arabic"))
+        self.assertIn(("fr", "French"), languages)
 
 
 class CurrentTextsTest(unittest.TestCase):

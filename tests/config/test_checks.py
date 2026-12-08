@@ -33,7 +33,7 @@ class TmdbKeyTest(unittest.TestCase):
         fetch = answering(STAR_WARS)
         result = check_tmdb_key(" abc123 ", fetch)
         self.assertTrue(result.ok)
-        self.assertEqual(result.message, "Clé acceptée : la recherche d'essai a trouvé « Star Wars ».")
+        self.assertEqual(result.message, 'Key accepted: the test search found "Star Wars".')
         self.assertIn("api_key=abc123", fetch.calls[0][0])
 
     def test_long_token_goes_in_the_header(self) -> None:
@@ -45,13 +45,13 @@ class TmdbKeyTest(unittest.TestCase):
         fetch = answering(STAR_WARS)
         result = check_tmdb_key("  ", fetch)
         self.assertFalse(result.ok)
-        self.assertIn("déduite des pistes", result.message)
+        self.assertIn("worked out from the DVD tracks", result.message)
         self.assertEqual(fetch.calls, [])
 
     def test_refused_key(self) -> None:
         result = check_tmdb_key("faux", answering(error=http_error(401)))
         self.assertFalse(result.ok)
-        self.assertIn("Clé refusée", result.message)
+        self.assertIn("Key refused", result.message)
 
     def test_other_http_error(self) -> None:
         self.assertIn("code 503", check_tmdb_key("abc", answering(error=http_error(503))).message)
@@ -59,11 +59,11 @@ class TmdbKeyTest(unittest.TestCase):
     def test_no_network(self) -> None:
         result = check_tmdb_key("abc", answering(error=urllib.error.URLError("Name or service not known")))
         self.assertFalse(result.ok)
-        self.assertIn("injoignable", result.message)
+        self.assertIn("cannot be reached", result.message)
         self.assertIn("Name or service not known", result.message)
 
     def test_timeout(self) -> None:
-        self.assertIn("injoignable", check_tmdb_key("abc", answering(error=TimeoutError("timed out"))).message)
+        self.assertIn("cannot be reached", check_tmdb_key("abc", answering(error=TimeoutError("timed out"))).message)
 
     def test_unexpected_answer(self) -> None:
         self.assertFalse(check_tmdb_key("abc", answering({"results": []})).ok)
@@ -78,20 +78,20 @@ class NetworkFolderTest(unittest.TestCase):
         result = check_network_folder(self.settings, checked.append)
         self.assertEqual(checked, [self.settings])
         self.assertTrue(result.ok)
-        self.assertEqual(result.message, "Le dossier myserver:/srv/video/grinrip est joignable.")
+        self.assertEqual(result.message, "The folder myserver:/srv/video/grinrip can be reached.")
 
     def test_unreachable(self) -> None:
         def refuse(settings: TransferSettings) -> None:
-            raise TransferError("le dossier myserver:/x est injoignable (No such file or directory).")
+            raise TransferError("the folder myserver:/x cannot be reached (No such file or directory).")
 
         result = check_network_folder(self.settings, refuse)
         self.assertFalse(result.ok)
-        self.assertEqual(result.message, "Échec : le dossier myserver:/x est injoignable (No such file or directory).")
+        self.assertEqual(result.message, "Failed: the folder myserver:/x cannot be reached (No such file or directory).")
 
     def test_missing_settings(self) -> None:
         result = check_network_folder(TransferSettings(True, "sftp", "", "/films"), lambda s: None)
         self.assertFalse(result.ok)
-        self.assertIn("Indiquez le serveur", result.message)
+        self.assertIn("Enter the server", result.message)
 
 
 if __name__ == "__main__":

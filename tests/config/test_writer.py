@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from grinrip.config.settings import ConfigError, load_config
-from grinrip.config.template import DEFAULT_CONFIG_TEXT
+from grinrip.config.template import default_config_text
 from grinrip.config.writer import backup_path, save_config, template_comment, update_config_text
 
 USER_TEXT = """\
@@ -48,7 +48,7 @@ class UpdateTextTest(unittest.TestCase):
 
     def test_missing_setting_goes_after_the_last_setting_of_its_section(self) -> None:
         new = update_config_text(USER_TEXT, {("encoding", "preset"): "Fast 720p30"})
-        self.assertIn("encoder_preset : veryfast\n# Preset HandBrake utilisé pour l'encodage.\n"
+        self.assertIn("encoder_preset : veryfast\n# HandBrake preset used for encoding.\n"
                       "preset = Fast 720p30\n# Note ajoutée", new)
 
     def test_missing_section_is_added_at_the_end(self) -> None:
@@ -59,10 +59,10 @@ class UpdateTextTest(unittest.TestCase):
     def test_file_without_final_newline(self) -> None:
         new = update_config_text("[general]\ndestination = /a", {("general", "dialog_timeout"): "9",
                                                                  ("audio", "dub_language"): "es"})
-        self.assertTrue(new.startswith("[general]\ndestination = /a\n# Délai"))
-        self.assertTrue(new.endswith("\ndialog_timeout = 9\n\n[audio]\n# La piste en langue d'origine (VO) est toujours "
-                                     "gardée, en premier.\n# Langue de doublage ajoutée en second (aucune si c'est "
-                                     "déjà la VO).\ndub_language = es\n"))
+        self.assertTrue(new.startswith("[general]\ndestination = /a\n# Delay"))
+        self.assertTrue(new.endswith("\ndialog_timeout = 9\n\n[audio]\n# The track in the original language is always "
+                                     "kept, first.\n# Dubbing language added second (none if it is already the "
+                                     "original language).\ndub_language = es\n"))
 
     def test_comment_that_looks_like_a_setting_is_untouched(self) -> None:
         text = "[general]\n# destination = /ancien\ndestination = /a\n"
@@ -102,7 +102,7 @@ class SaveTest(unittest.TestCase):
 
     def test_unknown_setting_writes_nothing(self) -> None:
         self.path.write_text(USER_TEXT, encoding="utf-8")
-        with self.assertRaisesRegex(ConfigError, "inconnu"):
+        with self.assertRaisesRegex(ConfigError, "unknown setting"):
             save_config(self.path, {("general", "couleur"): "bleu"})
         self.assertEqual(self.path.read_text(encoding="utf-8"), USER_TEXT)
 
@@ -114,7 +114,7 @@ class SaveTest(unittest.TestCase):
     def test_missing_file_is_created_from_the_template(self) -> None:
         save_config(self.path, {("tmdb", "api_key"): "abc"})
         text = self.path.read_text(encoding="utf-8")
-        self.assertEqual(text, DEFAULT_CONFIG_TEXT.replace("api_key =\n", "api_key = abc\n"))
+        self.assertEqual(text, default_config_text().replace("api_key =\n", "api_key = abc\n"))
         self.assertFalse(backup_path(self.path).exists())
 
     def test_no_temporary_file_is_left(self) -> None:

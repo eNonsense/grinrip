@@ -14,6 +14,7 @@ from grinrip.encoding.command import build_command
 from grinrip.encoding.encode import EncodeProgress
 from grinrip.encoding.forced_search import search_command
 from grinrip.encoding.jobs import RipJob
+from grinrip.i18n import N_, _
 from grinrip.services import HandBrake, UserInterface
 from grinrip.tracks.langcodes import language_name
 from grinrip.tracks.selection import TrackSelection
@@ -22,7 +23,7 @@ from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search
 logger = logging.getLogger("grinrip")
 
 SEARCH_SHARE = 0.1  # share of a title's progress for each search (fast: nothing is encoded)
-SEARCH_REMAINING_TEXT = "Temps restant : calculé dès le début de l'encodage"
+SEARCH_REMAINING_TEXT = N_("Time remaining: calculated as soon as encoding starts")
 
 # Progress of the title (0 to 100), text, search in progress? → False to cancel.
 TitleProgress = Callable[[float, str, bool], bool]
@@ -37,12 +38,12 @@ def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config
     """
     preset_options = handbrake.prepare_preset(config.preset, log_dir / "preset.json")
     log_path = log_dir / "handbrake.log"
-    with ui.progress(f"Encodage de {name}") as window:
+    with ui.progress(_("Encoding {name}").format(name=name)) as window:
         searching = [False]
         for done, job in enumerate(jobs):
             def show(percent: float, text: str, search: bool, done: int = done) -> bool:
                 if search and not searching[0]:
-                    window.pause_estimate(SEARCH_REMAINING_TEXT)
+                    window.pause_estimate(_(SEARCH_REMAINING_TEXT))
                 elif searching[0] and not search:
                     window.resume_estimate()
                 searching[0] = search
@@ -54,7 +55,8 @@ def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config
             share = SEARCH_SHARE * len(forced_languages(job.selection))
 
             def on_progress(progress: EncodeProgress, job: RipJob = job, share: float = share) -> bool:
-                return show(share * 100 + progress.percent * (1 - share), f"{job.label} : {progress.percent:.0f} %", False)
+                text = _("{label}: {percent}%").format(label=job.label, percent=f"{progress.percent:.0f}")
+                return show(share * 100 + progress.percent * (1 - share), text, False)
 
             def command_for(output: Path, job: RipJob = job, selection: TrackSelection = selection) -> list[str]:
                 return build_command(mount_point, job.title.index, selection, preset_options,
@@ -76,11 +78,12 @@ def find_forced_subtitles(mount_point: Path, job: RipJob, preset_options: list[s
     found: dict[str, ForcedTrack | None] = {}
     for position, language in enumerate(forced_languages(job.selection)):
         audio = next(track for track in job.selection.audio if track.language == language)
-        output = log_dir / "recherche_sous_titres.mkv"
+        output = log_dir / "forced_subtitle_search.mkv"
         command = search_command(mount_point, job.title.index, audio.number, preset_options, output, excerpt_seconds)
 
         def on_search(percent: float, position: int = position, language: str = language) -> bool:
-            text = f"{job.label} : recherche des sous-titres forcés ({language_name(language).lower()}), {percent:.0f} %"
+            text = _("{label}: searching for forced subtitles ({language}), {percent}%").format(
+                label=job.label, language=language_name(language), percent=f"{percent:.0f}")
             return show((position + percent / 100) * SEARCH_SHARE * 100, text, True)
 
         found[language] = handbrake.search_forced(command, output, log_dir / "handbrake.log", on_search)

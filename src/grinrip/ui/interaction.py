@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Protocol
 
+from grinrip.i18n import N_, _, ngettext
 from grinrip.system.desktop import open_config_editor
 from grinrip.ui.dialogs import Answer, ErrorChoice, ask_with_countdown, show_error_dialog
 
@@ -23,12 +24,16 @@ def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
     Only an explicit "No" (or closing the window) refuses: without an answer
     within the timeout, or if the window cannot be shown, the rip starts.
     """
-    series = f"\nDVD de série : {episodes} épisodes." if episodes > 1 else ""
-    text = f"Un DVD vidéo a été inséré : {disc_name}{series}\n\nVoulez-vous le ripper ?"
+    if episodes > 1:
+        text = ngettext("A video DVD was inserted: {disc}\nSeries DVD: {count} episode.\n\nDo you want to rip it?",
+                        "A video DVD was inserted: {disc}\nSeries DVD: {count} episodes.\n\nDo you want to rip it?",
+                        episodes).format(disc=disc_name, count=episodes)
+    else:
+        text = _("A video DVD was inserted: {disc}\n\nDo you want to rip it?").format(disc=disc_name)
     return ask(TITLE, text, timeout) != Answer.NO
 
 
-EDIT_CONFIG = "Modifier la configuration"
+EDIT_CONFIG = N_("Edit configuration")  # button of the error message
 
 
 def show_error(message: str, config_path: Path | None = None,
@@ -37,7 +42,7 @@ def show_error(message: str, config_path: Path | None = None,
     """Error message; with `config_path`, a button opens the configuration editor."""
     if config_path is None:
         show(TITLE, message)
-    elif show(TITLE, message, EDIT_CONFIG) is ErrorChoice.ACTION:
+    elif show(TITLE, message, _(EDIT_CONFIG)) is ErrorChoice.ACTION:
         open_editor(config_path)
 
 

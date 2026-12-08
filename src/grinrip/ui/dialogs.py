@@ -9,6 +9,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from grinrip.i18n import _, ngettext
+
 ICON_PATH = Path(__file__).with_name("grinrip.svg")
 ICON_SIZES = (16, 24, 32, 48, 64, 128)
 
@@ -27,8 +29,8 @@ class Answer(Enum):
 
 
 def countdown_text(remaining: int) -> str:
-    unit = "seconde" if remaining <= 1 else "secondes"
-    return f"Sans réponse, le rip démarre dans {remaining} {unit}."
+    return ngettext("Without an answer, the rip starts in {count} second.",
+                    "Without an answer, the rip starts in {count} seconds.", remaining).format(count=remaining)
 
 
 def load_gtk() -> tuple[Any, Any] | None:
@@ -87,7 +89,7 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
         dialog.set_image(Gtk.Image.new_from_pixbuf(icon_pixbuf(64)))  # instead of the "?"
     except GLib.Error:
         pass
-    dialog.add_buttons("Non", Gtk.ResponseType.NO, "Oui", Gtk.ResponseType.YES)
+    dialog.add_buttons(_("No"), Gtk.ResponseType.NO, _("Yes"), Gtk.ResponseType.YES)
     dialog.set_default_response(Gtk.ResponseType.YES)
     dialog.set_keep_above(True)
     countdown = Gtk.Label(label=countdown_text(timeout))
@@ -125,7 +127,7 @@ def show_error_dialog(title: str, message: str, action: str | None = None) -> Er
     add_header(Gtk, GLib, dialog, title)
     if action:
         dialog.add_button(action, Gtk.ResponseType.APPLY)
-    dialog.add_button("Fermer", Gtk.ResponseType.CLOSE)
+    dialog.add_button(_("Close"), Gtk.ResponseType.CLOSE)
     dialog.set_default_response(Gtk.ResponseType.CLOSE)
     dialog.set_keep_above(True)
     response = _run(Gtk, dialog)

@@ -13,11 +13,12 @@ from grinrip.config.fields import SECTIONS, changes_between, current_texts, fiel
 from grinrip.config.settings import ConfigError
 from grinrip.config.writer import save_config
 from grinrip.delivery.network_places import NetworkPlace, known_places
+from grinrip.i18n import N_, _
 from grinrip.ui.check_button import CheckButton, section_check
 from grinrip.ui.config_widgets import FieldWidget, PlaceChooser
 from grinrip.ui.dialogs import add_header, load_gtk, show_error_dialog
 
-TITLE = "Grinrip – Configuration"
+TITLE = N_("Grinrip – Configuration")  # translated when shown
 EXIT_OK = 0
 EXIT_NO_DISPLAY = 2
 EXIT_UNREADABLE = 3
@@ -27,17 +28,17 @@ class ConfigWindow:
     def __init__(self, Gtk: Any, GLib: Any, path: Path, texts: dict[tuple[str, str], str]) -> None:
         self.Gtk, self.GLib, self.path, self.original = Gtk, GLib, path, texts
         self.window = Gtk.Window(default_width=620, border_width=12)
-        add_header(Gtk, GLib, self.window, TITLE)
+        add_header(Gtk, GLib, self.window, _(TITLE))
         self.window.connect("delete-event", lambda *_: not self.close())
         self.widgets: dict[tuple[str, str], FieldWidget] = {}
         self.checks: dict[str, CheckButton] = {}
         notebook = Gtk.Notebook()
         for section, title in SECTIONS.items():
-            notebook.append_page(self._page(section), Gtk.Label(label=title))
-        self.save_button = Gtk.Button(label="Enregistrer")
+            notebook.append_page(self._page(section), Gtk.Label(label=_(title)))
+        self.save_button = Gtk.Button(label=_("Save"))
         self.save_button.get_style_context().add_class("suggested-action")
         self.save_button.connect("clicked", lambda _button: self.save() and self.window.destroy())
-        cancel = Gtk.Button(label="Fermer")
+        cancel = Gtk.Button(label=_("Close"))
         cancel.connect("clicked", lambda _button: self.close() and self.window.destroy())
         buttons = Gtk.Box(spacing=6, halign=Gtk.Align.END)
         buttons.pack_start(cancel, False, False, 0)
@@ -57,7 +58,7 @@ class ConfigWindow:
         first_row = 0
         if section == "transfer":
             self.place_chooser = PlaceChooser(Gtk, known_places(), self.fill_from_place)
-            grid.attach(Gtk.Label(label="Disque réseau de Thunar", xalign=0), 0, 0, 1, 1)
+            grid.attach(Gtk.Label(label=_("Thunar network disk"), xalign=0), 0, 0, 1, 1)
             grid.attach(self.place_chooser.widget, 1, 0, 1, 1)
             grid.attach(self.place_chooser.help, 1, 1, 1, 1)
             first_row = 2
@@ -65,7 +66,7 @@ class ConfigWindow:
             row = first_row // 2 + index
             widget = FieldWidget(Gtk, field)
             self.widgets[(field.section, field.key)] = widget
-            label = Gtk.Label(label=field.label, xalign=0, tooltip_text=field.help)
+            label = Gtk.Label(label=_(field.label), xalign=0, tooltip_text=field.help)
             help_text = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_bottom=8)
             help_text.set_markup(f"<small>{escape(field.help)}</small>")
             help_text.get_style_context().add_class("dim-label")
@@ -106,7 +107,7 @@ class ConfigWindow:
         try:
             save_config(self.path, changes_between(self.original, edited))
         except ConfigError as error:
-            self._message(self.Gtk.MessageType.ERROR, "Configuration non enregistrée", str(error))
+            self._message(self.Gtk.MessageType.ERROR, _("Configuration not saved"), str(error))
             return False
         self.original = edited
         self.refresh()
@@ -118,9 +119,9 @@ class ConfigWindow:
             return True
         Gtk = self.Gtk
         dialog = Gtk.MessageDialog(transient_for=self.window, message_type=Gtk.MessageType.QUESTION,
-                                   text="Enregistrer les modifications ?")
-        dialog.add_buttons("Ne pas enregistrer", Gtk.ResponseType.NO, "Annuler", Gtk.ResponseType.CANCEL,
-                           "Enregistrer", Gtk.ResponseType.YES)
+                                   text=_("Save the changes?"))
+        dialog.add_buttons(_("Don't save"), Gtk.ResponseType.NO, _("Cancel"), Gtk.ResponseType.CANCEL,
+                           _("Save"), Gtk.ResponseType.YES)
         response = dialog.run()
         dialog.destroy()
         if response == Gtk.ResponseType.YES:
@@ -130,7 +131,7 @@ class ConfigWindow:
     def _message(self, kind: Any, text: str, detail: str) -> None:
         dialog = self.Gtk.MessageDialog(transient_for=self.window, message_type=kind, text=text,
                                         secondary_text=detail)
-        dialog.add_button("Fermer", self.Gtk.ResponseType.CLOSE)
+        dialog.add_button(_("Close"), self.Gtk.ResponseType.CLOSE)
         dialog.run()
         dialog.destroy()
 
@@ -139,13 +140,14 @@ def run_config_editor(path: Path) -> int:
     """Opens the editor and waits until it is closed."""
     gtk = load_gtk()
     if gtk is None:
-        print("Pas d'affichage graphique : modifier le fichier à la main :", path)
+        print(_("No graphical display: edit the file by hand: {path}").format(path=path))
         return EXIT_NO_DISPLAY
     Gtk, GLib = gtk
     try:
         texts = current_texts(path)
     except configparser.Error as error:
-        show_error_dialog(TITLE, f"Le fichier {path} est illisible : {error}\n\nCorrigez-le avec un éditeur de texte.")
+        show_error_dialog(_(TITLE), _("The file {path} is unreadable: {error}\n\nFix it with a text editor.").format(
+            path=path, error=error))
         return EXIT_UNREADABLE
     editor = ConfigWindow(Gtk, GLib, path, texts)
     editor.window.connect("destroy", lambda _window: Gtk.main_quit())
