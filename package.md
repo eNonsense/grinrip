@@ -42,6 +42,10 @@ Debian-based distributions:
 - GNOME
 - others
 
+### Automatic launch
+
+Today, grinrip is started by thunar-volman, which only exists under Xfce. It will instead be started by a small systemd user service that watches DVD insertions through udisks (D-Bus) and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed.
+
 ### Graphical toolkits
 
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
