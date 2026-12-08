@@ -1,9 +1,10 @@
 """Construction de la commande HandBrakeCLI pour un titre et des pistes choisies.
 
-Le preset (« Fast 1080p30 ») fixe la vidéo : H.264 rapide, 1080p maximum sans
+Le preset (« Fast 1080p30 » par défaut) fixe la vidéo : H.264 rapide, 1080p maximum sans
 agrandissement, cadence de la source plafonnée à 30 i/s. Les options qui suivent
 le preset le corrigent là où il s'écarte du brief : conteneur MKV (et non MP4),
 sous-titres jamais incrustés (le preset incruste les forcés), pistes choisies explicitement.
+Les sous-titres forcés ont été cherchés avant l'encodage (forced_search.py).
 """
 
 from pathlib import Path
@@ -21,7 +22,7 @@ def build_command(
     mount_point: Path,
     title: int,
     selection: TrackSelection,
-    preset: str,
+    preset_options: list[str],
     encoder_preset: str,
     output: Path,
     stop_after_seconds: int | None = None,
@@ -30,7 +31,7 @@ def build_command(
         "HandBrakeCLI",
         "--input", str(mount_point),
         "--title", str(title),
-        "--preset", preset,
+        *preset_options,  # preset de la configuration, sans sa recherche des sous-titres forcés (hb_preset.py)
         "--encoder-preset", encoder_preset,  # vitesse de x264, réglable
         "--format", "av_mkv",
         "--output", str(output),
@@ -66,7 +67,7 @@ def _subtitle_options(selection: TrackSelection) -> list[str]:
     if not outputs:
         return ["--subtitle", "none"]
     positions = list(enumerate(outputs, start=1))
-    forced = [str(position) for position, output in positions if output.forced_only]
+    forced = [str(position) for position, output in positions if output.forced_only]  # filtre de HandBrake
     default = next((str(position) for position, output in positions if output.default), "none")
     options = [
         "--subtitle", ",".join(str(output.source.number) for output in outputs),
@@ -82,7 +83,7 @@ def _subtitle_options(selection: TrackSelection) -> list[str]:
 def subtitle_name(output: SubtitleOutput) -> str:
     """Nom de la piste dans les lecteurs : « Français », « Anglais (malentendants) », « Coréen (forcés) »."""
     name = language_name(output.source.language)
-    if output.forced_only:
+    if output.forced:
         return f"{name} (forcés)"
     if output.source.hearing_impaired:
         return f"{name} (malentendants)"

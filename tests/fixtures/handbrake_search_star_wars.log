@@ -1,0 +1,15 @@
+[01:03:52]      + display dimensions: 1024 x 432
+[01:03:52]  * Foreign Audio Search: Passthrough, Forced Only, Default
+[01:03:52]    + subtitle, English (Wide Screen) [VOBSUB] (track 0, id 0x20bd, Picture)
+[01:03:52]    + subtitle, English (Letterbox) [VOBSUB] (track 1, id 0x21bd, Picture)
+[01:03:52]    + subtitle, English Director's Commentary (Wide Screen) [VOBSUB] (track 12, id 0x2cbd, Picture)
+[01:03:52]    + subtitle, English Director's Commentary (Letterbox) [VOBSUB] (track 13, id 0x2dbd, Picture)
+libdvdnav: Can't read name block. Probably not a DVD-ROM device.
+[01:22:31] mpeg2video-decoder done: 0 frames, 1 decoder errors
+[01:22:31] sync: got 0 frames, 183380 expected
+[01:22:31] Subtitle track 0 (id 0x20bd) 'English (Wide Screen) [VOBSUB]': 1100 hits (0 forced)
+[01:22:31] Subtitle track 1 (id 0x21bd) 'English (Letterbox) [VOBSUB]': 1122 hits (0 forced)
+[01:22:31] Subtitle track 12 (id 0x2cbd) 'English Director's Commentary (Wide Screen) [VOBSUB]': 173 hits (0 forced)
+[01:22:31] Subtitle track 13 (id 0x2dbd) 'English Director's Commentary (Letterbox) [VOBSUB]': 173 hits (0 forced)
+[01:22:31] No candidate detected during subtitle scan
+[01:22:31] Starting Task: Encoding Pass

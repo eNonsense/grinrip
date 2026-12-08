@@ -9,6 +9,7 @@ from grinrip import disc_scan, encode_jobs, rip
 from grinrip.encode import EncodeCancelled, EncodeError, EncodeProgress
 from grinrip.logs import single_instance
 from grinrip.scan import parse_scan_output
+from grinrip.subtitles import ForcedTrack
 from grinrip.transfer import TransferError
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -37,6 +38,10 @@ class FakeWindow:
         self.estimate.append("reprise")
 
 
+def option(command: list[str], name: str) -> str:
+    return command[command.index(name) + 1]
+
+
 class RipTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -49,6 +54,8 @@ class RipTest(unittest.TestCase):
         self.windows: list[FakeWindow] = []
         self.encode_effect: Exception | None = None
         self.progress = [EncodeProgress(50.0)]
+        self.searched: list[list[str]] = []
+        self.forced_found: ForcedTrack | None = None
         self.patches = {
             "is_video_dvd": mock.patch.object(rip.disc, "is_video_dvd", return_value=True),
             "find_device": mock.patch.object(rip.disc, "find_device", return_value="/dev/sr0"),
@@ -63,6 +70,8 @@ class RipTest(unittest.TestCase):
             "copy_file": mock.patch.object(rip.delivery, "copy_file"),
             "check_remote": mock.patch.object(rip, "check_remote"),
             "open_folder": mock.patch.object(rip.delivery, "start_detached"),
+            "preset": mock.patch.object(encode_jobs, "prepare_preset", return_value=["--preset", "Fast 1080p30"]),
+            "search": mock.patch.object(encode_jobs, "search_forced", side_effect=self._search),
         }
         self.mocks = {name: patch.start() for name, patch in self.patches.items()}
         self.addCleanup(mock.patch.stopall)
@@ -83,6 +92,11 @@ class RipTest(unittest.TestCase):
             on_progress(progress)
         self.encoded.append(final_path)
 
+    def _search(self, command: list[str], output: Path, log_path: Path, on_progress) -> ForcedTrack | None:
+        self.searched.append(command)
+        on_progress(50.0)
+        return self.forced_found
+
     def run_rip(self) -> int:
         return rip.run_rip(MOUNT, self.config, excerpt_seconds=30, log_dir=self.log_dir, console=False)
 
@@ -92,20 +106,45 @@ class RipTest(unittest.TestCase):
         self.assertEqual([p.name for p in self.encoded],
                          ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
         # Progression globale : épisode 1 à 50 % → 25 %, épisode 2 à 50 % → 75 %.
-        self.assertEqual([u[0] for u in self.windows[0].updates], [25.0, 75.0])
-        self.assertEqual(self.windows[0].updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 2/2 : 50 %")
+        self.assertEqual(self.windows[0].updates[3][1], "PATH_OFTHE_DRAGON_SCN, épisode 2/2 : 50 %")
         self.mocks["eject"].assert_called_once_with("/dev/sr0")
         self.mocks["show_error"].assert_not_called()
 
-    def test_subtitle_scan_pauses_the_time_estimate(self) -> None:
-        self.progress = [EncodeProgress(5.0, scanning=True), EncodeProgress(55.0)]
+    def test_forced_subtitle_search_pauses_the_time_estimate(self) -> None:
         self.run_rip()
         window = self.windows[0]
-        self.assertEqual(window.estimate, ["pause", "reprise", "pause", "reprise"])  # pour chacun des 2 épisodes
-        self.assertEqual(window.updates[0],
-                         (2.5, "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : recherche des sous-titres forcés, 50 %"))
-        self.assertAlmostEqual(window.updates[1][0], 27.5)
-        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : 55 %")
+        # Une seule langue audio (français) : une recherche par épisode, sur la piste audio 1.
+        self.assertEqual([option(command, "--audio") for command in self.searched], ["1", "1"])
+        self.assertEqual(window.estimate, ["pause", "reprise", "pause", "reprise"])
+        self.assertEqual(window.updates[0][1],
+                         "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : recherche des sous-titres forcés (français), 50 %")
+        # Recherche = 10 % du titre, encodage = 90 % restants ; deux épisodes pour la barre entière.
+        self.assertEqual([round(u[0], 2) for u in window.updates], [2.5, 27.5, 52.5, 77.5])
+        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : 50 %")
+
+    def test_forced_track_found_by_the_search_is_encoded(self) -> None:
+        self.forced_found = ForcedTrack(number=1, flagged_only=False)
+        commands: list[list[str]] = []
+        original = self.mocks["encode_to"].side_effect
+
+        def encode(command_for, final_path, on_progress, log_path) -> None:
+            commands.append(command_for(final_path))
+            original(command_for, final_path, on_progress, log_path)
+
+        self.mocks["encode_to"].side_effect = encode
+        self.run_rip()
+        self.assertEqual(option(commands[0], "--subtitle"), "1,1")
+        self.assertEqual(option(commands[0], "--subname"), "Français,Français (forcés)")
+        self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in commands[0]))  # piste dédiée entière
+        self.assertIn("Sous-titres forcés (fr) : piste 1 du DVD (piste dédiée, gardée entière)",
+                      (self.log_dir / "grinrip.log").read_text(encoding="utf-8"))
+
+    def test_no_forced_track_when_the_search_finds_nothing(self) -> None:
+        commands: list[list[str]] = []
+        original = self.mocks["encode_to"].side_effect
+        self.mocks["encode_to"].side_effect = lambda c, f, p, l: commands.append(c(f)) or original(c, f, p, l)
+        self.run_rip()
+        self.assertNotIn("(forcés)", option(commands[0], "--subname"))
 
     def test_journal(self) -> None:
         self.run_rip()

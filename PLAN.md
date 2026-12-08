@@ -38,6 +38,8 @@ grinrip/
 │       ├── naming.py     nom du fichier de sortie (numéro si déjà existant)
 │       ├── encode_command.py  construction de la commande HandBrakeCLI
 │       ├── encode.py     exécution de l'encodage, progression, annulation, fichier .part
+│       ├── hb_preset.py  preset de la configuration, réimporté sans sa recherche automatique des sous-titres forcés
+│       ├── forced_search.py  recherche des sous-titres forcés par HandBrake, une passe par langue audio
 │       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp) et vérification du dossier distant
 │       ├── encode_jobs.py  encodage de tous les titres, fenêtre de progression
 │       ├── delivery.py   fin du rip : copie des films, ouverture du dossier des films
@@ -178,6 +180,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 - Film avec piste 5.1 : vérifier le nombre de canaux et la conversion en stéréo.
 - Film en VO non anglaise (espagnol, coréen…) et film français : vérifier la langue d'origine (TMDb et déduction).
 - DVD de série : vérifier la détection des épisodes ; DVD protégé à faux titres : vérifier les doublons.
+- Sous-titres forcés dans une piste dédiée, non marquée (Deadpool, pistes 15 à 22) : recherche de HandBrake lancée par grinrip pour chaque langue audio, avant l'encodage ; vérifier les pistes « (forcés) » au visionnage.
 - DVD rechargé par le lecteur pendant l'analyse (Deadpool : démonté puis remonté, grinrip relancé) : pas de seconde question après « Non », analyse tronquée écartée.
 - Film avec making-of de plus de 20 min : vérifier qu'il n'est pas pris pour un épisode.
 - CD audio et disque de données : vérifier que grinrip s'arrête sans rien demander.

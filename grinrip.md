@@ -32,7 +32,7 @@ Le scénario complet est donc : DVD vidéo ? → analyse du DVD → vérificatio
 ## Technique
 
 On utilisera `handbrake-cli` pour le rip du DVD.
-Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression tourne dans un processus à part, pour rester réactive pendant l'encodage ; les titres d'un DVD de série partagent une seule fenêtre. Elle affiche une estimation du temps restant. Quand HandBrake commence par une recherche des sous-titres forcés (passe rapide, sans encodage), celle-ci ne compte que pour 10 % de la barre et l'estimation n'est calculée qu'à partir du début de l'encodage : sinon, elle serait très optimiste. Le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours. Toutes les fenêtres portent l'icône de Grinrip (`src/grinrip/grinrip.svg`), un DVD au large sourire avec la faux de la Faucheuse derrière lui : dans la barre des tâches, à gauche du titre de la fenêtre, et à la place du « ? » dans la question.
+Toute l'interface graphique (question, progression, erreurs) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject. La fenêtre de progression tourne dans un processus à part, pour rester réactive pendant l'encodage ; les titres d'un DVD de série partagent une seule fenêtre. Elle affiche une estimation du temps restant. Chaque recherche des sous-titres forcés (une par langue audio gardée, avant l'encodage, sans rien encoder) compte pour 10 % de la barre du titre ; l'estimation n'est calculée qu'à partir du début de l'encodage : sinon, elle serait très optimiste. Le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours. Toutes les fenêtres portent l'icône de Grinrip (`src/grinrip/grinrip.svg`), un DVD au large sourire avec la faux de la Faucheuse derrière lui : dans la barre des tâches, à gauche du titre de la fenêtre, et à la place du « ? » dans la question.
 
 Le script doit être écrit pour être facilement lisible par un humain. On évitera Bash et Perl ; Python semble une bonne option.
 
@@ -102,14 +102,18 @@ Les sous-titres de commentaires sont écartés. Quand le DVD propose plusieurs p
 
 Quand un personnage parle une autre langue que celle de la piste audio, le DVD affiche automatiquement la traduction, même si les sous-titres sont désactivés : ce sont les sous-titres forcés. Ils existent sous deux formes :
 - incrustés dans l'image du film lui-même : ils font partie de la vidéo et sont conservés d'office ;
-- stockés dans la piste de sous-titres de la langue audio, sous forme d'images marquées « forcées », que le lecteur DVD affiche seules.
+- stockés dans la piste de sous-titres de la langue audio, sous forme d'images marquées « forcées », que le lecteur DVD affiche seules ;
+- stockés dans une piste dédiée, presque vide et non marquée, que le lecteur DVD active avec la piste audio (constaté sur Deadpool : une seconde série de pistes anglais, français, allemand, italien).
+
+Pour les trouver, grinrip lance la recherche de HandBrake (« Foreign Audio Search ») avant l'encodage, une fois par langue audio gardée : HandBrake ne cherche que dans la langue de la première piste audio, d'où une passe par langue, arrêtée dès la recherche finie. HandBrake retient soit des images marquées « forcées », soit une piste utilisée 10 % du temps ou moins ; le choix est noté dans le journal de grinrip. La recherche automatique du preset est désactivée (le preset est exporté puis réimporté sans elle) : elle ajoutait une piste sans nom, activée par défaut, en plus de celles demandées. Chaque recherche relit le titre en entier : compter une douzaine de minutes de plus par langue pour un film.
 
 Le fichier produit doit conserver ce fonctionnement :
-- pour chaque langue audio conservée, une piste de sous-titres « forcés » ne contenant que ces images est ajoutée (nommée par exemple « Coréen (forcés) ») ;
+- pour chaque langue audio conservée, une piste de sous-titres « forcés » est ajoutée (nommée par exemple « Coréen (forcés) ») : les images marquées « forcées » de la piste complète, ou la piste dédiée entière, selon ce qu'a trouvé HandBrake ;
 - la piste « forcés » de la VO est la seule piste de sous-titres activée par défaut : elle s'affiche automatiquement avec la piste audio par défaut, uniquement pendant les passages concernés ;
 - les sous-titres forcés ne sont pas incrustés dans l'image : incruster ceux de la VO les afficherait aussi pendant l'écoute en français. Pour l'audio français, il faut choisir la piste « Français (forcés) » dans le lecteur.
 - Les pistes « forcés » peuvent être désactivées dans le fichier de configuration.
-- Limite connue : HandBrake crée la piste « forcés » même si le DVD ne contient aucun sous-titre forcé ; elle est alors vide.
+- Si la recherche ne trouve rien pour une langue, il n'y a pas de piste « forcés » pour cette langue (elle serait vide).
+- Limite connue : HandBrake peut se tromper de piste, s'il en existe une peu remplie qui n'est pas une piste de forcés (sous-titres d'un bonus mal étiquetés…) ; elle s'afficherait alors d'office. Les sous-titres de commentaire, plus remplis (15 % du film sur Star Wars V), n'ont pas été retenus.
 
 ## Copie vers un disque réseau
 

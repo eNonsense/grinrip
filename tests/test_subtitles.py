@@ -3,7 +3,7 @@
 import unittest
 
 from grinrip.scan import SubtitleTrack
-from grinrip.subtitles import forced_source, select_subtitles
+from grinrip.subtitles import ForcedTrack, apply_forced_search, forced_source, select_subtitles
 
 
 def s(number: int, language: str, sdh: bool = False, forced: bool = False, commentary: bool = False) -> SubtitleTrack:
@@ -58,6 +58,33 @@ class ForcedSubtitlesTest(unittest.TestCase):
         self.assertEqual(forced_source([s(1, "fr", sdh=True), s(2, "fr")], "fr").number, 2)
         self.assertEqual(forced_source([s(1, "fr", sdh=True)], "fr").number, 1)
         self.assertIsNone(forced_source([s(1, "fr")], "ko"))
+
+
+class ForcedSearchTest(unittest.TestCase):
+    """Deadpool : piste 1 (anglais complet), 3 (français complet), 15 et 17 (forcés dédiés, non marqués)."""
+
+    def setUp(self) -> None:
+        self.subtitles = (s(1, "en"), s(3, "fr"), s(15, "en"), s(17, "fr"))
+        self.planned = select_subtitles(self.subtitles, ("fr", "en"), False, True, ["en", "fr"])
+
+    def result(self, found: dict) -> list[tuple]:
+        return [(o.source.number, o.forced, o.forced_only, o.default)
+                for o in apply_forced_search(self.planned, self.subtitles, found)]
+
+    def test_dedicated_tracks_replace_the_planned_ones(self) -> None:
+        found = {"en": ForcedTrack(15, flagged_only=False), "fr": ForcedTrack(17, flagged_only=False)}
+        self.assertEqual(self.result(found), [(3, False, False, False), (1, False, False, False),
+                                              (15, True, False, True), (17, True, False, False)])
+
+    def test_flagged_images_of_the_full_track(self) -> None:
+        self.assertEqual(self.result({"en": ForcedTrack(1, flagged_only=True)})[2], (1, True, True, True))
+
+    def test_nothing_found_removes_the_forced_track(self) -> None:
+        self.assertEqual(self.result({"en": None, "fr": ForcedTrack(17, False)}),
+                         [(3, False, False, False), (1, False, False, False), (17, True, False, False)])
+
+    def test_language_not_searched_keeps_the_planned_track(self) -> None:
+        self.assertEqual(self.result({}), [(o.source.number, o.forced, o.forced_only, o.default) for o in self.planned])
 
 
 if __name__ == "__main__":

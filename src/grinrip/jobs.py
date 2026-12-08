@@ -39,7 +39,7 @@ def describe_job(job: RipJob) -> str:
     """Résumé d'un encodage pour le journal."""
     audio = ", ".join(f"{t.number}:{t.language}" for t in job.selection.audio) or "aucune"
     subtitles = ", ".join(
-        f"{o.source.number}:{o.source.language}" + (" forcés" if o.forced_only else "") + (" défaut" if o.default else "")
+        f"{o.source.number}:{o.source.language}" + (" forcés" if o.forced else "") + (" (marqués)" if o.forced_only else "") + (" défaut" if o.default else "")
         for o in job.selection.subtitles
     ) or "aucun"
     return (f"{job.label} : titre {job.title.index}, VO {job.original_language}, "

@@ -1,0 +1,14 @@
+[07:48:53] Starting Task: Subtitle Scan
+[07:48:53]  * Foreign Audio Search: Passthrough, Forced Only, Default
+[07:48:53]    + subtitle, English (Wide Screen) [VOBSUB] (track 0, id 0x20bd, Picture)
+[07:48:53]    + subtitle, English (Letterbox) [VOBSUB] (track 1, id 0x21bd, Picture)
+[07:48:53]    + subtitle, English (Wide Screen) [VOBSUB] (track 14, id 0x2ebd, Picture)
+[07:48:53]    + subtitle, English (Letterbox) [VOBSUB] (track 15, id 0x2fbd, Picture)
+[08:00:48] mpeg2video-decoder done: 0 frames, 1 decoder errors
+[08:00:48] sync: got 0 frames, 155562 expected
+[08:00:48] Subtitle track 0 (id 0x20bd) 'English (Wide Screen) [VOBSUB]': 1326 hits (0 forced)
+[08:00:48] Subtitle track 1 (id 0x21bd) 'English (Letterbox) [VOBSUB]': 1357 hits (0 forced)
+[08:00:48] Subtitle track 14 (id 0x2ebd) 'English (Wide Screen) [VOBSUB]': 1 hits (0 forced)
+[08:00:48] Subtitle track 15 (id 0x2fbd) 'English (Letterbox) [VOBSUB]': 1 hits (0 forced)
+[08:00:48] Found a subtitle candidate with id 0x2ebd
+[08:00:48] Starting Task: Encoding Pass
