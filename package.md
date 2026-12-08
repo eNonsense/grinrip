@@ -4,7 +4,7 @@ This brief adds new goals to the original project (see [grinrip.md](grinrip.md))
 
 ## Overview
 
-The work has three parts:
+The work has three parts, plus their test environments:
 1. Refactor the code and internationalize it (i18n).
 2. Package grinrip as a `.deb`.
 3. Make grinrip work on more systems than Linux Mint with Xfce.
@@ -94,3 +94,15 @@ The package enables this service for every user (`systemctl --global enable`): g
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
 
 Decision: survey first. For each target distribution and desktop, list the graphical libraries installed by default, then choose between GTK 3 alone, GTK 3 plus another toolkit (Qt, for example), or GTK 4. The windows stay in GTK 3 until then.
+
+## 4. Test environments
+
+Tests are organized in four layers, each with the lightest tool that can do the job:
+
+1. **Unit tests** (already in place): the logic, without system or DVD.
+2. **Containers** (podman or docker), one per supported distribution (Ubuntu 24.04 and 26.04, Linux Mint, Debian 13): build the package, check it with `lintian`, install it, resolve its dependencies, run `grinrip check`. Fast and automatable, but no desktop and no DVD drive. They can run on the development PC.
+3. **Desktop virtual machines**, one per supported distribution and desktop pair (about seven: Ubuntu GNOME; Linux Mint Cinnamon, Xfce and MATE; LMDE Cinnamon; Debian GNOME and KDE Plasma):
+   - KVM/QEMU with libvirt (virt-manager), on a separate, more powerful PC: the development PC (2 cores, 3.3 GB of memory) cannot host them. Allow 2 to 4 GB of memory and 20 to 25 GB of disk per VM, one or two running at a time.
+   - No physical drive is needed: an ISO image of a DVD (unprotected, or built from a `VIDEO_TS` folder) goes into the virtual drive, and `virsh change-media` simulates its insertion. This tests the whole chain: user service, rip question, windows under Wayland, file manager.
+   - Snapshots restore a clean installation before each test; `virsh screenshot` captures the screen.
+4. **The development PC, with real DVDs**: protected DVDs (CSS, fake titles, discs reloaded by the drive) and the real drive, under Linux Mint Xfce only.
