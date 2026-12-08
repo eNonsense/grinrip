@@ -2,7 +2,7 @@
 
 Le plan compte deux versions :
 - **Version 0, preuve de concept (étapes 0 à 18)** : grinrip sur Linux Mint Xfce, lancé depuis les sources. Référence : [grinrip.md](grinrip.md).
-- **Version 1, paquet Debian (étapes 19 à 30)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [package.md](package.md), en plus de grinrip.md.
+- **Version 1, paquet Debian (étapes 19 à 31)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [package.md](package.md), en plus de grinrip.md.
 
 Chaque étape produit un module court et un moyen de le tester. On ne passe à l'étape suivante que lorsque les tests de l'étape en cours passent.
 
@@ -243,7 +243,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie sur le disque réseau et se configure dans une fenêtre, sur Linux Mint Xfce. La version 1 en fait un paquet `.deb` pour les distributions et bureaux visés par [package.md](package.md) : Ubuntu, Linux Mint et Debian ; GNOME, Cinnamon, Xfce, KDE Plasma et MATE.
 
-Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses environnements de test. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 30).
+Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses tests. L'environnement de test déporté (VM de bureau sur un autre PC) est mis en place le plus tard possible, juste avant la publication (étape 30) : jusque-là, tout se teste sur le PC de développement (tests unitaires, conteneurs, Xfce et vrais DVD), et les vérifications manuelles sous les autres bureaux sont regroupées à l'étape 30. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 29).
 
 ## Socle
 
@@ -320,7 +320,7 @@ src/grinrip/
 - Barre de titre dessinée par GTK sous GNOME seulement ; barre de titre du système ailleurs.
 - Question accompagnée d'une notification du bureau (D-Bus `org.freedesktop.Notifications`) avec les boutons « Ripper » et « Ignorer », pour Wayland ; la réponse par la notification ferme la fenêtre, et inversement ; le décompte s'applique toujours.
 - **Test (unitaire) :** notification envoyée et réponses reçues, avec un faux bus ; choix de la barre de titre selon le bureau.
-- **Test (manuel) :** sous Xfce (X11) puis dans une VM GNOME (Wayland, étape 29), question cachée par une autre fenêtre : la notification permet de répondre.
+- **Test (manuel) :** sous Xfce (X11), question cachée par une autre fenêtre : la notification permet de répondre. La même vérification sous GNOME (Wayland) est faite à l'étape 30.
 
 ## Paquet et tests
 
@@ -339,17 +339,22 @@ src/grinrip/
 - podman sur le PC de développement (son installation demande `sudo` : à confirmer).
 - **Test :** le script réussit dans les quatre conteneurs.
 
-### Étape 29 : VM de bureau (autre PC, sous Linux)
+### Étape 29 : validation sur le PC de développement
+
+- Sur le PC de développement : `grinrip.py setup --undo` (ancien réglage de thunar-volman et entrée de menu retirés), puis installation du paquet.
+- Rips complets de vrais DVD, dont ceux de l'étape 13 encore à faire : Deadpool (sous-titres forcés dans une piste dédiée, à vérifier au visionnage), DVD protégés, DVD de série.
+- **Test :** le paquet installé rippe de vrais DVD de bout en bout sur le PC de développement.
+
+### Étape 30 : VM de bureau (autre PC, sous Linux)
 
 - KVM/QEMU et libvirt sur le PC de test ; une VM par couple distribution et bureau visé (Ubuntu GNOME ; Mint Cinnamon, Xfce et MATE ; LMDE Cinnamon ; Debian GNOME et KDE Plasma), avec un instantané de l'installation propre.
 - DVD de test en image ISO, sans protection : fabriqué à partir d'un dossier `VIDEO_TS` (avec, si possible, une piste audio étrangère et des sous-titres forcés, pour tester la recherche).
 - Script qui revient à l'instantané, installe le paquet, insère le DVD virtuel (`virsh change-media`) et capture l'écran (`virsh screenshot`).
-- Liste de contrôle par VM : lancement automatique, question et notification, encodage, ouverture du dossier, éditeur de configuration et sélecteur de disques réseau, traduction.
+- Liste de contrôle par VM : lancement automatique, question et notification (question cachée par une autre fenêtre, sous Wayland), encodage, ouverture du dossier, éditeur de configuration et sélecteur de disques réseau, traduction.
+- Les défauts trouvés sont corrigés sur `develop`, puis revérifiés sur le PC de développement (étape 29) et dans la VM concernée.
 - **Test :** la liste de contrôle est remplie pour les sept VM.
 
-### Étape 30 : validation finale et publication
+### Étape 31 : publication
 
-- Sur le PC de développement : `grinrip.py setup --undo` (ancien réglage de thunar-volman et entrée de menu retirés), puis installation du paquet.
-- Rips complets de vrais DVD, dont ceux de l'étape 13 encore à faire : Deadpool (sous-titres forcés dans une piste dédiée, à vérifier au visionnage), DVD protégés, DVD de série.
 - Fusion de `develop` dans `main`, étiquette git `v1.0.0` et publication du fichier `.deb` en téléchargement.
-- **Test :** le paquet installé rippe un DVD de bout en bout sur le PC de développement et dans au moins une VM GNOME.
+- **Test :** les étapes 28 (conteneurs), 29 (PC de développement) et 30 (VM) sont validées avec le paquet de la version 1.0.0, avant sa publication.
