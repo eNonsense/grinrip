@@ -27,6 +27,8 @@ The work has three parts:
 Build a `.deb` package that installs grinrip and its dependencies.
 
 - The package is published as a downloadable `.deb` file, installed with `apt install ./grinrip.deb`. There is no APT repository for now.
+- The `setup` command is removed (with `setup --undo`): the package does its work. apt installs the dependencies; the package installs the menu entry and the icon system-wide (`/usr/share`) and enables the automatic launch (see "Automatic launch"); grinrip creates the configuration file and the destination folder on first use. `grinrip check` stays, to diagnose an installation.
+- On the development PC, run `grinrip.py setup --undo` once before installing the package: it restores the former thunar-volman setting and removes the menu entry installed in `~/.local/share`.
 - libdvdcss, needed to read protected DVDs, cannot be a hard dependency: it comes through `libdvd-pkg` (Debian contrib), which is a recommended dependency. `grinrip check` explains how to enable it.
 
 ## 3. Broader compatibility
