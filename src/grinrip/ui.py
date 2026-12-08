@@ -71,6 +71,14 @@ class ProgressWindow:
             self._send("# " + " ".join(text.splitlines()))
         self._send(f"{min(100.0, max(0.0, percent)):.1f}")
 
+    def pause_estimate(self, text: str) -> None:
+        """Suspend l'estimation du temps restant (étape à la vitesse non représentative)."""
+        self._send("~ " + " ".join(text.splitlines()))
+
+    def resume_estimate(self) -> None:
+        """Reprend l'estimation du temps restant, calculée à partir de maintenant."""
+        self._send("~")
+
     def close(self) -> None:
         """Ferme l'entrée de la fenêtre, ce qui la ferme ; la force si elle ne répond pas."""
         if self._process is None:

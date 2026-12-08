@@ -13,8 +13,8 @@ from pathlib import Path
 
 from grinrip import delivery, disc, ui
 from grinrip.config import Config, ConfigError, load_config
-from grinrip.encode import EncodeCancelled, EncodeError, encode_to
-from grinrip.encode_command import build_command
+from grinrip.encode import EncodeCancelled, EncodeError
+from grinrip.encode_jobs import encode_jobs
 from grinrip.jobs import RipJob, describe_job, plan_jobs
 from grinrip.language import candidate_languages
 from grinrip.logs import close_logging, default_log_dir, setup_logging, single_instance
@@ -91,30 +91,13 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_secon
     jobs = plan_jobs(titles, name, match.original_language if match else None, config)
     for job in jobs:
         logger.info("Encodage prévu : %s", describe_job(job))
-    _encode_all(mount_point, name, jobs, config, excerpt_seconds, log_dir)
+    encode_jobs(mount_point, name, jobs, config, excerpt_seconds, log_dir)
     if device is not None:
         _eject(device)
     copied = config.transfer.enabled and delivery.copy_all([job.output for job in jobs], config, log_dir)
     if config.open_destination:
         delivery.open_destination(config, copied)
     return EXIT_FAILED if config.transfer.enabled and not copied else EXIT_OK
-
-
-def _encode_all(mount_point: Path, name: str, jobs: list[RipJob], config: Config,
-                excerpt_seconds: int | None, log_dir: Path) -> None:
-    """Encode les titres l'un après l'autre, dans une seule fenêtre de progression."""
-    with ui.ProgressWindow(f"Encodage de {name}") as window:
-        for done, job in enumerate(jobs):
-            def on_progress(percent: float, job: RipJob = job, done: int = done) -> bool:
-                window.update((done + percent / 100) / len(jobs) * 100, f"{job.label} : {percent:.0f} %")
-                return not window.cancelled
-
-            def command_for(output: Path, job: RipJob = job) -> list[str]:
-                return build_command(mount_point, job.title.index, job.selection, config.preset,
-                                     config.encoder_preset, output, excerpt_seconds)
-
-            encode_to(command_for, job.output, on_progress, log_dir / "handbrake.log")
-            logger.info("Terminé : %s", job.output)
 
 
 def _check_remote(config: Config, config_path: Path) -> None:

@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grinrip import rip
-from grinrip.encode import EncodeCancelled, EncodeError
+from grinrip import encode_jobs, rip
+from grinrip.encode import EncodeCancelled, EncodeError, EncodeProgress
 from grinrip.logs import single_instance
 from grinrip.scan import parse_scan_output
 from grinrip.transfer import TransferError
@@ -18,6 +18,7 @@ MOUNT = Path("/media/moi/PATH_OFTHE_DRAGON_SCN")
 class FakeWindow:
     def __init__(self, text: str) -> None:
         self.updates: list[tuple[float, str | None]] = []
+        self.estimate: list[str] = []
         self.cancelled = False
 
     def __enter__(self) -> "FakeWindow":
@@ -28,6 +29,12 @@ class FakeWindow:
 
     def update(self, percent: float, text: str | None = None) -> None:
         self.updates.append((percent, text))
+
+    def pause_estimate(self, text: str) -> None:
+        self.estimate.append("pause")
+
+    def resume_estimate(self) -> None:
+        self.estimate.append("reprise")
 
 
 class RipTest(unittest.TestCase):
@@ -41,6 +48,7 @@ class RipTest(unittest.TestCase):
         self.encoded: list[Path] = []
         self.windows: list[FakeWindow] = []
         self.encode_effect: Exception | None = None
+        self.progress = [EncodeProgress(50.0)]
         self.patches = {
             "is_video_dvd": mock.patch.object(rip.disc, "is_video_dvd", return_value=True),
             "find_device": mock.patch.object(rip.disc, "find_device", return_value="/dev/sr0"),
@@ -51,7 +59,7 @@ class RipTest(unittest.TestCase):
             "show_error": mock.patch.object(rip.ui, "show_error"),
             "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
             "tmdb": mock.patch.object(rip, "find_original_language", return_value=None),
-            "encode_to": mock.patch.object(rip, "encode_to", side_effect=self._encode),
+            "encode_to": mock.patch.object(encode_jobs, "encode_to", side_effect=self._encode),
             "copy_file": mock.patch.object(rip.delivery, "copy_file"),
             "check_remote": mock.patch.object(rip, "check_remote"),
             "open_folder": mock.patch.object(rip.delivery, "start_detached"),
@@ -71,7 +79,8 @@ class RipTest(unittest.TestCase):
         self.assertIn("--stop-at", command)  # l'option --extrait est transmise
         if self.encode_effect:
             raise self.encode_effect
-        on_progress(50.0)
+        for progress in self.progress:
+            on_progress(progress)
         self.encoded.append(final_path)
 
     def run_rip(self) -> int:
@@ -87,6 +96,16 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.windows[0].updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 2/2 : 50 %")
         self.mocks["eject"].assert_called_once_with("/dev/sr0")
         self.mocks["show_error"].assert_not_called()
+
+    def test_subtitle_scan_pauses_the_time_estimate(self) -> None:
+        self.progress = [EncodeProgress(5.0, scanning=True), EncodeProgress(55.0)]
+        self.run_rip()
+        window = self.windows[0]
+        self.assertEqual(window.estimate, ["pause", "reprise", "pause", "reprise"])  # pour chacun des 2 épisodes
+        self.assertEqual(window.updates[0],
+                         (2.5, "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : recherche des sous-titres forcés, 50 %"))
+        self.assertAlmostEqual(window.updates[1][0], 27.5)
+        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, épisode 1/2 : 55 %")
 
     def test_journal(self) -> None:
         self.run_rip()

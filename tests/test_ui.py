@@ -127,6 +127,13 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(fake.lines(), ["# Titre <1> & suite", "12.8", "100.0", "0.0"])
         self.assertFalse(fake.terminated)  # fermée proprement, par la fin de son entrée
 
+    def test_estimate_pause_and_resume(self) -> None:
+        fake = FakeProgress()
+        with ui.ProgressWindow("Encodage", start=fake) as window:
+            window.pause_estimate("Temps restant :\nplus tard")
+            window.resume_estimate()
+        self.assertEqual(fake.lines(), ["~ Temps restant : plus tard", "~"])
+
     def test_cancel(self) -> None:
         fake = FakeProgress()
         with ui.ProgressWindow("Encodage", start=fake) as window:

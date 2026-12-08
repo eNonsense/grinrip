@@ -4,7 +4,9 @@ Usage : python3 progress_window.py TITRE TEXTE
 
 Lit sur son entrée standard, une commande par ligne :
   « 42.5 »         pourcentage de la barre (0 à 100) ;
-  « # un texte »   texte affiché sous la barre.
+  « # un texte »   texte affiché sous la barre ;
+  « ~ un texte »   suspend l'estimation du temps restant et affiche ce texte à sa place ;
+  « ~ »            reprend l'estimation, calculée à partir du pourcentage suivant.
 Fin de l'entrée : la fenêtre se ferme (code 0). « Annuler » ou fermeture de la
 fenêtre, après confirmation : code 3 (distinct du code 1 d'un plantage Python).
 Pas d'affichage graphique : code 2.
@@ -62,6 +64,7 @@ class ProgressApp:
         self.exit_code = EXIT_DONE
         self.started: float | None = None
         self.first_percent = 0.0
+        self.estimating = True
         self.pending = b""
         self.window = Gtk.Window(title=title, border_width=12)
         self.window.set_titlebar(header_bar(title))
@@ -96,16 +99,27 @@ class ProgressApp:
         if line.startswith("#"):
             self.detail.set_text(line[1:].strip())
             return
+        if line.startswith("~"):
+            self.set_estimating(line[1:].strip())
+            return
         try:
             percent = min(100.0, max(0.0, float(line)))
         except ValueError:
             return
+        self.bar.set_fraction(percent / 100)
+        self.bar.set_text(f"{percent:.0f} %")
+        if not self.estimating:
+            return
         now = time.monotonic()
         if self.started is None:
             self.started, self.first_percent = now, percent
-        self.bar.set_fraction(percent / 100)
-        self.bar.set_text(f"{percent:.0f} %")
         self.remaining.set_text(remaining_text(self.started, now, self.first_percent, percent))
+
+    def set_estimating(self, pause_text: str) -> None:
+        """Texte non vide : estimation suspendue. Vide : estimation reprise à zéro."""
+        self.estimating = not pause_text
+        self.started = None
+        self.remaining.set_text(pause_text or "Temps restant : estimation en cours…")
 
     def on_close(self, _window: Gtk.Window, _event: object) -> bool:
         self.confirm_cancel()

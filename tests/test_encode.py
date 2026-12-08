@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from grinrip.encode import EncodeCancelled, EncodeError, encode_to, progress_values
+from grinrip.encode import EncodeCancelled, EncodeError, EncodeProgress, encode_to, progress_values
 from grinrip.encode_command import build_command
 from grinrip.scan import AudioTrack, SubtitleTrack
 from grinrip.subtitles import SubtitleOutput
@@ -79,9 +79,16 @@ class ProgressTest(unittest.TestCase):
     def test_parses_carriage_returns_and_tasks(self) -> None:
         output = (
             b"Encoding: task 1 of 1, 0.50 %\rEncoding: task 1 of 1, 42.17 % (130.2 fps, avg 128.9 fps, ETA 00h03m12s)"
-            b"\rbruit\nEncoding: task 1 of 2, 50.00 %\rEncoding: task 2 of 2, 50.00 %\n"
+            b"\rbruit\nEncoding: task 1 of 3, 50.00 %\rEncoding: task 2 of 3, 50.00 %\n"
         )
-        self.assertEqual(list(progress_values(io.BytesIO(output))), [0.5, 42.17, 25.0, 75.0])
+        percents = [round(p.percent, 2) for p in progress_values(io.BytesIO(output))]
+        self.assertEqual(percents, [0.5, 42.17, 16.67, 50.0])
+
+    def test_subtitle_scan_counts_for_a_tenth(self) -> None:
+        """2 tâches : recherche rapide des sous-titres forcés, puis encodage."""
+        output = b"Encoding: task 1 of 2, 50.00 %\rEncoding: task 2 of 2, 0.00 %\rEncoding: task 2 of 2, 50.00 %\r"
+        self.assertEqual(list(progress_values(io.BytesIO(output))),
+                         [EncodeProgress(5.0, scanning=True), EncodeProgress(10.0), EncodeProgress(55.0)])
 
 
 class FakeHandBrake:
@@ -116,9 +123,9 @@ class EncodeToTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def encode(self, fake: FakeHandBrake, cancel_at: float = 101) -> None:
-        def on_progress(percent: float) -> bool:
-            self.seen.append(percent)
-            return percent < cancel_at
+        def on_progress(progress: EncodeProgress) -> bool:
+            self.seen.append(progress.percent)
+            return progress.percent < cancel_at
 
         encode_to(lambda output: ["HandBrakeCLI", str(output)], self.final, on_progress, start=fake)
 

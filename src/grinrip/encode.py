@@ -2,6 +2,7 @@
 
 import re
 import subprocess
+from dataclasses import dataclass
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import IO
@@ -11,8 +12,20 @@ from grinrip.naming import partial_path
 # Exemple de ligne : « Encoding: task 1 of 1, 42.17 % (130.2 fps, avg 128.9 fps, ETA 00h03m12s) »
 PROGRESS_PATTERN = re.compile(r"Encoding: task (\d+) of (\d+), ([\d.]+) %")
 
-# Reçoit le pourcentage global (0 à 100) ; renvoie False pour annuler l'encodage.
-ProgressCallback = Callable[[float], bool]
+# Avec les sous-titres forcés, HandBrake fait deux tâches : « task 1 of 2 » est une
+# recherche rapide de ces sous-titres (« Subtitle Scan », sans rien écrire), « task 2 of 2 »
+# l'encodage. La recherche ne compte que pour cette part de l'avancement du titre.
+SUBTITLE_SCAN_SHARE = 0.1
+
+
+@dataclass(frozen=True)
+class EncodeProgress:
+    percent: float  # avancement du titre, de 0 à 100
+    scanning: bool = False  # recherche des sous-titres forcés en cours (avant l'encodage)
+
+
+# Reçoit l'avancement ; renvoie False pour annuler l'encodage.
+ProgressCallback = Callable[[EncodeProgress], bool]
 # Lance HandBrakeCLI : (commande, fichier où écrire son journal) → processus.
 Starter = Callable[[list[str], IO[bytes] | None], subprocess.Popen]
 
@@ -57,8 +70,8 @@ def _run(command: list[str], on_progress: ProgressCallback, log_path: Path | Non
     try:
         process = start(command, log)
         assert process.stdout is not None
-        for percent in progress_values(process.stdout):
-            if not on_progress(percent):
+        for progress in progress_values(process.stdout):
+            if not on_progress(progress):
                 process.terminate()
                 process.wait()
                 raise EncodeCancelled()
@@ -70,12 +83,12 @@ def _run(command: list[str], on_progress: ProgressCallback, log_path: Path | Non
         raise EncodeError(f"HandBrakeCLI a échoué (code {code}).")
 
 
-def progress_values(stream: IO[bytes]) -> Iterator[float]:
-    """Pourcentages globaux lus dans la sortie de HandBrakeCLI.
+def progress_values(stream: IO[bytes]) -> Iterator[EncodeProgress]:
+    """Avancement du titre, lu dans la sortie de HandBrakeCLI.
 
     HandBrake réécrit sa ligne de progression avec « \\r » ; les lignes sont donc
     découpées sur « \\r » comme sur « \\n ». Avec plusieurs tâches (task 1 of 2…),
-    le pourcentage est ramené à l'ensemble.
+    le pourcentage est ramené à l'ensemble du titre.
     """
     pending = ""
     for chunk in iter(lambda: stream.read1(4096), b""):  # type: ignore[attr-defined]
@@ -84,5 +97,12 @@ def progress_values(stream: IO[bytes]) -> Iterator[float]:
         for line in lines:
             match = PROGRESS_PATTERN.search(line)
             if match:
-                task, count, percent = int(match[1]), int(match[2]), float(match[3])
-                yield ((task - 1) + percent / 100) / count * 100
+                yield _title_progress(int(match[1]), int(match[2]), float(match[3]))
+
+
+def _title_progress(task: int, count: int, percent: float) -> EncodeProgress:
+    if count == 2:
+        if task == 1:
+            return EncodeProgress(percent * SUBTITLE_SCAN_SHARE, scanning=True)
+        return EncodeProgress(SUBTITLE_SCAN_SHARE * 100 + percent * (1 - SUBTITLE_SCAN_SHARE))
+    return EncodeProgress(((task - 1) + percent / 100) / count * 100)
