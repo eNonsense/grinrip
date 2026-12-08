@@ -43,3 +43,8 @@ _NAMES = {
 def language_name(code: str) -> str:
     """Nom français de la langue (« Coréen ») ; à défaut, le code lui-même."""
     return _NAMES.get(code, code)
+
+
+def known_languages() -> list[tuple[str, str]]:
+    """Langues ayant un nom français, triées par nom : [(« de », « Allemand »), …]."""
+    return sorted(_NAMES.items(), key=lambda item: item[1])
