@@ -67,6 +67,20 @@ Best effort: COSMIC (Pop!_OS; its own toolkit, iced, but it displays GTK and Qt 
 
 GNOME, KDE Plasma and COSMIC run on Wayland by default. Some window behaviours differ there (window position, "always on top" for the rip question) and must be checked.
 
+### File manager integration
+
+Two features currently depend on Thunar, the Xfce file manager:
+- **Network disk chooser** (configuration editor, network copy tab): it offers the SFTP disks that are mounted or bookmarked, to pre-fill the copy settings. It reads the GTK bookmarks (`~/.config/gtk-3.0/bookmarks`) and the GVFS mounts. These are shared by the file managers of GNOME (Files), Cinnamon (Nemo), MATE (Caja) and Xfce (Thunar), so only the wording ("Thunar") is too narrow there. KDE's Dolphin keeps its own places (`~/.local/share/user-places.xbel`) and mounts remote folders through KIO, which GVFS does not see: these must be read too.
+- **Opening the films folder** at the end of a rip: grinrip starts Thunar directly. It must open the file manager of the current desktop instead. `xdg-open` cannot be trusted blindly: on the development PC, it hands folders to the disk usage analyzer.
+
+| File manager | Desktop | Bookmarks | Mounted remote folders |
+|---|---|---|---|
+| Thunar | Xfce | `~/.config/gtk-3.0/bookmarks` | GVFS |
+| Files (Nautilus) | GNOME | same | GVFS |
+| Nemo | Cinnamon | same | GVFS |
+| Caja | MATE | same | GVFS |
+| Dolphin | KDE Plasma | `~/.local/share/user-places.xbel` | KIO |
+
 ### Automatic launch
 
 Today, grinrip is started by thunar-volman, which only exists under Xfce. It will instead be started by a small systemd user service that watches DVD insertions through udisks (D-Bus) and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed.
