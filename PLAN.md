@@ -245,6 +245,11 @@ La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie s
 
 Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses tests. L'environnement de test déporté (VM de bureau sur un autre PC) est mis en place le plus tard possible, juste avant la publication (étape 30) : jusque-là, tout se teste sur le PC de développement (tests unitaires, conteneurs, Xfce et vrais DVD), et les vérifications manuelles sous les autres bureaux sont regroupées à l'étape 30. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 29).
 
+## Tâches prioritaires (avant l'étape 19)
+
+- **Dépôt GitHub :** créer un dépôt GitHub pour grinrip et y pousser les branches `main`, `develop`, `v0` et les étiquettes. État au 09/12/2026 : pas de dépôt distant ; `gh` n'est pas installé sur le PC de développement (paquet `gh` disponible, installation par `sudo` à confirmer) ; aucune clé SSH de ce PC n'est enregistrée sur GitHub. À décider : dépôt public ou privé, compte propriétaire, adresse e-mail des commits (aujourd'hui l'adresse professionnelle, qui deviendrait visible dans un dépôt public).
+- **Développement sur myserver :** faire les développements sur myserver. Le compte existant y est limité au SFTP : il faudra un compte avec un shell (ou au moins git) et y installer les outils (Python 3.12, git, HandBrakeCLI pour les essais).
+
 ## Socle
 
 ### Étape 19 : passage à la version 1
