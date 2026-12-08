@@ -1,7 +1,12 @@
 # Grinrip : plan de réalisation
 
-Référence fonctionnelle : [grinrip.md](grinrip.md).
+Le plan compte deux versions :
+- **Version 0, preuve de concept (étapes 0 à 18)** : grinrip sur Linux Mint Xfce, lancé depuis les sources. Référence : [grinrip.md](grinrip.md).
+- **Version 1, paquet Debian (étapes 19 à 30)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [package.md](package.md), en plus de grinrip.md.
+
 Chaque étape produit un module court et un moyen de le tester. On ne passe à l'étape suivante que lorsque les tests de l'étape en cours passent.
+
+# Version 0 : preuve de concept
 
 ## Arborescence visée
 
@@ -185,7 +190,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 - Film avec making-of de plus de 20 min : vérifier qu'il n'est pas pris pour un épisode.
 - CD audio et disque de données : vérifier que grinrip s'arrête sans rien demander.
 
-## Frontend de configuration
+## Éditeur de configuration
 
 Éditeur graphique de `~/.grinrip_config` (voir « Éditeur de configuration » dans le brief). Décisions :
 - lancement par une entrée du menu des applications, par la commande `grinrip.py config` et par un bouton « Modifier la configuration » dans les messages d'erreur qui en dépendent ;
@@ -231,3 +236,120 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 - Bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration : configuration invalide et disque réseau injoignable. Il lance l'éditeur dans un processus détaché.
 - **Test (unitaire) :** contenu du fichier `.desktop`, installation et retrait dans un dossier personnel temporaire, bouton présent seulement pour les erreurs concernées.
 - **Test (manuel) :** l'entrée apparaît dans le menu Xfce avec l'icône ; le bouton d'une erreur ouvre l'éditeur.
+
+---
+
+# Version 1 : paquet Debian
+
+La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie sur le disque réseau et se configure dans une fenêtre, sur Linux Mint Xfce. La version 1 en fait un paquet `.deb` pour les distributions et bureaux visés par [package.md](package.md) : Ubuntu, Linux Mint et Debian ; GNOME, Cinnamon, Xfce, KDE Plasma et MATE.
+
+Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses environnements de test. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 30).
+
+## Socle
+
+### Étape 19 : passage à la version 1
+
+- Étiquette git `v0.9` sur le dernier commit de la preuve de concept, pour pouvoir y revenir.
+- Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; grinrip.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
+- Numéro de version dans `grinrip/__init__.py` : `1.0.0.dev0` (affiché par `--version`).
+- **Test :** `python3 src/grinrip.py --version` affiche la nouvelle version ; tous les tests passent.
+
+### Étape 20 : modules regroupés par domaine
+
+Réorganisation sans changement de comportement : les modules sont rangés dans des sous-paquets, les tests suivent la même arborescence.
+
+```
+src/grinrip/
+├── cli.py              point d'entrée, assemble les services (étape 21)
+├── config/             config, config_template, config_values, config_writer, config_fields, config_checks
+├── disc/               disc, disc_scan, scan, scan_report, titles, refusals
+├── tracks/             language, langcodes, tmdb, tracks, subtitles
+├── encoding/           encode, encode_command, encode_jobs, forced_search, hb_preset, jobs, naming
+├── delivery/           transfer, read_progress, delivery, network_places
+├── system/             deps, check, logs, desktop, install, xfconf, volman
+├── ui/                 dialogs, progress_window, ui, ui_demo, config_window, config_widgets, check_button
+└── rip.py              enchaînement du scénario complet
+```
+
+- Les noms de modules redondants avec leur paquet sont raccourcis (`config/writer.py` plutôt que `config/config_writer.py`).
+- **Test :** tous les tests passent sans autre modification que les imports ; `python3 src/grinrip.py rip <point de montage> --extrait 60` sur un DVD donne le même fichier qu'avant.
+
+### Étape 21 : injection de dépendances
+
+- Chaque outil extérieur est décrit par une interface (`typing.Protocol`) : HandBrakeCLI, lecteur de DVD (montage, éjection), fenêtres, gestionnaire de fichiers, copie réseau, TMDb, horloge.
+- `cli.py` assemble les implémentations réelles et les transmet au scénario ; les tests lui donnent des implémentations factices au lieu de remplacer des fonctions avec `mock.patch`.
+- L'interface graphique n'est plus appelée que par ses interfaces : le passage futur à GTK 4 ne touchera que le paquet `ui`.
+- **Test :** les tests du scénario (`test_rip.py`) n'utilisent plus `mock.patch` ; tous les tests passent.
+
+## Langue
+
+### Étape 22 : commentaires et manuels en anglais
+
+- Commentaires, docstrings et messages du journal en anglais.
+- README en anglais ; nouveau `docs/` pour les manuels éventuels (installation, configuration, disque réseau).
+- grinrip.md, PLAN.md et CLAUDE.md restent en français.
+- **Test :** tous les tests passent (les messages du journal vérifiés par les tests sont mis à jour).
+
+### Étape 23 : traduction des messages (`i18n.py`)
+
+- Messages de l'application (fenêtres, erreurs, éditeur de configuration, commandes) écrits en anglais dans le code, entourés de `_()` (module `gettext` de Python).
+- Traduction française complète dans `po/fr.po`, compilée en `.mo` ; la langue suit celle du système (`LANGUAGE`, `LANG`).
+- Recherche des traductions dans `/usr/share/locale` une fois installé, dans le dossier du projet depuis les sources.
+- Les commentaires du fichier de configuration créé par grinrip sont traduits aussi.
+- **Test (unitaire) :** tous les messages marqués sont dans `fr.po` et traduits ; `LANGUAGE=fr` et `LANGUAGE=en` donnent la bonne langue ; aucun message visible n'échappe à `_()` (recherche des chaînes françaises restées dans le code).
+- **Test (manuel) :** l'éditeur de configuration et une erreur provoquée, en français puis en anglais.
+
+## Compatibilité
+
+### Étape 24 : lancement par un service utilisateur (`watcher.py`)
+
+- Petit programme qui surveille udisks par D-Bus (avec Gio, déjà présent via PyGObject) : à l'insertion d'un disque optique, il attend son montage (ou le demande à udisks), puis lance `grinrip rip <point de montage>` dans la session.
+- Fichier de service systemd utilisateur (`grinrip.service`), démarré avec la session graphique.
+- thunar-volman n'est plus réglé ; `setup` et `setup --undo` restent jusqu'à l'étape 27.
+- **Test (unitaire) :** réaction aux événements udisks simulés (DVD vidéo, CD audio, éjection, remontage du même DVD).
+- **Test (manuel) :** sur le PC de développement, après `setup --undo`, le service lance grinrip à l'insertion d'un DVD.
+
+### Étape 25 : gestionnaire de fichiers du bureau (`file_manager.py`)
+
+- Ouverture du dossier des films avec le gestionnaire de fichiers du bureau en cours (`XDG_CURRENT_DESKTOP` : Nautilus, Nemo, Caja, Thunar, Dolphin), adresses `sftp://` comprises ; à défaut, l'application par défaut des dossiers, sauf si ce n'est pas un gestionnaire de fichiers (analyseur d'espace disque).
+- Sélecteur de disques réseau : en plus des favoris GTK et des montages GVFS, les emplacements de Dolphin (`~/.local/share/user-places.xbel`) et les serveurs de `~/.ssh/config` ; textes sans « Thunar ».
+- **Test (unitaire) :** choix du gestionnaire selon le bureau ; lecture d'un fichier `user-places.xbel` et d'un `~/.ssh/config` d'exemple (alias, `Include`, `Host *` écarté).
+
+### Étape 26 : fenêtres selon le bureau
+
+- Barre de titre dessinée par GTK sous GNOME seulement ; barre de titre du système ailleurs.
+- Question accompagnée d'une notification du bureau (D-Bus `org.freedesktop.Notifications`) avec les boutons « Ripper » et « Ignorer », pour Wayland ; la réponse par la notification ferme la fenêtre, et inversement ; le décompte s'applique toujours.
+- **Test (unitaire) :** notification envoyée et réponses reçues, avec un faux bus ; choix de la barre de titre selon le bureau.
+- **Test (manuel) :** sous Xfce (X11) puis dans une VM GNOME (Wayland, étape 29), question cachée par une autre fenêtre : la notification permet de répondre.
+
+## Paquet et tests
+
+### Étape 27 : paquet Debian (`debian/`)
+
+- Dossier `debian/` : `control` (dépendances : `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `udisks2`, `eject`, `openssh-client` ; recommandés : `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
+- Installation : programme dans `/usr/share/grinrip`, commande `/usr/bin/grinrip`, entrée de menu et icône dans `/usr/share`, service dans `/usr/lib/systemd/user`, traductions dans `/usr/share/locale`.
+- Le paquet active le service pour tous les utilisateurs (`systemctl --global enable`) et le désactive à sa désinstallation.
+- Suppression de la commande `setup` et de ce qui ne servait qu'à elle (`install.py`, `xfconf.py`, `volman.py`) ; grinrip crée le fichier de configuration et le dossier des films à la première utilisation ; `grinrip check` explique comment activer `libdvd-pkg`.
+- Numéro de version `1.0.0`.
+- **Test :** `dpkg-buildpackage` produit `grinrip_1.0.0_all.deb` ; `lintian` ne signale aucune erreur.
+
+### Étape 28 : tests en conteneurs (`tests/containers/`)
+
+- Un fichier de conteneur par distribution visée (Ubuntu 24.04 et 26.04, Linux Mint 22, Debian 13) et un script qui, dans chacun, construit le paquet, l'installe avec `apt install ./grinrip_*.deb` et lance `grinrip check` et les tests unitaires.
+- podman sur le PC de développement (son installation demande `sudo` : à confirmer).
+- **Test :** le script réussit dans les quatre conteneurs.
+
+### Étape 29 : VM de bureau (autre PC, sous Linux)
+
+- KVM/QEMU et libvirt sur le PC de test ; une VM par couple distribution et bureau visé (Ubuntu GNOME ; Mint Cinnamon, Xfce et MATE ; LMDE Cinnamon ; Debian GNOME et KDE Plasma), avec un instantané de l'installation propre.
+- DVD de test en image ISO, sans protection : fabriqué à partir d'un dossier `VIDEO_TS` (avec, si possible, une piste audio étrangère et des sous-titres forcés, pour tester la recherche).
+- Script qui revient à l'instantané, installe le paquet, insère le DVD virtuel (`virsh change-media`) et capture l'écran (`virsh screenshot`).
+- Liste de contrôle par VM : lancement automatique, question et notification, encodage, ouverture du dossier, éditeur de configuration et sélecteur de disques réseau, traduction.
+- **Test :** la liste de contrôle est remplie pour les sept VM.
+
+### Étape 30 : validation finale et publication
+
+- Sur le PC de développement : `grinrip.py setup --undo` (ancien réglage de thunar-volman et entrée de menu retirés), puis installation du paquet.
+- Rips complets de vrais DVD, dont ceux de l'étape 13 encore à faire : Deadpool (sous-titres forcés dans une piste dédiée, à vérifier au visionnage), DVD protégés, DVD de série.
+- Étiquette git `v1.0.0` et publication du fichier `.deb` en téléchargement.
+- **Test :** le paquet installé rippe un DVD de bout en bout sur le PC de développement et dans au moins une VM GNOME.
