@@ -139,4 +139,12 @@ L'authentification se fait uniquement par clé SSH : grinrip tourne sans termina
 
 D'autres besoins à prendre en considération :
 - copier le fichier généré sur un disque réseau : fait, voir « Copie vers un disque réseau » ;
-- créer un frontend pour éditer la configuration.
+- créer un frontend pour éditer la configuration : voir « Frontend de configuration ».
+
+## Frontend de configuration
+
+Une fenêtre GTK permet de modifier `~/.grinrip_config` sans éditeur de texte.
+- On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône Grinrip), par la commande `grinrip.py config`, ou par un bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration (configuration invalide, disque réseau injoignable).
+- Un onglet par section du fichier : Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau. Chaque réglage a un champ adapté (dossier, nombre, liste, interrupteur…) et son explication.
+- L'enregistrement ne modifie que les lignes des réglages changés : les commentaires et les ajouts faits à la main sont conservés. Une copie de sauvegarde est faite avant. Une valeur invalide est signalée et rien n'est enregistré.
+- Des boutons « Tester » vérifient la clé TMDb et l'accès au disque réseau avec les valeurs saisies, avant même de les enregistrer.

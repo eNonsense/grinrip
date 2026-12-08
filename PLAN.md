@@ -42,6 +42,12 @@ grinrip/
 │       ├── encode_jobs.py  encodage de tous les titres, fenêtre de progression
 │       ├── delivery.py   fin du rip : copie des films, ouverture du dossier des films
 │       ├── read_progress.py  avancement d'une copie, lu dans /proc/PID/fdinfo
+│       ├── config_writer.py  modification en place de ~/.grinrip_config (étape 14)
+│       ├── config_fields.py  description des réglages pour l'éditeur (étape 15)
+│       ├── config_window.py  fenêtre GTK de configuration, onglets (étape 16)
+│       ├── config_widgets.py champs GTK selon le type de réglage (étape 16)
+│       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
+│       ├── desktop.py    entrée de menu et icône de l'éditeur (étape 18)
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
@@ -170,3 +176,50 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 - DVD de série : vérifier la détection des épisodes ; DVD protégé à faux titres : vérifier les doublons.
 - Film avec making-of de plus de 20 min : vérifier qu'il n'est pas pris pour un épisode.
 - CD audio et disque de données : vérifier que grinrip s'arrête sans rien demander.
+
+## Frontend de configuration
+
+Éditeur graphique de `~/.grinrip_config` (voir « Frontend de configuration » dans le brief). Décisions :
+- lancement par une entrée du menu des applications, par la commande `grinrip.py config` et par un bouton « Modifier la configuration » dans les messages d'erreur qui en dépendent ;
+- enregistrement par modification en place : seules les lignes des réglages modifiés changent, commentaires et ajouts manuels sont conservés, une copie de sauvegarde est faite avant ;
+- fenêtre à onglets, un par section du fichier ;
+- boutons « Tester » pour la clé TMDb et pour le disque réseau.
+
+### Étape 14 : écriture de la configuration (`config_writer.py`)
+
+- Fonction pure : texte du fichier + réglages modifiés → nouveau texte. La valeur est remplacée sur la ligne `clé = valeur` de la bonne section ; un réglage absent est ajouté à la fin de sa section ; une section absente est ajoutée à la fin du fichier. Commentaires, ordre, lignes vides et réglages non modifiés restent identiques, octet pour octet.
+- Le nouveau texte est validé avec les règles de `config.py` (lecture depuis un texte) avant toute écriture : une valeur invalide n'est jamais enregistrée.
+- Écriture : copie de sauvegarde `~/.grinrip_config.bak`, puis écriture dans un fichier temporaire renommé (jamais de fichier à moitié écrit).
+- La règle de CLAUDE.md « ne jamais écraser `~/.grinrip_config` » est précisée : seul l'éditeur le modifie, à la demande explicite de l'utilisateur (« Enregistrer »), en place et après sauvegarde.
+- **Test (unitaire) :** commentaires conservés, valeur modifiée, réglage et section ajoutés, valeur invalide refusée sans écriture, sauvegarde créée, fichier absent créé depuis le modèle.
+
+### Étape 15 : description des réglages (`config_fields.py`)
+
+- Pour chaque réglage : section, clé, libellé et aide en français (repris des commentaires du modèle), type de champ (dossier, nombre avec bornes et unité, choix dans une liste, oui/non, liste de langues, texte, clé secrète), et conversion valeur ↔ texte du fichier.
+- Logique pure, sans GTK.
+- **Test (unitaire) :** chaque réglage du modèle a une description, et inversement ; aller-retour valeur → texte → valeur pour chaque type.
+
+### Étape 16 : fenêtre de configuration (`config_window.py`, `config_widgets.py`)
+
+- Fenêtre GTK avec l'icône Grinrip : un onglet par section (Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau), un champ par réglage avec son aide en infobulle ; boutons « Annuler » et « Enregistrer ».
+- Champs : sélecteur de dossier, champ numérique, liste déroulante (vitesse d'encodage, méthode de copie, langues), interrupteur, champ masqué pour la clé TMDb.
+- Onglet Copie réseau : les champs sont grisés tant que la copie est désactivée.
+- À l'enregistrement : validation (étape 14) ; en cas d'erreur, message clair et rien n'est écrit. Fermer avec des modifications non enregistrées demande confirmation.
+- **Test (unitaire) :** lecture et écriture des valeurs des champs, si un affichage est disponible (test ignoré sinon).
+- **Test (manuel) :** modifier chaque type de réglage, enregistrer, relire le fichier (commentaires intacts), puis `grinrip.py check`.
+
+### Étape 17 : boutons de test (`config_checks.py`)
+
+- « Tester la clé TMDb » : recherche d'essai ; distingue clé refusée, réseau indisponible et clé valide.
+- « Tester le disque réseau » : même vérification qu'avant un rip (`check_remote`), avec les valeurs saisies, même non enregistrées ; affiche la cause en cas d'échec.
+- Les tests tournent hors du fil de l'interface, qui reste réactive ; le bouton est désactivé pendant le test.
+- **Test (unitaire) :** messages selon les réponses simulées (refus, absence de réseau, succès).
+- **Test (manuel) :** clé TMDb juste puis fausse ; disque réseau joignable puis mauvais dossier.
+
+### Étape 18 : points d'entrée (`cli.py`, `desktop.py`, `ui.py`)
+
+- Commande `grinrip.py config` : ouvre la fenêtre.
+- `setup` installe l'entrée de menu « Grinrip – Configuration » (`~/.local/share/applications/`) et l'icône (`~/.local/share/icons/hicolor/scalable/apps/`) ; `setup --undo` les retire.
+- Bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration : configuration invalide et disque réseau injoignable. Il lance l'éditeur dans un processus détaché.
+- **Test (unitaire) :** contenu du fichier `.desktop`, installation et retrait dans un dossier personnel temporaire, bouton présent seulement pour les erreurs concernées.
+- **Test (manuel) :** l'entrée apparaît dans le menu Xfce avec l'icône ; le bouton d'une erreur ouvre l'éditeur.
