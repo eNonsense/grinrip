@@ -251,7 +251,7 @@ Order of the steps: first the foundation (conventions, reorganization, dependenc
 
 ## Priority tasks (before step 19)
 
-- **GitHub repository:** ✅ 🕐 2026-12-09 01:00 — public repository [eNonsense/grinrip](https://github.com/eNonsense/grinrip) (default branch `develop`), with the `main`, `develop`, `v0` branches and the `v0.9.0` tag, pushed over HTTPS with `gh`. The history was rewritten before the first push so that every commit and the tag use the GitHub noreply address instead of the work address; this repository's git configuration uses that address for new commits.
+- **GitHub repository:** ✅ 🕐 2026-12-09 00:57 — public repository [eNonsense/grinrip](https://github.com/eNonsense/grinrip) (default branch `develop`), with the `main`, `develop`, `v0` branches and the `v0.9.0` tag, pushed over HTTPS with `gh`. The history was rewritten before the first push so that every commit and the tag use the GitHub noreply address instead of the work address; this repository's git configuration uses that address for new commits.
 - **Development on myserver:** do the development on myserver. The existing account there is limited to SFTP: an account with a shell (or at least git) will be needed, and the tools must be installed there (Python 3.12, git, HandBrakeCLI for trials).
 
 ## Foundation
