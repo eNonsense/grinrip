@@ -1,18 +1,20 @@
-"""Tests du scénario complet (rip.py, jobs.py, logs.py) : DVD, fenêtres, TMDb et HandBrake simulés."""
+"""Tests du scénario complet (rip.py, encoding/jobs.py, system/logs.py) : DVD, fenêtres, TMDb et HandBrake simulés."""
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from grinrip import disc_scan, encode_jobs, rip
-from grinrip.encode import EncodeCancelled, EncodeError, EncodeProgress
-from grinrip.logs import single_instance
-from grinrip.scan import parse_scan_output
-from grinrip.subtitles import ForcedTrack
-from grinrip.transfer import TransferError
+from grinrip import rip
+from grinrip.delivery.transfer import TransferError
+from grinrip.disc import checked_scan
+from grinrip.disc.scan import parse_scan_output
+from grinrip.encoding import run_jobs
+from grinrip.encoding.encode import EncodeCancelled, EncodeError, EncodeProgress
+from grinrip.system.logs import single_instance
+from grinrip.tracks.subtitles import ForcedTrack
+from tests import FIXTURES
 
-FIXTURES = Path(__file__).parent / "fixtures"
 MOUNT = Path("/media/moi/PATH_OFTHE_DRAGON_SCN")
 
 
@@ -57,21 +59,21 @@ class RipTest(unittest.TestCase):
         self.searched: list[list[str]] = []
         self.forced_found: ForcedTrack | None = None
         self.patches = {
-            "is_video_dvd": mock.patch.object(rip.disc, "is_video_dvd", return_value=True),
-            "find_device": mock.patch.object(rip.disc, "find_device", return_value="/dev/sr0"),
-            "disc_name": mock.patch.object(rip.disc, "disc_name", return_value="PATH_OFTHE_DRAGON_SCN"),
-            "eject": mock.patch.object(rip.disc, "eject", return_value=True),
-            "scan_disc": mock.patch.object(disc_scan, "scan_disc", return_value=self.scan),
-            "ask_rip": mock.patch.object(rip.ui, "ask_rip", return_value=True),
-            "show_error": mock.patch.object(rip.ui, "show_error"),
-            "window": mock.patch.object(rip.ui, "ProgressWindow", side_effect=self._window),
+            "is_video_dvd": mock.patch.object(rip.drive, "is_video_dvd", return_value=True),
+            "find_device": mock.patch.object(rip.drive, "find_device", return_value="/dev/sr0"),
+            "disc_name": mock.patch.object(rip.drive, "disc_name", return_value="PATH_OFTHE_DRAGON_SCN"),
+            "eject": mock.patch.object(rip.drive, "eject", return_value=True),
+            "scan_disc": mock.patch.object(checked_scan, "scan_disc", return_value=self.scan),
+            "ask_rip": mock.patch.object(rip.interaction, "ask_rip", return_value=True),
+            "show_error": mock.patch.object(rip.interaction, "show_error"),
+            "window": mock.patch.object(rip.interaction, "ProgressWindow", side_effect=self._window),
             "tmdb": mock.patch.object(rip, "find_original_language", return_value=None),
-            "encode_to": mock.patch.object(encode_jobs, "encode_to", side_effect=self._encode),
-            "copy_file": mock.patch.object(rip.delivery, "copy_file"),
+            "encode_to": mock.patch.object(run_jobs, "encode_to", side_effect=self._encode),
+            "copy_file": mock.patch.object(rip.finish, "copy_file"),
             "check_remote": mock.patch.object(rip, "check_remote"),
-            "open_folder": mock.patch.object(rip.delivery, "start_detached"),
-            "preset": mock.patch.object(encode_jobs, "prepare_preset", return_value=["--preset", "Fast 1080p30"]),
-            "search": mock.patch.object(encode_jobs, "search_forced", side_effect=self._search),
+            "open_folder": mock.patch.object(rip.finish, "start_detached"),
+            "preset": mock.patch.object(run_jobs, "prepare_preset", return_value=["--preset", "Fast 1080p30"]),
+            "search": mock.patch.object(run_jobs, "search_forced", side_effect=self._search),
         }
         self.mocks = {name: patch.start() for name, patch in self.patches.items()}
         self.addCleanup(mock.patch.stopall)

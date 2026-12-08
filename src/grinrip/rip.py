@@ -13,19 +13,21 @@ lecteur recharge (démonté puis remonté) ne redemande rien après un « Non »
 import logging
 from pathlib import Path
 
-from grinrip import delivery, disc, ui
-from grinrip.config import Config, ConfigError, load_config
-from grinrip.encode import EncodeCancelled, EncodeError
-from grinrip.encode_jobs import encode_jobs
-from grinrip.jobs import RipJob, describe_job, plan_jobs
-from grinrip.language import candidate_languages
-from grinrip.logs import close_logging, default_log_dir, setup_logging, single_instance
-from grinrip.refusals import recently_refused, remember_refusal
-from grinrip.disc_scan import DiscVanished, scan_present_disc
-from grinrip.scan import ScanError
-from grinrip.titles import select_titles
-from grinrip.tmdb import find_original_language
-from grinrip.transfer import TransferError, check_remote
+from grinrip.config.settings import Config, ConfigError, load_config
+from grinrip.delivery import finish
+from grinrip.delivery.transfer import TransferError, check_remote
+from grinrip.disc import drive
+from grinrip.disc.checked_scan import DiscVanished, scan_present_disc
+from grinrip.disc.refusals import recently_refused, remember_refusal
+from grinrip.disc.scan import ScanError
+from grinrip.disc.titles import select_titles
+from grinrip.encoding.encode import EncodeCancelled, EncodeError
+from grinrip.encoding.jobs import RipJob, describe_job, plan_jobs
+from grinrip.encoding.run_jobs import encode_jobs
+from grinrip.system.logs import close_logging, default_log_dir, setup_logging, single_instance
+from grinrip.tracks.language import candidate_languages
+from grinrip.tracks.tmdb import find_original_language
+from grinrip.ui import interaction
 
 logger = logging.getLogger("grinrip")
 
@@ -55,10 +57,10 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
         if not alone:
             logger.warning("Un rip est déjà en cours : arrêt.")
             return EXIT_OK
-        if not disc.is_video_dvd(mount_point):
+        if not drive.is_video_dvd(mount_point):
             logger.info("Pas un DVD vidéo (pas de dossier VIDEO_TS) : arrêt.")
             return EXIT_OK
-        device = disc.find_device(mount_point)
+        device = drive.find_device(mount_point)
         try:
             return _rip(mount_point, device, config_path, excerpt_seconds, log_dir)
         except EncodeCancelled:
@@ -85,7 +87,7 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
 def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_seconds: int | None,
          log_dir: Path) -> int:
     config = load_config(config_path)
-    name = disc.disc_name(mount_point, device)
+    name = drive.disc_name(mount_point, device)
     if recently_refused(log_dir, name):
         logger.info("DVD « %s » refusé il y a peu (disque remonté par le système) : arrêt.", name)
         return EXIT_CANCELLED
@@ -94,7 +96,7 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_secon
     logger.info("DVD « %s » : titres %s choisis.", name, [t.index for t in titles])
     if config.transfer.enabled:
         _check_remote(config, config_path)
-    if not ui.ask_rip(name, config.dialog_timeout, len(titles)):
+    if not interaction.ask_rip(name, config.dialog_timeout, len(titles)):
         logger.info("Rip refusé par l'utilisateur.")
         remember_refusal(log_dir, name)
         return EXIT_CANCELLED
@@ -106,9 +108,9 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, excerpt_secon
     encode_jobs(mount_point, name, jobs, config, excerpt_seconds, log_dir)
     if device is not None:
         _eject(device)
-    copied = config.transfer.enabled and delivery.copy_all([job.output for job in jobs], config, log_dir)
+    copied = config.transfer.enabled and finish.copy_all([job.output for job in jobs], config, log_dir)
     if config.open_destination:
-        delivery.open_destination(config, copied)
+        finish.open_destination(config, copied)
     return EXIT_FAILED if config.transfer.enabled and not copied else EXIT_OK
 
 
@@ -132,12 +134,12 @@ def _check_remote(config: Config, config_path: Path) -> None:
 def _fail(device: str | None, message: str, log_file: Path, config_path: Path | None = None) -> None:
     """Éjecte le DVD et explique l'échec ; avec `config_path`, propose d'ouvrir l'éditeur de configuration."""
     ejected = device is not None and _eject(device)
-    ui.show_error(f"{message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
+    interaction.show_error(f"{message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
                   + f"Détails : {log_file}", config_path)
 
 
 def _eject(device: str) -> bool:
-    if disc.eject(device):
+    if drive.eject(device):
         logger.info("DVD éjecté.")
         return True
     logger.warning("Éjection impossible : %s", device)

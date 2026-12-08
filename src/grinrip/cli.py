@@ -4,14 +4,14 @@ import argparse
 from pathlib import Path
 
 from grinrip import __version__
-from grinrip.check import run_check as check_command
-from grinrip.config import default_config_path
-from grinrip.config_window import run_config_editor
-from grinrip.install import run_setup as setup_command
-from grinrip.install import run_undo as undo_command
+from grinrip.config.settings import default_config_path
+from grinrip.disc.report import run_scan
 from grinrip.rip import run_rip as rip_command
-from grinrip.scan_report import run_scan
-from grinrip.ui_demo import run_demo
+from grinrip.system.check import run_check as check_command
+from grinrip.system.install import run_setup as setup_command
+from grinrip.system.install import run_undo as undo_command
+from grinrip.ui.config_window import run_config_editor
+from grinrip.ui.demo import run_demo
 
 
 def build_parser() -> argparse.ArgumentParser:

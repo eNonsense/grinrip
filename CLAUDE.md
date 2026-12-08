@@ -8,20 +8,20 @@ Rip automatique de DVD sous Linux. La version 0 (preuve de concept) tourne sur L
 
 ## Conventions
 
-- Tout le code source est dans `src/` : point d'entrée `src/grinrip.py`, modules dans le paquet `src/grinrip/`.
+- Tout le code source est dans `src/` : point d'entrée `src/grinrip.py`, modules dans le paquet `src/grinrip/`, rangés en sous-paquets par domaine : `config`, `disc`, `tracks`, `encoding`, `delivery`, `system`, `ui` (voir l'étape 20 de PLAN.md). `rip.py` (le scénario) et `cli.py` restent à la racine du paquet.
 - Fichiers courts : un module par responsabilité, environ 150 lignes au maximum. Au-delà, découper.
 - Python 3.12, bibliothèque standard uniquement (pas de dépendance pip). Les outils externes (HandBrakeCLI, xfconf-query, eject, rsync, scp) sont appelés avec `subprocess`.
-- Seule exception : toute l'interface graphique est en GTK 3 via PyGObject (paquets apt `python3-gi` et `gir1.2-gtk-3.0`, installés par défaut sur Linux Mint, dépendances du paquet ailleurs). GTK 3 seul : ni GTK 4 ni Qt (voir package.md). Pas de zenity. Les fenêtres affichées par grinrip lui-même sont dans `dialogs.py` ; la fenêtre de progression tourne dans un processus à part (`progress_window.py`) pour rester réactive pendant l'encodage.
+- Seule exception : toute l'interface graphique est en GTK 3 via PyGObject (paquets apt `python3-gi` et `gir1.2-gtk-3.0`, installés par défaut sur Linux Mint, dépendances du paquet ailleurs). GTK 3 seul : ni GTK 4 ni Qt (voir package.md). Pas de zenity. Toute l'interface est dans le sous-paquet `ui` : les fenêtres affichées par grinrip lui-même sont dans `ui/dialogs.py` ; la fenêtre de progression tourne dans un processus à part (`ui/progress_window.py`) pour rester réactive pendant l'encodage.
 - Code lisible par un humain avant tout : noms explicites, annotations de type, fonctions courtes.
 - Langues du code :
   - identifiants en anglais ;
   - commentaires, docstrings et messages du journal : en français jusqu'à l'étape 22, qui les passe en anglais ; ensuite, en anglais ;
   - messages de l'application (fenêtres, erreurs, commandes) : en français jusqu'à l'étape 23 ; ensuite, écrits en anglais dans le code, entourés de `_()` et traduits en français avec gettext (`po/fr.po`).
 - Langues des documents : grinrip.md, PLAN.md et CLAUDE.md restent en français ; package.md, le README (à partir de l'étape 22) et les manuels sont en anglais. Messages de commit en anglais.
-- Tests avec `unittest` dans `tests/`, un fichier `test_<module>.py` par module ; données d'exemple dans `tests/fixtures/`. Lancement : `python3 -m unittest discover -s tests -t .`
-- Les modules de logique (config, language, tracks, naming) ne font aucun appel externe, pour être testables sans DVD.
-- Ne jamais écraser `~/.grinrip_config` existant : seul l'éditeur de configuration le modifie, sur « Enregistrer », en place (`config_writer.py`, après sauvegarde). Ne jamais lancer `sudo` sans confirmation de l'utilisateur.
-- La commande `setup` (et `install.py`, `xfconf.py`, `volman.py`) ne sert que jusqu'au paquet Debian (étape 27), qui la remplace : ne plus l'étendre.
+- Tests avec `unittest` dans `tests/`, rangés comme les sources (`tests/<sous-paquet>/test_<module>.py`, un fichier par module) ; données d'exemple dans `tests/fixtures/` (chemin : `from tests import FIXTURES`). Lancement : `python3 -m unittest discover -s tests -t .`
+- Les modules de logique (`config/settings.py`, `tracks/language.py`, `tracks/selection.py`, `encoding/naming.py`…) ne font aucun appel externe, pour être testables sans DVD.
+- Ne jamais écraser `~/.grinrip_config` existant : seul l'éditeur de configuration le modifie, sur « Enregistrer », en place (`config/writer.py`, après sauvegarde). Ne jamais lancer `sudo` sans confirmation de l'utilisateur.
+- La commande `setup` (et `system/install.py`, `system/xfconf.py`, `system/volman.py`) ne sert que jusqu'au paquet Debian (étape 27), qui la remplace : ne plus l'étendre.
 
 ## Branches et versions
 

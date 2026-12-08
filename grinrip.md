@@ -44,7 +44,7 @@ En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si l
 - Le rip est fait avec HandBrakeCLI (paquet `handbrake-cli`).
 - Le programme doit être facile à lire pour un humain. Il est écrit en Python ; Bash et Perl sont à éviter.
 - Toute l'interface graphique (question, progression, erreurs, configuration) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject.
-- Toutes les fenêtres portent l'icône de grinrip (`src/grinrip/grinrip.svg`) : un DVD au large sourire, avec la faux de la Faucheuse derrière lui. Elle apparaît dans la barre des tâches, à gauche du titre de chaque fenêtre, et à la place du « ? » dans la question.
+- Toutes les fenêtres portent l'icône de grinrip (`src/grinrip/ui/grinrip.svg`) : un DVD au large sourire, avec la faux de la Faucheuse derrière lui. Elle apparaît dans la barre des tâches, à gauche du titre de chaque fenêtre, et à la place du « ? » dans la question.
 
 ### Fenêtre de progression
 

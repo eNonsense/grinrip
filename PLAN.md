@@ -10,6 +10,8 @@ Chaque étape produit un module court et un moyen de le tester. On ne passe à l
 
 ## Arborescence visée
 
+Arborescence de la version 0. Depuis l'étape 20, les modules sont rangés en sous-paquets : voir cette étape.
+
 ```
 grinrip/
 ├── grinrip.md            brief
@@ -261,22 +263,62 @@ Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de
 
 ### Étape 20 : modules regroupés par domaine
 
-Réorganisation sans changement de comportement : les modules sont rangés dans des sous-paquets, les tests suivent la même arborescence.
+Réorganisation sans changement de comportement : les modules sont rangés dans des sous-paquets, les tests suivent la même arborescence (`tests/<sous-paquet>/test_<module>.py`, données dans `tests/fixtures/`, chemin partagé par `tests/__init__.py`).
 
 ```
 src/grinrip/
-├── cli.py              point d'entrée, assemble les services (étape 21)
-├── config/             config, config_template, config_values, config_writer, config_fields, config_checks
-├── disc/               disc, disc_scan, scan, scan_report, titles, refusals
-├── tracks/             language, langcodes, tmdb, tracks, subtitles
-├── encoding/           encode, encode_command, encode_jobs, forced_search, hb_preset, jobs, naming
-├── delivery/           transfer, read_progress, delivery, network_places
-├── system/             deps, check, logs, desktop, install, xfconf, volman
-├── ui/                 dialogs, progress_window, ui, ui_demo, config_window, config_widgets, check_button
-└── rip.py              enchaînement du scénario complet
+├── __init__.py         numéro de version
+├── cli.py              lecture des arguments, aiguillage vers les commandes (assemblera les services, étape 21)
+├── rip.py              enchaînement du scénario complet
+├── config/             ~/.grinrip_config
+│   ├── settings.py       lecture et création (ancien config.py)
+│   ├── template.py       texte du fichier par défaut
+│   ├── values.py         lecture typée des valeurs
+│   ├── writer.py         modification en place
+│   ├── fields.py         description des réglages pour l'éditeur
+│   └── checks.py         tests de la clé TMDb et du disque réseau
+├── disc/               le disque
+│   ├── drive.py          DVD vidéo ou non, périphérique, nom du volume, éjection (ancien disc.py)
+│   ├── scan.py           analyse avec HandBrakeCLI --scan --json
+│   ├── checked_scan.py   analyse écartée si le DVD est démonté entre-temps (ancien disc_scan.py)
+│   ├── report.py         commande scan (ancien scan_report.py)
+│   ├── titles.py         film principal ou épisodes
+│   └── refusals.py       mémoire du dernier « Non »
+├── tracks/             les pistes
+│   ├── langcodes.py      codes de langue
+│   ├── tmdb.py           langue d'origine sur TMDb
+│   ├── language.py       choix de la VO
+│   ├── selection.py      sélection des pistes audio (ancien tracks.py)
+│   └── subtitles.py      sélection des sous-titres
+├── encoding/           l'encodage
+│   ├── jobs.py           titres à encoder : pistes et fichier de sortie
+│   ├── naming.py         nom du fichier de sortie
+│   ├── preset.py         preset sans recherche automatique des sous-titres forcés (ancien hb_preset.py)
+│   ├── forced_search.py  recherche des sous-titres forcés
+│   ├── command.py        commande HandBrakeCLI (ancien encode_command.py)
+│   ├── encode.py         exécution, progression, annulation
+│   └── run_jobs.py       encodage de tous les titres (ancien encode_jobs.py)
+├── delivery/           fin du rip
+│   ├── transfer.py       copie vers le disque réseau
+│   ├── read_progress.py  avancement d'une copie
+│   ├── network_places.py disques SFTP montés ou en favori
+│   └── finish.py         copie des films, ouverture du dossier (ancien delivery.py)
+├── system/             le système
+│   ├── deps.py, check.py dépendances, commande check
+│   ├── logs.py           journal, instance unique
+│   ├── desktop.py        entrée de menu, lancement détaché de l'éditeur
+│   └── install.py, xfconf.py, volman.py   commande setup (jusqu'à l'étape 27)
+└── ui/                 interface GTK 3
+    ├── interaction.py    question, progression, erreur (ancien ui.py)
+    ├── dialogs.py        fenêtres GTK
+    ├── progress_window.py  fenêtre de progression (processus à part)
+    ├── config_window.py, config_widgets.py, check_button.py   éditeur de configuration
+    ├── demo.py           démonstration des fenêtres (ancien ui_demo.py)
+    └── grinrip.svg       icône
 ```
 
-- Les noms de modules redondants avec leur paquet sont raccourcis (`config/writer.py` plutôt que `config/config_writer.py`).
+- Les noms de modules redondants avec leur paquet sont raccourcis (`config/writer.py` plutôt que `config/config_writer.py`) ; un module importé en entier prend son nouveau nom dans le code (`drive.eject`, `interaction.ask_rip`).
+- La commande lancée par thunar-volman et l'entrée de menu ne changent pas : `src/grinrip.py` reste le point d'entrée.
 - **Test :** tous les tests passent sans autre modification que les imports ; `python3 src/grinrip.py rip <point de montage> --extrait 60` sur un DVD donne le même fichier qu'avant.
 
 ### Étape 21 : injection de dépendances
