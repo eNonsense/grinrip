@@ -6,10 +6,12 @@ résultat revient dans le fil de l'interface par GLib.idle_add.
 
 import threading
 from collections.abc import Callable
+from functools import partial
 from html import escape
 from typing import Any
 
-from grinrip.config_checks import CheckResult
+from grinrip.config_checks import CheckResult, check_network_folder, check_tmdb_key
+from grinrip.config_fields import transfer_settings
 
 # Appelée dans le fil de l'interface (lecture des champs), elle renvoie le test à lancer hors de ce fil.
 CheckFactory = Callable[[], Callable[[], CheckResult]]
@@ -39,3 +41,16 @@ class CheckButton:
         self.result.set_markup(f'<span foreground="{color}">{sign}</span> {escape(result.message)}')
         self.button.set_sensitive(True)
         return False  # appel unique
+
+
+def section_check(Gtk: Any, GLib: Any, section: str,
+                  edited_texts: Callable[[], dict[tuple[str, str], str]]) -> CheckButton | None:
+    """Bouton « Tester » des onglets TMDb et Copie réseau, avec les valeurs saisies (même non enregistrées)."""
+    checks = {
+        "tmdb": ("Tester la clé TMDb", lambda texts: partial(check_tmdb_key, texts[("tmdb", "api_key")])),
+        "transfer": ("Tester le disque réseau", lambda texts: partial(check_network_folder, transfer_settings(texts))),
+    }
+    if section not in checks:
+        return None
+    label, prepare = checks[section]
+    return CheckButton(Gtk, GLib, label, lambda: prepare(edited_texts()))

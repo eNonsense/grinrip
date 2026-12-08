@@ -70,11 +70,14 @@ Le fichier `~/.grinrip_config` (format INI) est créé par `setup` avec ses vale
 | `[transfer]` | `enabled` | `no` | Copier les films sur un disque réseau. |
 | | `method` | `rsync` | `rsync`, `scp` ou `sftp`. |
 | | `host` | vide | Serveur : `utilisateur@serveur` ou nom déclaré dans `~/.ssh/config`. |
+| | `port` | vide | Port SSH ; vide : celui de `~/.ssh/config`, sinon 22. |
 | | `remote_path` | vide | Dossier de destination sur le serveur. |
 
 ### Copie vers un disque réseau
 
 La copie se fait par clé SSH, sans mot de passe : grinrip tourne sans terminal et ne peut pas en saisir. Créez une clé sans phrase de passe, installez-la sur le serveur, puis vérifiez que `sftp nom_du_serveur` se connecte sans rien demander.
+
+Dans l'éditeur de configuration, l'onglet Copie réseau propose les disques SFTP montés ou en favori dans Thunar pour préremplir ces réglages.
 
 Choisissez `method = sftp` si le compte du serveur n'accepte que le SFTP. C'est aussi la méthode la plus sûre : le film est envoyé sous un nom provisoire `.part`, puis renommé une fois complet.
 

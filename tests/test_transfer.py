@@ -3,6 +3,7 @@
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from grinrip import transfer
@@ -39,6 +40,17 @@ class FakeCopy:
 
 
 class BuildCommandTest(unittest.TestCase):
+    def test_port_is_given_to_every_method(self) -> None:
+        for method in ("rsync", "scp", "sftp"):
+            with self.subTest(method):
+                command = build_command(replace(settings(method), port=2222), FILM)
+                self.assertIn("Port=2222", " ".join(command.args))
+        check = check_command(replace(settings("rsync"), port=2222))
+        self.assertEqual(check.args[:7], ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "Port=2222"])
+
+    def test_no_port_leaves_ssh_config_in_charge(self) -> None:
+        self.assertNotIn("Port=", " ".join(build_command(settings("sftp"), FILM).args))
+
     def test_rsync(self) -> None:
         command = build_command(settings("rsync"), FILM)
         self.assertEqual(command.args, [

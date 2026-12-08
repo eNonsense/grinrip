@@ -50,7 +50,8 @@ def destination_location(config: Config, copied: bool) -> str:
     """Dossier à montrer : celui du disque réseau (adresse sftp://) si les films y ont été copiés."""
     if not copied:
         return str(config.destination)
-    return f"sftp://{config.transfer.host}{quote(config.transfer.remote_path)}"
+    port = f":{config.transfer.port}" if config.transfer.port else ""
+    return f"sftp://{config.transfer.host}{port}{quote(config.transfer.remote_path)}"
 
 
 def start_detached(command: list[str]) -> subprocess.Popen:

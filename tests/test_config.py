@@ -59,6 +59,11 @@ class ConfigTest(unittest.TestCase):
         transfer = load_config(self.path).transfer
         self.assertTrue(transfer.enabled)
         self.assertEqual((transfer.method, transfer.host, transfer.remote_path), ("scp", "moi@nas", "/films"))
+        self.assertIsNone(transfer.port)  # vide par défaut : ssh choisit
+
+    def test_transfer_port(self) -> None:
+        self.write("[transfer]\nport = 2222\n")
+        self.assertEqual(load_config(self.path).transfer.port, 2222)
 
     def assert_invalid(self, text: str, expected_message: str) -> None:
         self.write(text)
@@ -74,6 +79,8 @@ class ConfigTest(unittest.TestCase):
         self.assert_invalid("[audio]\ndub_language = fra\n", "deux lettres")
         self.assert_invalid("[subtitles]\nlanguages = fr, english\n", "english")
         self.assert_invalid("[transfer]\nmethod = ftp\n", "rsync, scp ou sftp")
+        self.assert_invalid("[transfer]\nport = 70000\n", "numéro de port")
+        self.assert_invalid("[transfer]\nport = ssh\n", "numéro de port")
         self.assert_invalid("[encoding]\nencoder_preset = turbo\n", "veryfast")
         self.assert_invalid("[transfer]\nenabled = yes\n", "obligatoires")
 

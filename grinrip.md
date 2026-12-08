@@ -113,6 +113,7 @@ Le film peut être copié sur un disque réseau (NAS, serveur) après l'encodage
 ### Réglages
 
 - `host` : le serveur, sous la forme `utilisateur@serveur`, ou un nom déclaré dans `~/.ssh/config` (par exemple `myserver`, avec son adresse, son utilisateur et sa clé).
+- `port` : le port SSH du serveur, facultatif. Vide, c'est celui que déclare `~/.ssh/config` pour ce serveur, sinon 22 ; une valeur est transmise à toutes les commandes (`-o Port=…`) et à l'adresse ouverte dans Thunar.
 - `remote_path` : le dossier de destination, tel que le voit le compte utilisé. Pour un compte enfermé dans un dossier (« chroot »), c'est le chemin vu depuis ce dossier.
 - `method` : la commande utilisée, parmi celles du système, sans bibliothèque Python supplémentaire :
   - `sftp` : convient aux comptes limités au SFTP, sans shell. Le film est envoyé sous le nom `NOM.mkv.part`, puis renommé une fois complet : un fichier incomplet ne porte jamais le nom final. C'est la méthode recommandée.
@@ -147,4 +148,5 @@ Une fenêtre GTK permet de modifier `~/.grinrip_config` sans éditeur de texte.
 - On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône Grinrip), par la commande `grinrip.py config`, ou par un bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration (configuration invalide, disque réseau injoignable).
 - Un onglet par section du fichier : Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau. Chaque réglage a un champ adapté (dossier, nombre, liste, interrupteur…) et son explication.
 - L'enregistrement ne modifie que les lignes des réglages changés : les commentaires et les ajouts faits à la main sont conservés. Une copie de sauvegarde est faite avant. Une valeur invalide est signalée et rien n'est enregistré.
+- Onglet Copie réseau : un sélecteur propose les disques SFTP montés ou en favori dans Thunar (adresses `sftp://` ou `ssh://`, lues dans les montages GVFS et dans `~/.config/gtk-3.0/bookmarks`). En choisir un préremplit le serveur, le port et le dossier, active la copie et choisit la méthode `sftp` ; le dossier reste à compléter si besoin.
 - Des boutons « Tester » vérifient la clé TMDb et l'accès au disque réseau avec les valeurs saisies, avant même de les enregistrer.

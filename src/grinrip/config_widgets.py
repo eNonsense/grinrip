@@ -10,6 +10,7 @@ from typing import Any
 
 from grinrip.config_fields import Field, Kind
 from grinrip.langcodes import known_languages
+from grinrip.network_places import NetworkPlace
 
 
 class FieldWidget:
@@ -37,9 +38,7 @@ class FieldWidget:
             for code, name in options:
                 combo.append(code, f"{name} ({code})" if kind is Kind.LANGUAGE else name)
             return combo, combo
-        entry = Gtk.Entry(hexpand=True)
-        if kind is Kind.LANGUAGES:
-            entry.set_placeholder_text("codes à deux lettres, séparés par des virgules : fr, en")
+        entry = Gtk.Entry(hexpand=True, placeholder_text=self.field.placeholder)
         if kind is Kind.SECRET:
             entry.set_visibility(False)
             entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic")
@@ -99,3 +98,24 @@ def home_relative(path: str) -> str:
     """Écrit un dossier du dossier personnel sous la forme ~/… , comme dans le fichier par défaut."""
     home = os.path.expanduser("~")
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
+
+
+class PlaceChooser:
+    """Sélecteur des disques réseau connus de Thunar ; en choisir un appelle `on_choose`."""
+
+    def __init__(self, Gtk: Any, places: list[NetworkPlace], on_choose: Callable[[NetworkPlace], None]) -> None:
+        self.places = places
+        self.widget = Gtk.ComboBoxText(sensitive=bool(places))
+        self.widget.append("", "Choisir un disque pour préremplir…" if places else "Aucun disque réseau SFTP")
+        for index, place in enumerate(places):
+            self.widget.append(str(index), place.label)
+        self.widget.set_active_id("")
+        self.widget.connect("changed", lambda combo: combo.get_active_id() and on_choose(self.chosen()))
+        text = ("Disques SFTP montés ou en favori dans Thunar : en choisir un remplit le serveur et le "
+                "port et le dossier (à compléter si besoin), et passe la méthode à sftp.")
+        self.help = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_bottom=8)
+        self.help.set_markup(f"<small>{text}</small>")
+        self.help.get_style_context().add_class("dim-label")
+
+    def chosen(self) -> NetworkPlace:
+        return self.places[int(self.widget.get_active_id())]

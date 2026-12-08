@@ -21,6 +21,11 @@ class DestinationTest(unittest.TestCase):
     def test_remote_folder_is_an_sftp_address(self) -> None:
         self.assertEqual(destination_location(config(), copied=True), "sftp://moi@nas/srv/video/mes%20films")
 
+    def test_remote_folder_with_a_port(self) -> None:
+        settings = replace(config().transfer, port=2222)
+        self.assertEqual(destination_location(replace(config(), transfer=settings), copied=True),
+                         "sftp://moi@nas:2222/srv/video/mes%20films")
+
     def test_thunar_is_started(self) -> None:
         commands: list[list[str]] = []
         open_destination(config(), True, commands.append)

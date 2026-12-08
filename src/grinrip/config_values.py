@@ -47,3 +47,13 @@ def get_languages(parser: configparser.ConfigParser, section: str, key: str) -> 
         if len(code) != 2 or not code.isalpha():
             raise ValueError(f"[{section}] {key} : « {code} » n'est pas un code de langue à deux lettres.")
     return codes
+
+
+def get_port(parser: configparser.ConfigParser, section: str, key: str) -> int | None:
+    """Port réseau facultatif : vide donne None."""
+    text = parser.get(section, key, fallback="").strip()
+    if not text:
+        return None
+    if not text.isdigit() or not 1 <= int(text) <= 65535:
+        raise ValueError(f"[{section}] {key} doit être vide ou un numéro de port (1 à 65535).")
+    return int(text)

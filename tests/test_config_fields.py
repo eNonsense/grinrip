@@ -92,10 +92,13 @@ class CurrentTextsTest(unittest.TestCase):
         self.assertEqual(texts[("general", "destination")], "~/Vidéos/grinrip")
 
     def test_transfer_settings_from_typed_texts(self) -> None:
-        texts = {("transfer", "method"): " SFTP ", ("transfer", "host"): "myserver ", ("transfer", "remote_path"): "/films"}
+        texts = {("transfer", "method"): " SFTP ", ("transfer", "host"): "myserver ", ("transfer", "remote_path"): "/films",
+                 ("transfer", "port"): " 2222 "}
         settings = transfer_settings(texts)
-        self.assertEqual((settings.enabled, settings.method, settings.host, settings.remote_path),
-                         (True, "sftp", "myserver", "/films"))
+        self.assertEqual((settings.enabled, settings.method, settings.host, settings.remote_path, settings.port),
+                         (True, "sftp", "myserver", "/films", 2222))
+        texts[("transfer", "port")] = ""
+        self.assertIsNone(transfer_settings(texts).port)
 
     def test_changes(self) -> None:
         original = {("general", "dialog_timeout"): "30", ("transfer", "host"): ""}

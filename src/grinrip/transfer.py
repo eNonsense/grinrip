@@ -41,6 +41,12 @@ CopyProgress = Callable[[float], bool]
 Starter = Callable[[TransferCommand, IO[bytes] | None], subprocess.Popen]
 
 
+def ssh_options(settings: TransferSettings) -> list[str]:
+    """Options communes à ssh, scp, sftp et rsync ; le port n'est imposé que s'il est réglé."""
+    port = ["-o", f"Port={settings.port}"] if settings.port else []
+    return [*SSH_OPTIONS, *port]
+
+
 def remote_file(settings: TransferSettings, local: Path) -> str:
     return str(PurePosixPath(settings.remote_path) / local.name)
 
@@ -48,14 +54,14 @@ def remote_file(settings: TransferSettings, local: Path) -> str:
 def build_command(settings: TransferSettings, local: Path) -> TransferCommand:
     target = remote_file(settings, local)
     if settings.method == "rsync":
-        return TransferCommand(["rsync", "-e", "ssh " + " ".join(SSH_OPTIONS), "--",
+        return TransferCommand(["rsync", "-e", "ssh " + " ".join(ssh_options(settings)), "--",
                                 str(local), f"{settings.host}:{target}"])
     if settings.method == "scp":
-        return TransferCommand(["scp", *SSH_OPTIONS, "--", str(local), f"{settings.host}:{target}"])
+        return TransferCommand(["scp", *ssh_options(settings), "--", str(local), f"{settings.host}:{target}"])
     partial = target + ".part"
     script = (f"put {sftp_quote(str(local))} {sftp_quote(partial)}\n"
               f"rename {sftp_quote(partial)} {sftp_quote(target)}\n")
-    return TransferCommand(["sftp", *SSH_OPTIONS, "-b", "-", settings.host], script)
+    return TransferCommand(["sftp", *ssh_options(settings), "-b", "-", settings.host], script)
 
 
 def check_command(settings: TransferSettings) -> TransferCommand:
@@ -65,16 +71,16 @@ def check_command(settings: TransferSettings) -> TransferCommand:
     le compte peut être limité au SFTP : on y entre dans le dossier avec « cd ».
     """
     if settings.method == "rsync":
-        return TransferCommand(["ssh", *SSH_OPTIONS, settings.host,
+        return TransferCommand(["ssh", *ssh_options(settings), settings.host,
                                 "test -d " + shlex.quote(settings.remote_path)])
-    return TransferCommand(["sftp", *SSH_OPTIONS, "-b", "-", settings.host],
+    return TransferCommand(["sftp", *ssh_options(settings), "-b", "-", settings.host],
                            f"cd {sftp_quote(settings.remote_path)}\n")
 
 
 def check_remote(settings: TransferSettings, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
     """Vérifie que le dossier distant est joignable ; lève TransferError sinon."""
     command = check_command(settings)
-    where = f"{settings.host}:{settings.remote_path}"
+    where = f"{settings.host}:{settings.remote_path}"  # sans le port : plus lisible
     try:
         result = run(command.args, input=command.stdin or "", capture_output=True, text=True,
                      timeout=CHECK_TIMEOUT_SECONDS)

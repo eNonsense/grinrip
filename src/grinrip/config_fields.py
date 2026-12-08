@@ -38,6 +38,7 @@ class Field:
     unit: str = ""
     minimum: int = 1
     maximum: int = 999
+    placeholder: str = ""  # texte grisé d'un champ vide
 
     @property
     def help(self) -> str:
@@ -89,13 +90,15 @@ FIELDS = (
     Field("encoding", "encoder_preset", "Vitesse de l'encodeur", Kind.CHOICE, choices=ENCODER_PRESETS),
     Field("audio", "dub_language", "Langue de doublage", Kind.LANGUAGE),
     Field("audio", "fallback_language", "Langue de repli", Kind.LANGUAGE),
-    Field("subtitles", "languages", "Langues des sous-titres", Kind.LANGUAGES),
+    Field("subtitles", "languages", "Langues des sous-titres", Kind.LANGUAGES,
+          placeholder="codes à deux lettres, séparés par des virgules : fr, en"),
     Field("subtitles", "hearing_impaired", "Sous-titres pour sourds et malentendants", Kind.SWITCH),
     Field("subtitles", "forced", "Sous-titres forcés", Kind.SWITCH),
     Field("tmdb", "api_key", "Clé API TMDb", Kind.SECRET),
     Field("transfer", "enabled", "Copier les films sur le disque réseau", Kind.SWITCH),
     Field("transfer", "method", "Méthode de copie", Kind.CHOICE, choices=TRANSFER_METHODS),
     Field("transfer", "host", "Serveur", Kind.TEXT),
+    Field("transfer", "port", "Port", Kind.TEXT, placeholder="22, ou celui de ~/.ssh/config"),
     Field("transfer", "remote_path", "Dossier sur le serveur", Kind.TEXT),
 )
 
@@ -128,4 +131,5 @@ def transfer_settings(texts: dict[tuple[str, str], str]) -> TransferSettings:
         method=texts[("transfer", "method")].strip().lower(),
         host=texts[("transfer", "host")].strip(),
         remote_path=texts[("transfer", "remote_path")].strip(),
+        port=int(port) if (port := texts[("transfer", "port")].strip()).isdigit() else None,
     )

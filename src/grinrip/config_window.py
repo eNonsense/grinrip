@@ -5,18 +5,17 @@ modifiés changent, et une valeur invalide n'est jamais écrite.
 """
 
 import configparser
-from functools import partial
 from html import escape
 from pathlib import Path
 from typing import Any
 
-from grinrip.check_button import CheckButton
+from grinrip.check_button import CheckButton, section_check
 from grinrip.config import ConfigError
-from grinrip.config_checks import check_network_folder, check_tmdb_key
-from grinrip.config_fields import SECTIONS, changes_between, current_texts, fields_of, transfer_settings
-from grinrip.config_widgets import FieldWidget
+from grinrip.config_fields import SECTIONS, changes_between, current_texts, fields_of
+from grinrip.config_widgets import FieldWidget, PlaceChooser
 from grinrip.config_writer import save_config
 from grinrip.dialogs import add_header, load_gtk, show_error_dialog
+from grinrip.network_places import NetworkPlace, known_places
 
 TITLE = "Grinrip – Configuration"
 EXIT_OK = 0
@@ -55,7 +54,15 @@ class ConfigWindow:
     def _page(self, section: str) -> Any:
         Gtk = self.Gtk
         grid = Gtk.Grid(column_spacing=12, row_spacing=4, border_width=12)
-        for row, field in enumerate(fields_of(section)):
+        first_row = 0
+        if section == "transfer":
+            self.place_chooser = PlaceChooser(Gtk, known_places(), self.fill_from_place)
+            grid.attach(Gtk.Label(label="Disque réseau de Thunar", xalign=0), 0, 0, 1, 1)
+            grid.attach(self.place_chooser.widget, 1, 0, 1, 1)
+            grid.attach(self.place_chooser.help, 1, 1, 1, 1)
+            first_row = 2
+        for index, field in enumerate(fields_of(section)):
+            row = first_row // 2 + index
             widget = FieldWidget(Gtk, field)
             self.widgets[(field.section, field.key)] = widget
             label = Gtk.Label(label=field.label, xalign=0, tooltip_text=field.help)
@@ -66,23 +73,17 @@ class ConfigWindow:
             grid.attach(label, 0, 2 * row, 1, 1)
             grid.attach(widget.widget, 1, 2 * row, 1, 1)
             grid.attach(help_text, 1, 2 * row + 1, 1, 1)
-        check = self._check_button(section)
+        check = section_check(self.Gtk, self.GLib, section, self.edited_texts)
         if check:
-            grid.attach(check.widget, 1, 2 * len(fields_of(section)), 1, 1)
+            grid.attach(check.widget, 1, first_row + 2 * len(fields_of(section)), 1, 1)
             self.checks[section] = check
         return grid
 
-    def _check_button(self, section: str) -> CheckButton | None:
-        """Bouton « Tester » des onglets TMDb et Copie réseau, avec les valeurs saisies (même non enregistrées)."""
-        checks = {
-            "tmdb": ("Tester la clé TMDb", lambda texts: partial(check_tmdb_key, texts[("tmdb", "api_key")])),
-            "transfer": ("Tester le disque réseau",
-                         lambda texts: partial(check_network_folder, transfer_settings(texts))),
-        }
-        if section not in checks:
-            return None
-        label, prepare = checks[section]
-        return CheckButton(self.Gtk, self.GLib, label, lambda: prepare(self.edited_texts()))
+    def fill_from_place(self, place: NetworkPlace) -> None:
+        """Préremplit la copie réseau avec un disque connu de Thunar (accessible en SFTP)."""
+        for key, text in (("enabled", "yes"), ("method", "sftp"), ("host", place.host),
+                          ("port", str(place.port or "")), ("remote_path", place.remote_path)):
+            self.widgets[("transfer", key)].set_text(text)
 
     def edited_texts(self) -> dict[tuple[str, str], str]:
         return {key: widget.get_text() for key, widget in self.widgets.items()}

@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from grinrip import check_button
 from grinrip.config import load_config
 from grinrip.config_fields import FIELDS, Field, Kind, current_texts
 from grinrip.config_widgets import home_relative
@@ -54,12 +55,15 @@ class WidgetTest(unittest.TestCase):
 @unittest.skipIf(GTK is None, "pas d'affichage graphique")
 class WindowTest(unittest.TestCase):
     def setUp(self) -> None:
-        from grinrip.config_window import ConfigWindow
+        from grinrip import config_window
+        from grinrip.network_places import NetworkPlace
 
         self._tmp = tempfile.TemporaryDirectory()
         self.path = Path(self._tmp.name) / ".grinrip_config"
         self.path.write_text("# mes notes\n[general]\ndialog_timeout = 30\n", encoding="utf-8")
-        self.editor = ConfigWindow(*GTK, self.path, current_texts(self.path))
+        places = [NetworkPlace("Monté : moi@nas:2222:/films", "moi@nas", "/films", 2222)]
+        with mock.patch.object(config_window, "known_places", return_value=places):
+            self.editor = config_window.ConfigWindow(*GTK, self.path, current_texts(self.path))
 
     def tearDown(self) -> None:
         self.editor.window.destroy()
@@ -90,6 +94,14 @@ class WindowTest(unittest.TestCase):
         self.widget("transfer", "enabled").set_text("yes")
         self.assertTrue(host.get_sensitive())
 
+    def test_thunar_place_fills_the_network_copy(self) -> None:
+        self.widget("transfer", "method").set_text("rsync")
+        self.editor.place_chooser.widget.set_active_id("0")
+        texts = self.editor.edited_texts()
+        self.assertEqual([texts[("transfer", key)] for key in ("enabled", "method", "host", "port", "remote_path")],
+                         ["yes", "sftp", "moi@nas", "2222", "/films"])
+        self.assertTrue(self.widget("transfer", "host").widget.get_sensitive())
+
     def test_network_test_uses_the_values_typed_even_unsaved(self) -> None:
         from grinrip import config_window
         from grinrip.config_checks import CheckResult
@@ -103,7 +115,7 @@ class WindowTest(unittest.TestCase):
             return CheckResult(False, "Échec : <injoignable> & co")
 
         check = self.editor.checks["transfer"]
-        with mock.patch.object(config_window, "check_network_folder", fake_check):
+        with mock.patch.object(check_button, "check_network_folder", fake_check):
             check.start()
             check.thread.join(timeout=5)
         Gtk = GTK[0]

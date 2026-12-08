@@ -46,6 +46,7 @@ grinrip/
 │       ├── config_fields.py  description des réglages pour l'éditeur (étape 15)
 │       ├── config_window.py  fenêtre GTK de configuration, onglets (étape 16)
 │       ├── config_widgets.py champs GTK selon le type de réglage (étape 16)
+│       ├── network_places.py disques SFTP montés ou en favori dans Thunar, pour préremplir la copie
 │       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
 │       ├── check_button.py   bouton « Tester » et son résultat, test hors du fil de l'interface (étape 17)
 │       ├── desktop.py    entrée de menu et icône de l'éditeur (étape 18)
@@ -204,7 +205,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 - Fenêtre GTK avec l'icône Grinrip : un onglet par section (Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau), un champ par réglage avec son aide en infobulle ; boutons « Annuler » et « Enregistrer ».
 - Champs : sélecteur de dossier, champ numérique, liste déroulante (vitesse d'encodage, méthode de copie, langues), interrupteur, champ masqué pour la clé TMDb.
-- Onglet Copie réseau : les champs sont grisés tant que la copie est désactivée.
+- Onglet Copie réseau : les champs sont grisés tant que la copie est désactivée. Un sélecteur propose les disques SFTP montés ou en favori dans Thunar (`network_places.py`) et préremplit serveur, port, dossier et méthode `sftp`. Réglage `port` facultatif (vide : celui de `~/.ssh/config`).
 - À l'enregistrement : validation (étape 14) ; en cas d'erreur, message clair et rien n'est écrit. Fermer avec des modifications non enregistrées demande confirmation.
 - **Test (unitaire) :** lecture et écriture des valeurs des champs, si un affichage est disponible (test ignoré sinon).
 - **Test (manuel) :** modifier chaque type de réglage, enregistrer, relire le fichier (commentaires intacts), puis `grinrip.py check`.

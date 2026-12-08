@@ -60,6 +60,8 @@ enabled = no
 method = rsync
 # Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/.ssh/config.
 host =
+# Port SSH du serveur. Vide : celui de ~/.ssh/config, sinon 22.
+port =
 # Dossier de destination sur le serveur.
 remote_path =
 """

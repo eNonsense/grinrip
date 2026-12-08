@@ -21,6 +21,7 @@ class TransferSettings:
     method: str
     host: str
     remote_path: str
+    port: int | None = None  # None : port de ~/.ssh/config, ou 22
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,7 @@ def _build_transfer(parser: configparser.ConfigParser) -> TransferSettings:
         method=parser.get("transfer", "method").lower(),
         host=parser.get("transfer", "host"),
         remote_path=parser.get("transfer", "remote_path"),
+        port=values.get_port(parser, "transfer", "port"),
     )
     if transfer.method not in TRANSFER_METHODS:
         raise ValueError(f"[transfer] method doit valoir {', '.join(TRANSFER_METHODS[:-1])} ou {TRANSFER_METHODS[-1]}.")
