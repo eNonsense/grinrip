@@ -20,7 +20,7 @@ The work has three parts:
 
 - Write code comments in English.
 - Write the README and the other manuals in English.
-- Translate the messages shown by the application (i18n).
+- Translate the messages shown by the application (i18n), with gettext: English is the reference language in the code, and a complete French translation is provided. The language follows the system's. Other languages can be added later without changing the code.
 
 ## 2. Debian packaging
 
