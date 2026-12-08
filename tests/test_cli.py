@@ -1,4 +1,4 @@
-"""Tests de l'analyse des arguments (cli.py)."""
+"""Tests of the argument parsing (cli.py)."""
 
 import contextlib
 import io

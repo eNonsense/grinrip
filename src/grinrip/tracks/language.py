@@ -1,6 +1,6 @@
-"""Choix de la langue d'origine (VO) du film, selon les règles du brief.
+"""Choice of the original language of the film, according to the rules of the brief.
 
-Logique pure : la recherche TMDb est faite ailleurs, son résultat est passé ici.
+Pure logic: the TMDb search is done elsewhere, its result is passed here.
 """
 
 from grinrip.disc.scan import AudioTrack
@@ -8,7 +8,7 @@ from grinrip.tracks.langcodes import UNDETERMINED
 
 
 def candidate_languages(audio: tuple[AudioTrack, ...]) -> list[str]:
-    """Langues des pistes principales du disque (ni commentaires, ni audiodescription), dans l'ordre."""
+    """Languages of the main tracks of the disc (neither commentary nor audio description), in order."""
     languages = [t.language for t in audio if not t.commentary and not t.audio_description]
     return list(dict.fromkeys(languages))
 
@@ -19,11 +19,11 @@ def original_language(
     dub_language: str,
     fallback_language: str,
 ) -> str:
-    """Renvoie la VO : celle de TMDb si elle est sur le disque, sinon une déduction depuis les pistes.
+    """Return the original language: TMDb's if it is on the disc, otherwise a deduction from the tracks.
 
-    Déduction : une langue autre que la langue de doublage (fr) et la langue de
-    repli (en) est la VO ; sinon la langue de repli ; sinon la langue de doublage ;
-    sinon la langue de la première piste.
+    Deduction: a language other than the dubbing language (fr) and the fallback
+    language (en) is the original language; otherwise the fallback language;
+    otherwise the dubbing language; otherwise the language of the first track.
     """
     languages = candidate_languages(audio)
     if tmdb_language and tmdb_language in languages:

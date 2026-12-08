@@ -1,4 +1,4 @@
-"""Tests de la copie vers le disque réseau (transfer.py), sans connexion réelle."""
+"""Tests of the copy to the network disk (transfer.py), without a real connection."""
 
 import subprocess
 import tempfile
@@ -20,7 +20,7 @@ def settings(method: str) -> TransferSettings:
 
 
 class FakeCopy:
-    """Faux processus de copie : se termine avec `code` après `polls` attentes."""
+    """Fake copy process: exits with `code` after `polls` waits."""
 
     def __init__(self, code: int, polls: int = 0) -> None:
         self.code = code
@@ -136,7 +136,7 @@ class CopyFileTest(unittest.TestCase):
     def copy(self, process: FakeCopy, on_progress=lambda fraction: True) -> None:
         def start(command: TransferCommand, log) -> FakeCopy:
             self.started.append(command)
-            self.assertIsNotNone(log)  # la sortie de la commande va dans le journal
+            self.assertIsNotNone(log)  # the command output goes to the log
             return process
 
         copy_file(settings("sftp"), FILM, on_progress, self.log, start)
@@ -145,7 +145,7 @@ class CopyFileTest(unittest.TestCase):
         seen: list[float] = []
         self.copy(FakeCopy(0, polls=2), on_progress=lambda fraction: seen.append(fraction) or True)
         self.assertEqual(self.started[0].args[0], "sftp")
-        self.assertEqual(seen, [0.0, 0.0])  # faux processus sans pid : avancement inconnu
+        self.assertEqual(seen, [0.0, 0.0])  # fake process without pid: progress unknown
 
     def test_failure(self) -> None:
         with self.assertRaisesRegex(TransferError, r"sftp a échoué \(code 1\) vers myserver"):
@@ -158,7 +158,7 @@ class CopyFileTest(unittest.TestCase):
         self.assertTrue(process.terminated)
 
     def test_real_process_gets_the_sftp_script(self) -> None:
-        """start_copy transmet le script sur l'entrée standard (ici à « cat », pas à sftp)."""
+        """start_copy passes the script on standard input (here to "cat", not to sftp)."""
         with self.log.open("ab") as log:
             process = transfer.start_copy(TransferCommand(["cat"], "put a b\n"), log)
             self.assertEqual(process.wait(timeout=5), 0)

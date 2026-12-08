@@ -1,9 +1,9 @@
-"""Les outils extérieurs du scénario du rip, décrits par des interfaces.
+"""The external tools of the rip scenario, described by interfaces.
 
-rip.py et les modules qu'il appelle ne connaissent que ces interfaces : cli.py
-leur donne les implémentations réelles (HandBrakeCLI, GTK, ssh…), les tests des
-implémentations factices. Changer d'outil ou de bibliothèque graphique ne touche
-donc que son implémentation.
+rip.py and the modules it calls know only these interfaces: cli.py gives them
+the real implementations (HandBrakeCLI, GTK, ssh…), the tests give them fake
+implementations. Changing a tool or the graphical library therefore only
+touches its implementation.
 """
 
 from collections.abc import Callable
@@ -17,12 +17,12 @@ from grinrip.encoding.encode import ProgressCallback
 from grinrip.tracks.subtitles import ForcedTrack
 from grinrip.tracks.tmdb import TmdbMatch
 
-# Avancement de 0 à 100 (recherche) ou de 0 à 1 (copie) → False pour interrompre.
+# Progress from 0 to 100 (search) or from 0 to 1 (copy) → False to interrupt.
 StepProgress = Callable[[float], bool]
 
 
 class Progress(Protocol):
-    """Fenêtre de progression, à utiliser avec « with »."""
+    """Progress window, to be used with "with"."""
 
     @property
     def cancelled(self) -> bool: ...
@@ -34,7 +34,7 @@ class Progress(Protocol):
 
 
 class UserInterface(Protocol):
-    """Les fenêtres du rip : question, erreur, progression."""
+    """The rip windows: rip question, error, progress."""
 
     def ask_rip(self, disc_name: str, timeout: int, episodes: int) -> bool: ...
     def show_error(self, message: str, config_path: Path | None = None) -> None: ...
@@ -42,7 +42,7 @@ class UserInterface(Protocol):
 
 
 class Drive(Protocol):
-    """Le lecteur et le disque inséré."""
+    """The drive and the inserted disc."""
 
     def is_video_dvd(self, mount_point: Path) -> bool: ...
     def find_device(self, mount_point: Path) -> str | None: ...
@@ -51,7 +51,7 @@ class Drive(Protocol):
 
 
 class HandBrake(Protocol):
-    """HandBrakeCLI : analyse, preset, recherche des sous-titres forcés, encodage."""
+    """HandBrakeCLI: scan, preset, search for forced subtitles, encoding."""
 
     def scan(self, mount_point: Path) -> ScanResult: ...
     def prepare_preset(self, preset: str, path: Path) -> list[str]: ...
@@ -62,31 +62,31 @@ class HandBrake(Protocol):
 
 
 class NetworkCopy(Protocol):
-    """Copie vers le disque réseau (rsync, scp ou sftp)."""
+    """Copy to the network disk (rsync, scp or sftp)."""
 
     def check(self, settings: TransferSettings) -> None: ...
     def copy(self, settings: TransferSettings, local: Path, on_progress: StepProgress, log_path: Path) -> None: ...
 
 
 class FileManager(Protocol):
-    """Gestionnaire de fichiers du bureau ; lève OSError s'il ne peut pas être lancé."""
+    """Desktop file manager; raises OSError if it cannot be launched."""
 
     def open_folder(self, location: str) -> None: ...
 
 
 class MovieDatabase(Protocol):
-    """Base de films (TMDb) : langue d'origine d'un film ou d'une série."""
+    """Movie database (TMDb): original language of a film or a series."""
 
     def find_original_language(self, disc_name: str, api_key: str,
                                disc_languages: list[str]) -> TmdbMatch | None: ...
 
 
-Clock = Callable[[], float]  # heure actuelle, en secondes (time.time)
+Clock = Callable[[], float]  # current time, in seconds (time.time)
 
 
 @dataclass(frozen=True)
 class Services:
-    """Tous les outils extérieurs du rip, réunis pour être transmis d'un bloc."""
+    """All the external tools of the rip, gathered to be passed as one block."""
 
     ui: UserInterface
     drive: Drive

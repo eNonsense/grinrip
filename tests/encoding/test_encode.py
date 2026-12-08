@@ -1,4 +1,4 @@
-"""Tests de l'encodage (encoding/command.py, encoding/encode.py), avec un faux HandBrakeCLI."""
+"""Tests of the encoding (encoding/command.py, encoding/encode.py), with a fake HandBrakeCLI."""
 
 import io
 import tempfile
@@ -30,7 +30,7 @@ class BuildCommandTest(unittest.TestCase):
                 SubtitleOutput(SubtitleTrack(4, "en", True, False, False, "")),
                 SubtitleOutput(SubtitleTrack(6, "ko", False, False, False, ""), forced=True, forced_only=True,
                                default=True),
-                SubtitleOutput(SubtitleTrack(9, "fr", False, False, False, ""), forced=True),  # piste dédiée
+                SubtitleOutput(SubtitleTrack(9, "fr", False, False, False, ""), forced=True),  # dedicated track
             ),
         )
 
@@ -42,7 +42,7 @@ class BuildCommandTest(unittest.TestCase):
         self.assertEqual(option(command, "--format"), "av_mkv")
         self.assertEqual(option(command, "--encoder-preset"), "veryfast")
         self.assertEqual(option(command, "--output"), str(OUTPUT))
-        # Le preset doit précéder les options qui le corrigent.
+        # The preset must come before the options that correct it.
         self.assertLess(command.index("--preset-import-file"), command.index("--format"))
         self.assertNotIn("--stop-at", command)
 
@@ -58,7 +58,7 @@ class BuildCommandTest(unittest.TestCase):
         self.assertEqual(option(command, "--subtitle"), "2,4,6,9")
         self.assertEqual(option(command, "--subname"), "Français,Anglais (malentendants),Coréen (forcés),Français (forcés)")
         self.assertIn("--subtitle-burned=none", command)
-        # Positions dans la liste --subtitle, et non numéros de piste du DVD ; la piste dédiée est gardée entière.
+        # Positions in the --subtitle list, not DVD track numbers; the dedicated track is kept whole.
         self.assertIn("--subtitle-forced=3", command)
         self.assertIn("--subtitle-default=3", command)
 
@@ -93,7 +93,7 @@ class ProgressTest(unittest.TestCase):
 
 
 class FakeHandBrake:
-    """Faux processus : écrit le fichier de sortie, puis affiche sa progression."""
+    """Fake process: writes the output file, then prints its progress."""
 
     def __init__(self, code: int = 0, writes_file: bool = True) -> None:
         self.code = code

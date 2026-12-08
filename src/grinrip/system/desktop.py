@@ -1,7 +1,7 @@
-"""Accès à l'éditeur de configuration : entrée du menu des applications et lancement détaché.
+"""Access to the configuration editor: applications menu entry and detached launch.
 
-L'entrée de menu et l'icône sont installées dans le dossier personnel
-(~/.local/share), sans droits d'administrateur ; le menu Xfce les voit aussitôt.
+The menu entry and the icon are installed in the home folder (~/.local/share),
+without administrator rights; the Xfce menu sees them immediately.
 """
 
 import subprocess
@@ -18,13 +18,13 @@ ICON_NAME = "grinrip"
 
 
 def editor_command(config_path: Path) -> list[str]:
-    """Commande qui ouvre l'éditeur de configuration ; --config seulement s'il diffère du fichier habituel."""
+    """Command that opens the configuration editor; --config only if it differs from the usual file."""
     option = [] if config_path == default_config_path() else ["--config", str(config_path)]
     return [sys.executable, str(ENTRY_POINT), *option, "config"]
 
 
 def desktop_entry_text(config_path: Path) -> str:
-    """Contenu du fichier .desktop de l'entrée « Grinrip – Configuration »."""
+    """Content of the .desktop file of the "Grinrip – Configuration" entry."""
     command = " ".join(_desktop_quote(arg) for arg in editor_command(config_path))
     return (
         "[Desktop Entry]\n"
@@ -48,7 +48,7 @@ def icon_file(home: Path) -> Path:
 
 
 def install_menu_entry(config_path: Path, home: Path | None = None) -> Path:
-    """Installe (ou met à jour) l'entrée de menu et l'icône ; renvoie le chemin du fichier .desktop."""
+    """Install (or update) the menu entry and the icon; return the path of the .desktop file."""
     home = home or Path.home()
     icon = icon_file(home)
     icon.parent.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,7 @@ def install_menu_entry(config_path: Path, home: Path | None = None) -> Path:
 
 
 def remove_menu_entry(home: Path | None = None) -> bool:
-    """Retire l'entrée de menu et l'icône ; renvoie False s'il n'y avait rien à retirer."""
+    """Remove the menu entry and the icon; return False if there was nothing to remove."""
     home = home or Path.home()
     removed = False
     for path in (applications_dir(home) / DESKTOP_FILE_NAME, icon_file(home)):
@@ -71,18 +71,18 @@ def remove_menu_entry(home: Path | None = None) -> bool:
 
 
 def start_detached(command: list[str]) -> subprocess.Popen:
-    """Lance un programme qui survit à grinrip (nouvelle session, sorties ignorées)."""
+    """Start a program that outlives grinrip (new session, outputs ignored)."""
     return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def open_config_editor(config_path: Path, start: Callable[[list[str]], object] | None = None) -> None:
-    """Ouvre l'éditeur dans un processus à part : grinrip peut se terminer sans le fermer."""
+    """Open the editor in a separate process: grinrip can exit without closing it."""
     (start or start_detached)(editor_command(config_path))
 
 
 def _desktop_quote(arg: str) -> str:
-    """Argument de la ligne Exec : guillemets si besoin, « % » doublé (spécification freedesktop)."""
+    """Argument of the Exec line: quotes if needed, "%" doubled (freedesktop specification)."""
     arg = arg.replace("%", "%%")
     if not any(char in arg for char in ' \t"\'\\><~|&;$*?#()`'):
         return arg

@@ -1,4 +1,4 @@
-"""Commande scan : affiche les titres du DVD, ceux qui seraient rippés, et leurs pistes."""
+"""scan command: print the titles of the DVD, those that would be ripped, and their tracks."""
 
 from collections.abc import Callable
 from pathlib import Path

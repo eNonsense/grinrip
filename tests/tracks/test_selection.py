@@ -1,4 +1,4 @@
-"""Tests de la sélection des pistes (tracks/selection.py) : un test par règle du brief."""
+"""Tests of the track selection (tracks/selection.py): one test per rule of the brief."""
 
 import tempfile
 import unittest
@@ -67,19 +67,19 @@ class RealDvdTest(unittest.TestCase):
     def test_path_of_the_dragon(self) -> None:
         scan = parse_scan_output((FIXTURES / "scan_path_of_the_dragon.txt").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as tmp:
-            config = load_config(Path(tmp) / "absent")  # valeurs par défaut
+            config = load_config(Path(tmp) / "absent")  # default values
         selection = select_tracks(scan.main_title(), "en", config)
         self.assertEqual([(t.number, t.language) for t in selection.audio], [(2, "en"), (1, "fr")])
-        # Sous-titres français, puis forcés extraits de cette même piste pour l'audio français.
-        # Pas de piste anglaise : pas de forcés pour la VO, donc aucun sous-titre par défaut.
+        # French subtitles, then forced ones extracted from that same track for the French audio.
+        # No English track: no forced ones for the original language, so no default subtitle.
         self.assertEqual(
             [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
             [(1, "fr", False, False), (1, "fr", True, False)],
         )
 
     def test_star_wars_episode_v(self) -> None:
-        """VO anglaise en 5.1 : seule piste de sa langue, elle est gardée (puis mixée en stéréo).
-        Le commentaire est écarté ; des sous-titres en double, le premier (« Wide Screen ») est gardé."""
+        """English original language in 5.1: the only track in its language, it is kept (then mixed down to stereo).
+        The commentary is discarded; of the duplicate subtitles, the first one ("Wide Screen") is kept."""
         scan = parse_scan_output((FIXTURES / "scan_star_wars_episode_v.txt").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as tmp:
             config = load_config(Path(tmp) / "absent")
@@ -91,7 +91,7 @@ class RealDvdTest(unittest.TestCase):
         )
 
     def test_deadpool(self) -> None:
-        """Quatre langues en 5.1 : VO anglaise puis français. Sous-titres : le premier de chaque langue."""
+        """Four languages in 5.1: English original language then French. Subtitles: the first of each language."""
         scan = parse_scan_output((FIXTURES / "scan_deadpool.txt").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as tmp:
             config = load_config(Path(tmp) / "absent")

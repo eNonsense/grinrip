@@ -1,9 +1,9 @@
-"""Lecture et écriture des réglages Xfce avec la commande xfconf-query."""
+"""Reading and writing of Xfce settings with the xfconf-query command."""
 
 import subprocess
 from collections.abc import Callable
 
-# Exécute une commande et renvoie (code de sortie, sortie standard).
+# Runs a command and returns (exit code, standard output).
 Runner = Callable[[list[str]], tuple[int, str]]
 
 
@@ -13,27 +13,27 @@ def run_command(args: list[str]) -> tuple[int, str]:
 
 
 class XfconfError(Exception):
-    """Échec d'écriture d'un réglage Xfce."""
+    """Failure to write an Xfce setting."""
 
 
 class Xfconf:
-    """Accès aux propriétés xfconf ; les valeurs sont manipulées sous forme de texte."""
+    """Access to xfconf properties; values are handled as text."""
 
     def __init__(self, run: Runner = run_command) -> None:
         self._run = run
 
     def get(self, channel: str, prop: str) -> str | None:
-        """Renvoie la valeur de la propriété, ou None si elle n'existe pas."""
+        """Return the value of the property, or None if it does not exist."""
         code, output = self._run(["xfconf-query", "-c", channel, "-p", prop])
         return output.rstrip("\n") if code == 0 else None
 
     def set(self, channel: str, prop: str, value_type: str, value: str) -> None:
-        """Écrit la propriété (en la créant si besoin) ; value_type : bool, string…"""
+        """Write the property (creating it if needed); value_type: bool, string…"""
         args = ["xfconf-query", "-c", channel, "-p", prop, "-n", "-t", value_type, "-s", value]
         self._check(args, f"impossible d'écrire {channel} {prop}")
 
     def reset(self, channel: str, prop: str) -> None:
-        """Supprime la propriété (retour au comportement par défaut d'Xfce)."""
+        """Delete the property (back to the Xfce default behaviour)."""
         self._check(["xfconf-query", "-c", channel, "-p", prop, "-r"], f"impossible de supprimer {channel} {prop}")
 
     def _check(self, args: list[str], message: str) -> None:

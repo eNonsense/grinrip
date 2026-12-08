@@ -1,4 +1,4 @@
-"""Tests des disques réseau connus de Thunar (network_places.py), sans GVFS."""
+"""Tests of the network disks known to Thunar (network_places.py), without GVFS."""
 
 import tempfile
 import unittest

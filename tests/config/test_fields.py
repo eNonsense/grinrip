@@ -1,4 +1,4 @@
-"""Tests de la description des réglages pour l'éditeur (config/fields.py)."""
+"""Tests of the settings description for the editor (config/fields.py)."""
 
 import configparser
 import tempfile
@@ -21,7 +21,7 @@ def template_settings() -> set[tuple[str, str]]:
 class FieldsTest(unittest.TestCase):
     def test_every_setting_of_the_template_has_a_field_and_back(self) -> None:
         self.assertEqual({(f.section, f.key) for f in FIELDS}, template_settings())
-        self.assertEqual(len(FIELDS), len(template_settings()))  # pas de doublon
+        self.assertEqual(len(FIELDS), len(template_settings()))  # no duplicate
 
     def test_every_section_has_a_tab_in_template_order(self) -> None:
         parser = configparser.ConfigParser(interpolation=None)
@@ -33,7 +33,7 @@ class FieldsTest(unittest.TestCase):
         for field in FIELDS:
             with self.subTest(field=field.key):
                 self.assertTrue(field.label)
-                self.assertTrue(field.help, "pas de commentaire dans le modèle")
+                self.assertTrue(field.help, "no comment in the template")
         destination = next(f for f in FIELDS if f.key == "destination")
         self.assertEqual(destination.help, "Dossier où sont enregistrés les films rippés.")
 
@@ -83,7 +83,7 @@ class CurrentTextsTest(unittest.TestCase):
             texts = current_texts(path)
             self.assertEqual(texts[("general", "dialog_timeout")], "45")
             self.assertEqual(texts[("transfer", "host")], "myserver")
-            self.assertEqual(texts[("encoding", "encoder_preset")], "fast")  # valeur par défaut
+            self.assertEqual(texts[("encoding", "encoder_preset")], "fast")  # default value
             self.assertEqual(texts[("tmdb", "api_key")], "")
             self.assertEqual(len(texts), len(FIELDS))
 

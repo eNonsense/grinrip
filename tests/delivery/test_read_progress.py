@@ -1,4 +1,4 @@
-"""Tests de la lecture de l'avancement d'une copie dans /proc (read_progress.py)."""
+"""Tests of reading the progress of a copy in /proc (read_progress.py)."""
 
 import os
 import tempfile
@@ -18,11 +18,11 @@ class ReadFractionTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_position_of_a_file_opened_by_this_process(self) -> None:
-        """Vrai /proc : ce processus ouvre le fichier et en lit le quart."""
+        """Real /proc: this process opens the file and reads a quarter of it."""
         with self.film.open("rb", buffering=0) as film:
             film.read(250)
             self.assertEqual(read_fraction(os.getpid(), self.film), 0.25)
-        self.assertIsNone(read_fraction(os.getpid(), self.film))  # fichier refermé
+        self.assertIsNone(read_fraction(os.getpid(), self.film))  # file closed again
 
     def test_unknown_process(self) -> None:
         self.assertIsNone(read_fraction(999_999_999, self.film))

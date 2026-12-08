@@ -1,8 +1,8 @@
-"""Fenêtres GTK affichées par grinrip lui-même : question avec décompte, message d'erreur.
+"""GTK windows shown by grinrip itself: rip question with countdown, error message.
 
-Toute l'interface est en GTK (PyGObject, installé par défaut sur Linux Mint ;
-exception à la règle « bibliothèque standard uniquement », voir CLAUDE.md).
-La fenêtre de progression tourne dans un processus à part : progress_window.py.
+The whole interface is in GTK (PyGObject, installed by default on Linux Mint;
+exception to the "standard library only" rule, see CLAUDE.md).
+The progress window runs in a separate process: progress_window.py.
 """
 
 from enum import Enum
@@ -14,16 +14,16 @@ ICON_SIZES = (16, 24, 32, 48, 64, 128)
 
 
 class ErrorChoice(Enum):
-    CLOSE = "fermer"
-    ACTION = "bouton d'action"
-    UNAVAILABLE = "fenêtre impossible à afficher"
+    CLOSE = "close"
+    ACTION = "action button"
+    UNAVAILABLE = "window cannot be shown"
 
 
 class Answer(Enum):
-    YES = "oui"
-    NO = "non"
-    TIMEOUT = "délai écoulé"
-    UNAVAILABLE = "fenêtre impossible à afficher"
+    YES = "yes"
+    NO = "no"
+    TIMEOUT = "timeout"
+    UNAVAILABLE = "window cannot be shown"
 
 
 def countdown_text(remaining: int) -> str:
@@ -32,7 +32,7 @@ def countdown_text(remaining: int) -> str:
 
 
 def load_gtk() -> tuple[Any, Any] | None:
-    """Renvoie (Gtk, GLib), ou None sans GTK ou sans affichage graphique."""
+    """Returns (Gtk, GLib), or None without GTK or without a graphical display."""
     try:
         import gi
 
@@ -48,9 +48,9 @@ def load_gtk() -> tuple[Any, Any] | None:
 
 
 def set_default_icon(Gtk: Any, GLib: Any) -> None:
-    """Donne l'icône de Grinrip à toutes les fenêtres ; sans icône lisible, garde celle du thème.
+    """Gives the Grinrip icon to every window; without a readable icon, keeps the theme's.
 
-    L'icône est chargée en petites tailles : une image de 512 px est ignorée sans erreur.
+    The icon is loaded in small sizes: a 512 px image is ignored without an error.
     """
     try:
         Gtk.Window.set_default_icon_list([icon_pixbuf(size) for size in ICON_SIZES])
@@ -59,14 +59,14 @@ def set_default_icon(Gtk: Any, GLib: Any) -> None:
 
 
 def icon_pixbuf(size: int) -> Any:
-    """L'icône de Grinrip en image de `size` pixels de côté ; lève GLib.Error si elle est illisible."""
+    """The Grinrip icon as an image of `size` pixels square; raises GLib.Error if it is unreadable."""
     from gi.repository import GdkPixbuf
 
     return GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICON_PATH), size, size)
 
 
 def add_header(Gtk: Any, GLib: Any, window: Any, title: str) -> None:
-    """Barre de titre dessinée par GTK, avec l'icône de Grinrip à gauche du titre."""
+    """Title bar drawn by GTK, with the Grinrip icon left of the title."""
     header = Gtk.HeaderBar(title=title, show_close_button=True)
     try:
         header.pack_start(Gtk.Image.new_from_pixbuf(icon_pixbuf(24)))
@@ -76,7 +76,7 @@ def add_header(Gtk: Any, GLib: Any, window: Any, title: str) -> None:
 
 
 def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
-    """Question avec les boutons Oui et Non et un décompte de `timeout` secondes ; fermer vaut « Non »."""
+    """Question with Yes and No buttons and a countdown of `timeout` seconds; closing counts as "No"."""
     gtk = load_gtk()
     if gtk is None:
         return Answer.UNAVAILABLE
@@ -84,7 +84,7 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, text=text)
     add_header(Gtk, GLib, dialog, title)
     try:
-        dialog.set_image(Gtk.Image.new_from_pixbuf(icon_pixbuf(64)))  # à la place du « ? »
+        dialog.set_image(Gtk.Image.new_from_pixbuf(icon_pixbuf(64)))  # instead of the "?"
     except GLib.Error:
         pass
     dialog.add_buttons("Non", Gtk.ResponseType.NO, "Oui", Gtk.ResponseType.YES)
@@ -102,7 +102,7 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
         if state["remaining"] <= 0:
             state["timed_out"] = True
             dialog.response(Gtk.ResponseType.YES)
-            return False  # arrête le minuteur
+            return False  # stops the timer
         countdown.set_text(countdown_text(state["remaining"]))
         bar.set_fraction(state["remaining"] / timeout)
         return True
@@ -116,7 +116,7 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
 
 
 def show_error_dialog(title: str, message: str, action: str | None = None) -> ErrorChoice:
-    """Message d'erreur avec un bouton « Fermer » et, si `action` est donné, un bouton portant ce texte."""
+    """Error message with a "Close" button and, if `action` is given, a button with that text."""
     gtk = load_gtk()
     if gtk is None:
         return ErrorChoice.UNAVAILABLE
@@ -133,7 +133,7 @@ def show_error_dialog(title: str, message: str, action: str | None = None) -> Er
 
 
 def _run(Gtk: Any, dialog: Any) -> Any:
-    """Affiche la fenêtre jusqu'à la réponse, puis la fait disparaître de l'écran."""
+    """Shows the window until the answer, then makes it disappear from the screen."""
     dialog.show_all()
     response = dialog.run()
     dialog.destroy()

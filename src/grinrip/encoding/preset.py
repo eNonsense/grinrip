@@ -1,12 +1,12 @@
-"""Preset HandBrake utilisé par grinrip : celui de la configuration, sans sa recherche des sous-titres forcés.
+"""HandBrake preset used by grinrip: the one of the configuration, without its search for forced subtitles.
 
-Les presets officiels (« Fast 1080p30 »…) lancent d'eux-mêmes une recherche des
-sous-titres de passages en langue étrangère, pour la seule langue de la première
-piste audio, et ajoutent la piste trouvée, sans nom et activée par défaut, en plus
-de celles demandées. grinrip fait cette recherche lui-même, langue par langue
-(forced_search.py). Le preset est donc exporté, la recherche y est désactivée,
-puis il est réimporté à chaque appel de HandBrakeCLI. Les presets enregistrés de
-HandBrake ne sont pas modifiés.
+The official presets ("Fast 1080p30"…) run by themselves a search for the
+subtitles of foreign-language passages, for the language of the first audio
+track only, and add the track found, unnamed and enabled by default, on top of
+the ones requested. grinrip does this search itself, language by language
+(forced_search.py). The preset is therefore exported, the search is turned off
+in it, then it is imported again at each call to HandBrakeCLI. HandBrake's
+saved presets are not modified.
 """
 
 import json
@@ -24,18 +24,18 @@ def export_command(preset: str, path: Path) -> list[str]:
 
 
 def without_search(text: str) -> str:
-    """Preset exporté (JSON) dont la recherche automatique est désactivée ; lève ValueError s'il est vide."""
+    """Exported preset (JSON) with its automatic search turned off; raise ValueError if it is empty."""
     data = json.loads(text)
     presets = data.get("PresetList") if isinstance(data, dict) else None
     if not presets:
-        raise ValueError("aucun preset dans le fichier exporté")
+        raise ValueError("no preset in the exported file")
     for preset in presets:
         preset[SEARCH_KEY] = False
     return json.dumps(data, indent=1, ensure_ascii=False)
 
 
 def prepare_preset(preset: str, path: Path, run: Runner = run_command) -> list[str]:
-    """Écrit le preset de grinrip dans `path` ; renvoie les options de HandBrakeCLI qui l'utilisent."""
+    """Write grinrip's preset to `path`; return the HandBrakeCLI options that use it."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.unlink(missing_ok=True)
     run(export_command(preset, path))

@@ -1,4 +1,4 @@
-"""Copie réelle vers le disque réseau (interface NetworkCopy de services.py), par ssh."""
+"""Real copy to the network disk (NetworkCopy interface of services.py), over ssh."""
 
 from pathlib import Path
 

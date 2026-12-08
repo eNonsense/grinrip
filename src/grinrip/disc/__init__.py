@@ -1,1 +1,1 @@
-"""Le disque : lecteur, analyse du DVD, choix des titres, refus récents."""
+"""The disc: drive, DVD scan, choice of titles, recent refusals."""

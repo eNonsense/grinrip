@@ -1,7 +1,7 @@
-"""Encodage de tous les titres choisis, dans une seule fenêtre de progression.
+"""Encoding of all the chosen titles, in a single progress window.
 
-Pour chaque titre : recherche des sous-titres forcés de chaque langue audio gardée
-(forced_search.py), puis encodage avec les pistes ainsi fixées.
+For each title: search for the forced subtitles of each audio language kept
+(forced_search.py), then encoding with the tracks thus set.
 """
 
 import logging
@@ -21,19 +21,19 @@ from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search
 
 logger = logging.getLogger("grinrip")
 
-SEARCH_SHARE = 0.1  # part de l'avancement d'un titre pour chaque recherche (rapide : rien n'est encodé)
+SEARCH_SHARE = 0.1  # share of a title's progress for each search (fast: nothing is encoded)
 SEARCH_REMAINING_TEXT = "Temps restant : calculé dès le début de l'encodage"
 
-# Avancement du titre (0 à 100), texte, recherche en cours ? → False pour annuler.
+# Progress of the title (0 to 100), text, search in progress? → False to cancel.
 TitleProgress = Callable[[float, str, bool], bool]
 
 
 def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config,
                 excerpt_seconds: int | None, log_dir: Path, ui: UserInterface, handbrake: HandBrake) -> None:
-    """Encode les titres l'un après l'autre.
+    """Encode the titles one after the other.
 
-    Pendant les recherches, bien plus rapides que l'encodage, l'estimation du
-    temps restant est suspendue : elle serait très optimiste.
+    During the searches, much faster than encoding, the estimate of the
+    remaining time is suspended: it would be far too optimistic.
     """
     preset_options = handbrake.prepare_preset(config.preset, log_dir / "preset.json")
     log_path = log_dir / "handbrake.log"
@@ -61,18 +61,18 @@ def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config
                                      config.encoder_preset, output, excerpt_seconds)
 
             handbrake.encode(command_for, job.output, on_progress, log_path)
-            logger.info("Terminé : %s", job.output)
+            logger.info("Done: %s", job.output)
 
 
 def forced_languages(selection: TrackSelection) -> list[str]:
-    """Langues dont les sous-titres forcés sont à chercher, dans l'ordre des pistes audio."""
+    """Languages whose forced subtitles are to be searched for, in the order of the audio tracks."""
     return [output.source.language for output in selection.subtitles if output.forced]
 
 
 def find_forced_subtitles(mount_point: Path, job: RipJob, preset_options: list[str],
                           excerpt_seconds: int | None, log_dir: Path, show: TitleProgress,
                           handbrake: HandBrake) -> TrackSelection:
-    """Cherche les sous-titres forcés de chaque langue audio gardée ; renvoie les pistes à encoder."""
+    """Search for the forced subtitles of each audio language kept; return the tracks to encode."""
     found: dict[str, ForcedTrack | None] = {}
     for position, language in enumerate(forced_languages(job.selection)):
         audio = next(track for track in job.selection.audio if track.language == language)
@@ -84,13 +84,13 @@ def find_forced_subtitles(mount_point: Path, job: RipJob, preset_options: list[s
             return show((position + percent / 100) * SEARCH_SHARE * 100, text, True)
 
         found[language] = handbrake.search_forced(command, output, log_dir / "handbrake.log", on_search)
-        logger.info("Sous-titres forcés (%s) : %s", language, describe_forced(found[language]))
+        logger.info("Forced subtitles (%s): %s", language, describe_forced(found[language]))
     subtitles = apply_forced_search(list(job.selection.subtitles), job.title.subtitles, found)
     return replace(job.selection, subtitles=tuple(subtitles))
 
 
 def describe_forced(track: ForcedTrack | None) -> str:
     if track is None:
-        return "aucun, pas de piste forcée"
-    kind = "images marquées « forcées »" if track.flagged_only else "piste dédiée, gardée entière"
-    return f"piste {track.number} du DVD ({kind})"
+        return "none, no forced track"
+    kind = "images flagged as forced" if track.flagged_only else "dedicated track, kept whole"
+    return f"DVD track {track.number} ({kind})"

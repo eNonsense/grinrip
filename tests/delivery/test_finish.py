@@ -1,4 +1,4 @@
-"""Tests de la fin du rip (delivery/finish.py) : dossier à ouvrir ; Thunar (system/file_manager.py)."""
+"""Tests of the end of the rip (delivery/finish.py): folder to open; Thunar (system/file_manager.py)."""
 
 import unittest
 from dataclasses import replace

@@ -1,88 +1,88 @@
 # Grinrip
 
-Rip automatique de DVD vidéo sous Linux Mint (Xfce), avec HandBrakeCLI.
+Automatic video DVD ripping on Linux Mint (Xfce), with HandBrakeCLI.
 
-Insérez un DVD : grinrip propose de le ripper, encode le film en MKV avec les bonnes pistes audio et de sous-titres, éjecte le disque, puis copie le fichier sur un disque réseau si vous l'avez demandé.
+Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right audio and subtitle tracks, ejects the disc, then copies the file to a network disk if you asked for it.
 
-## Fonctionnement
+## How it works
 
-1. **Insertion du DVD.** Le gestionnaire de volumes de Xfce (thunar-volman) lance grinrip. Un CD audio ou un disque de données est ignoré.
-2. **Question.** Une fenêtre demande « Voulez-vous le ripper ? », avec un décompte. Sans réponse au bout de 30 secondes, le rip démarre ; « Non » arrête tout.
-3. **Choix des titres.** Seul le film principal est rippé. Un DVD de série (au moins deux titres de 20 minutes ou plus) est rippé en entier, un fichier par épisode.
-4. **Langue d'origine.** Elle est cherchée sur TMDb d'après le nom du DVD, ou déduite des pistes du disque sans clé TMDb.
-5. **Pistes gardées.**
-   - Audio : la version originale en premier (piste par défaut), puis la langue de doublage (français par défaut). L'audiodescription est exclue.
-   - Sous-titres : les langues choisies, les sous-titres pour sourds et malentendants, et une piste « forcés » par langue audio. Celle de la VO s'affiche d'office pour les passages en langue étrangère.
-6. **Encodage.** Une fenêtre affiche la progression et le temps restant ; « Annuler » arrête l'encodage et supprime le fichier en cours. Le fichier s'appelle `NOM_DU_DVD.mkv`, ou `NOM_DU_DVD_E01.mkv`, `_E02`… pour une série.
-7. **Fin.** Le DVD est éjecté, puis le film est copié sur le disque réseau si la copie est activée. Le fichier local est toujours conservé. Le dossier des films s'ouvre ensuite dans Thunar (réglage `open_destination`) : celui du disque réseau après une copie réussie, sinon le dossier local.
+1. **DVD insertion.** The Xfce volume manager (thunar-volman) starts grinrip. An audio CD or a data disc is ignored.
+2. **Rip question.** A window asks "Voulez-vous le ripper ?" ("Do you want to rip it?"), with a countdown. With no answer after 30 seconds, the rip starts; "Non" ("No") stops everything.
+3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
+4. **Original language.** It is looked up on TMDb from the DVD name, or worked out from the disc's tracks if there is no TMDb key.
+5. **Tracks kept.**
+   - Audio: the original language first (default track), then the dubbing language (French by default). Audio description is excluded.
+   - Subtitles: the chosen languages, subtitles for the deaf and hard of hearing (SDH), and one forced subtitles track for each audio language. The original-language one is shown automatically for passages in a foreign language.
+6. **Encoding.** A window shows the progress and the time remaining; "Annuler" ("Cancel") stops the encoding and deletes the file in progress. The file is named `NOM_DU_DVD.mkv` (the DVD name), or `NOM_DU_DVD_E01.mkv`, `_E02`… for a series.
+7. **End.** The DVD is ejected, then the film is copied to the network disk if copying is enabled. The local file is always kept. The films folder then opens in Thunar (setting `open_destination`): the network disk's folder after a successful copy, otherwise the local folder.
 
-Quand la copie est activée, grinrip vérifie, une fois le DVD vidéo reconnu et analysé, que le dossier du disque réseau est joignable. Sinon, il s'arrête avant la question, éjecte le DVD et explique comment désactiver la copie ou corriger ses paramètres.
+When copying is enabled, grinrip checks, once the video DVD has been recognised and analysed, that the network disk's folder can be reached. If not, it stops before the rip question, ejects the DVD and explains how to disable copying or fix its settings.
 
-En cas d'erreur, le DVD est éjecté et une fenêtre indique la cause et le journal à consulter : `~/.cache/grinrip/grinrip.log`.
+If an error occurs, the DVD is ejected and a window shows the cause and the log to read: `~/.cache/grinrip/grinrip.log`.
 
 ## Installation
 
-Prérequis : Linux Mint avec Xfce et Python 3.12. Aucun paquet pip n'est nécessaire.
+Requirements: Linux Mint with Xfce and Python 3.12. No pip package is needed.
 
 ```bash
-python3 src/grinrip.py check   # vérifie les dépendances et donne la commande apt pour celles qui manquent
-python3 src/grinrip.py setup   # installe ce qui manque, règle thunar-volman, crée ~/.grinrip_config et l'entrée de menu
+python3 src/grinrip.py check   # checks the dependencies and gives the apt command for the missing ones
+python3 src/grinrip.py setup   # installs what is missing, configures thunar-volman, creates ~/.grinrip_config and the menu entry
 ```
 
-`setup` demande confirmation avant toute commande `sudo` et garde l'ancien réglage de thunar-volman. Pour le restaurer et retirer l'entrée de menu :
+`setup` asks for confirmation before any `sudo` command and keeps the previous thunar-volman setting. To restore it and remove the menu entry:
 
 ```bash
 python3 src/grinrip.py setup --undo
 ```
 
-Les dépendances : `handbrake-cli`, `libdvd-pkg` (lecture des DVD protégés), `python3-gi` et `gir1.2-gtk-3.0` (fenêtres GTK), `eject`, `xfconf`, `thunar-volman`, et `openssh-client` ou `rsync` si la copie réseau est activée.
+The dependencies: `handbrake-cli`, `libdvd-pkg` (reading protected DVDs), `python3-gi` and `gir1.2-gtk-3.0` (GTK windows), `eject`, `xfconf`, `thunar-volman`, and `openssh-client` or `rsync` if network copy is enabled.
 
-## Commandes
+## Commands
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `grinrip.py check` | Vérifier les dépendances et la configuration. |
-| `grinrip.py config` | Modifier la configuration dans une fenêtre. |
-| `grinrip.py setup [--undo]` | Installer, ou désinstaller (entrée de menu, ancien réglage de thunar-volman). |
-| `grinrip.py rip <point de montage>` | Ripper le DVD monté (c'est ce que lance thunar-volman). |
-| `grinrip.py rip <point de montage> --extrait 60` | N'encoder que les 60 premières secondes de chaque titre, pour essayer. |
-| `grinrip.py scan <point de montage>` | Afficher les titres et les pistes du DVD, sans rien encoder. |
+| `grinrip.py check` | Check the dependencies and the configuration. |
+| `grinrip.py config` | Edit the configuration in a window. |
+| `grinrip.py setup [--undo]` | Install, or uninstall (menu entry, previous thunar-volman setting). |
+| `grinrip.py rip <mount point>` | Rip the mounted DVD (this is what thunar-volman runs). |
+| `grinrip.py rip <mount point> --extrait 60` | Encode only the first 60 seconds of each title, as a test. |
+| `grinrip.py scan <mount point>` | Show the DVD's titles and tracks, without encoding anything. |
 
-Toutes acceptent `--config FICHIER` pour utiliser un autre fichier que `~/.grinrip_config`.
+All of them accept `--config FILE` to use a file other than `~/.grinrip_config`.
 
 ## Configuration
 
-La configuration se modifie dans la fenêtre « Grinrip – Configuration » : menu des applications (Paramètres), commande `grinrip.py config`, ou bouton « Modifier la configuration » d'un message d'erreur de configuration. Seules les lignes modifiées changent dans le fichier, après une copie de sauvegarde `.bak`.
+The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip.py config` command, or with the "Modifier la configuration" ("Edit the configuration") button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
 
-Le fichier `~/.grinrip_config` (format INI) est créé par `setup` avec ses valeurs par défaut et des commentaires. Il n'est jamais écrasé. Un réglage supprimé reprend sa valeur par défaut ; un réglage inconnu, par exemple une faute de frappe, provoque une erreur claire.
+The `~/.grinrip_config` file (INI format) is created by `setup` with its default values and comments. It is never overwritten. A deleted setting goes back to its default value; an unknown setting, for example a typo, causes a clear error.
 
-| Section | Réglage | Défaut | Rôle |
+| Section | Setting | Default | Purpose |
 |---|---|---|---|
-| `[general]` | `destination` | `~/Vidéos/grinrip` | Dossier des films rippés. |
-| | `dialog_timeout` | `30` | Délai de la question, en secondes. |
-| | `episode_min_minutes` | `20` | Durée minimale d'un épisode de série. |
-| | `open_destination` | `yes` | Ouvrir le dossier des films dans Thunar à la fin. |
-| `[encoding]` | `preset` | `Fast 1080p30` | Preset HandBrake. |
-| | `encoder_preset` | `fast` | Vitesse de x264 : `veryfast` va plus vite mais donne un fichier plus gros. |
-| `[audio]` | `dub_language` | `fr` | Langue de doublage ajoutée après la VO. |
-| | `fallback_language` | `en` | Langue ajoutée si le DVD n'a pas la langue de doublage. |
-| `[subtitles]` | `languages` | `fr, en` | Langues de sous-titres gardées, dans l'ordre. |
-| | `hearing_impaired` | `yes` | Garder les sous-titres pour sourds et malentendants. |
-| | `forced` | `yes` | Ajouter les pistes de sous-titres forcés. |
-| `[tmdb]` | `api_key` | vide | Clé API TMDb pour trouver la langue d'origine. |
-| `[transfer]` | `enabled` | `no` | Copier les films sur un disque réseau. |
-| | `method` | `rsync` | `rsync`, `scp` ou `sftp`. |
-| | `host` | vide | Serveur : `utilisateur@serveur` ou nom déclaré dans `~/.ssh/config`. |
-| | `port` | vide | Port SSH ; vide : celui de `~/.ssh/config`, sinon 22. |
-| | `remote_path` | vide | Dossier de destination sur le serveur. |
+| `[general]` | `destination` | `~/Vidéos/grinrip` | Folder for the ripped films. |
+| | `dialog_timeout` | `30` | Time allowed for the rip question, in seconds. |
+| | `episode_min_minutes` | `20` | Minimum length of a series episode. |
+| | `open_destination` | `yes` | Open the films folder in Thunar at the end. |
+| `[encoding]` | `preset` | `Fast 1080p30` | HandBrake preset. |
+| | `encoder_preset` | `fast` | x264 speed: `veryfast` is faster but gives a bigger file. |
+| `[audio]` | `dub_language` | `fr` | Dubbing language added after the original language. |
+| | `fallback_language` | `en` | Language added if the DVD does not have the dubbing language. |
+| `[subtitles]` | `languages` | `fr, en` | Subtitle languages kept, in order. |
+| | `hearing_impaired` | `yes` | Keep the subtitles for the deaf and hard of hearing (SDH). |
+| | `forced` | `yes` | Add the forced subtitles tracks. |
+| `[tmdb]` | `api_key` | empty | TMDb API key, to find the original language. |
+| `[transfer]` | `enabled` | `no` | Copy the films to a network disk. |
+| | `method` | `rsync` | `rsync`, `scp` or `sftp`. |
+| | `host` | empty | Server: `user@server` or a name declared in `~/.ssh/config`. |
+| | `port` | empty | SSH port; empty: the one from `~/.ssh/config`, otherwise 22. |
+| | `remote_path` | empty | Destination folder on the server. |
 
-### Copie vers un disque réseau
+### Copying to a network disk
 
-La copie se fait par clé SSH, sans mot de passe : grinrip tourne sans terminal et ne peut pas en saisir. Créez une clé sans phrase de passe, installez-la sur le serveur, puis vérifiez que `sftp nom_du_serveur` se connecte sans rien demander.
+Copying uses an SSH key, without a password: grinrip runs without a terminal and cannot type one. Create a key without a passphrase, install it on the server, then check that `sftp server_name` connects without asking for anything.
 
-Dans l'éditeur de configuration, l'onglet Copie réseau propose les disques SFTP montés ou en favori dans Thunar pour préremplir ces réglages.
+In the configuration editor, the "Copie réseau" ("Network copy") tab offers the SFTP disks mounted or bookmarked in Thunar to prefill these settings.
 
-Choisissez `method = sftp` si le compte du serveur n'accepte que le SFTP. C'est aussi la méthode la plus sûre : le film est envoyé sous un nom provisoire `.part`, puis renommé une fois complet.
+Choose `method = sftp` if the server account accepts only SFTP. It is also the safest method: the film is sent under a temporary `.part` name, then renamed once complete.
 
 ```ini
 [transfer]
@@ -92,12 +92,12 @@ host = nas
 remote_path = /films
 ```
 
-## Développement
+## Development
 
-Le code est dans `src/` (point d'entrée `src/grinrip.py`, modules dans `src/grinrip/`). Pour lancer les tests :
+The code is in `src/` (entry point `src/grinrip.py`, modules in `src/grinrip/`). To run the tests:
 
 ```bash
 python3 -m unittest discover -s tests -t .
 ```
 
-Pour aller plus loin : [docs/poc-design.md](docs/poc-design.md) décrit le comportement attendu en détail, [PLAN.md](PLAN.md) les étapes de réalisation, et [CLAUDE.md](CLAUDE.md) les conventions de code.
+To go further: [docs/poc-design.md](docs/poc-design.md) (in French) describes the expected behaviour in detail, [PLAN.md](PLAN.md) the development steps, and [CLAUDE.md](CLAUDE.md) the coding conventions.

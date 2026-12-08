@@ -1,4 +1,4 @@
-"""Commande setup : configuration, dépendances, lancement automatique, dossier de destination, menu."""
+"""Setup command: configuration, dependencies, automatic launch, destination folder, menu."""
 
 import subprocess
 import sys
@@ -19,7 +19,7 @@ Output = Callable[[str], None]
 
 
 def ask_yes_no(question: str) -> bool:
-    """Pose une question dans le terminal ; la réponse par défaut est non."""
+    """Ask a question in the terminal; the default answer is no."""
     if not sys.stdin.isatty():
         print(f"{question} Impossible de répondre ici (pas de terminal interactif) :")
         print("lancer la commande vous-même dans un terminal, puis relancer setup.")
@@ -39,7 +39,7 @@ def run_setup(
     backup_path: Path | None = None,
     home: Path | None = None,
 ) -> int:
-    """Installe grinrip pas à pas ; s'arrête à la première étape qui échoue."""
+    """Install grinrip step by step; stop at the first step that fails."""
     if ensure_config_file(config_path):
         out(f"Configuration créée : {config_path}")
     else:
@@ -70,7 +70,7 @@ def run_setup(
 
 def run_undo(xfconf: Xfconf | None = None, backup_path: Path | None = None, out: Output = print,
              home: Path | None = None) -> int:
-    """Retire l'entrée de menu et restaure le lancement automatique d'avant l'installation."""
+    """Remove the menu entry and restore the automatic launch from before the installation."""
     if remove_menu_entry(home):
         out("Entrée « Grinrip – Configuration » retirée du menu des applications.")
     try:

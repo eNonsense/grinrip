@@ -1,4 +1,4 @@
-"""Exécution de l'encodage avec HandBrakeCLI, suivi de la progression et annulation."""
+"""Running the encoding with HandBrakeCLI, progress tracking and cancellation."""
 
 import re
 import subprocess
@@ -9,28 +9,28 @@ from typing import IO
 
 from grinrip.encoding.naming import partial_path
 
-# Exemple de ligne : « Encoding: task 1 of 1, 42.17 % (130.2 fps, avg 128.9 fps, ETA 00h03m12s) »
+# Example line: "Encoding: task 1 of 1, 42.17 % (130.2 fps, avg 128.9 fps, ETA 00h03m12s)"
 PROGRESS_PATTERN = re.compile(r"Encoding: task (\d+) of (\d+), ([\d.]+) %")
 
 
 
 @dataclass(frozen=True)
 class EncodeProgress:
-    percent: float  # avancement de l'encodage du titre, de 0 à 100
+    percent: float  # progress of the title's encoding, from 0 to 100
 
 
-# Reçoit l'avancement ; renvoie False pour annuler l'encodage.
+# Receives the progress; returns False to cancel the encoding.
 ProgressCallback = Callable[[EncodeProgress], bool]
-# Lance HandBrakeCLI : (commande, fichier où écrire son journal) → processus.
+# Starts HandBrakeCLI: (command, file to write its log to) → process.
 Starter = Callable[[list[str], IO[bytes] | None], subprocess.Popen]
 
 
 class EncodeError(Exception):
-    """Échec de l'encodage ; le message est destiné à l'utilisateur."""
+    """Encoding failure; the message is meant for the user."""
 
 
 class EncodeCancelled(Exception):
-    """Encodage annulé par l'utilisateur."""
+    """Encoding cancelled by the user."""
 
 
 def start_handbrake(command: list[str], log: IO[bytes] | None) -> subprocess.Popen:
@@ -44,10 +44,10 @@ def encode_to(
     log_path: Path | None = None,
     start: Starter = start_handbrake,
 ) -> None:
-    """Encode dans NOM.mkv.part, puis renomme en NOM.mkv une fois terminé.
+    """Encode into NAME.mkv.part, then rename it to NAME.mkv once done.
 
-    `command_for` construit la commande pour un fichier de sortie donné. En cas
-    d'échec ou d'annulation, le fichier temporaire est supprimé.
+    `command_for` builds the command for a given output file. On failure or
+    cancellation, the temporary file is deleted.
     """
     partial = partial_path(final_path)
     final_path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,16 +79,16 @@ def _run(command: list[str], on_progress: ProgressCallback, log_path: Path | Non
 
 
 def progress_values(stream: IO[bytes]) -> Iterator[EncodeProgress]:
-    """Avancement du titre ; avec plusieurs tâches (task 1 of 2…), ramené à l'ensemble du titre."""
+    """Progress of the title; with several tasks (task 1 of 2…), scaled to the whole title."""
     for task, count, percent in raw_progress(stream):
         yield EncodeProgress(((task - 1) + percent / 100) / count * 100)
 
 
 def raw_progress(stream: IO[bytes]) -> Iterator[tuple[int, int, float]]:
-    """(tâche, nombre de tâches, pourcentage de la tâche), lus dans la sortie de HandBrakeCLI.
+    """(task, number of tasks, percentage of the task), read from the output of HandBrakeCLI.
 
-    HandBrake réécrit sa ligne de progression avec « \\r » ; les lignes sont donc
-    découpées sur « \\r » comme sur « \\n ».
+    HandBrake rewrites its progress line with "\\r"; the lines are therefore
+    split on "\\r" as well as on "\\n".
     """
     pending = ""
     for chunk in iter(lambda: stream.read1(4096), b""):  # type: ignore[attr-defined]

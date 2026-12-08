@@ -1,4 +1,4 @@
-"""Commande check : vérifie la configuration et les dépendances, et l'affiche."""
+"""Check command: checks the configuration and the dependencies, and prints the result."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -12,7 +12,7 @@ EXIT_BAD_CONFIG = 2
 
 
 def run_check(config_path: Path, out: Callable[[str], None] = print) -> int:
-    """Affiche l'état de la configuration et des dépendances ; renvoie le code de sortie."""
+    """Print the state of the configuration and the dependencies; return the exit code."""
     config = _check_config(config_path, out)
     if config is None:
         return EXIT_BAD_CONFIG

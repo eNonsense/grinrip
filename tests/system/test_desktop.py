@@ -1,4 +1,4 @@
-"""Tests de l'entrée de menu et du lancement de l'éditeur (desktop.py), dans un dossier personnel temporaire."""
+"""Tests of the menu entry and of the editor launch (desktop.py), in a temporary home folder."""
 
 import sys
 import tempfile
@@ -32,7 +32,7 @@ class EntryTest(unittest.TestCase):
             entry = desktop.install_menu_entry(default_config_path(), home)
             self.assertEqual(entry, home / ".local/share/applications/grinrip-config.desktop")
             self.assertEqual(desktop.icon_file(home).read_bytes(), desktop.ICON_PATH.read_bytes())
-            desktop.install_menu_entry(default_config_path(), home)  # une seconde fois : sans erreur
+            desktop.install_menu_entry(default_config_path(), home)  # a second time: no error
             self.assertTrue(desktop.remove_menu_entry(home))
             self.assertFalse(entry.exists() or desktop.icon_file(home).exists())
             self.assertFalse(desktop.remove_menu_entry(home))

@@ -1,4 +1,4 @@
-"""Tests de la recherche TMDb (tmdb.py), avec un faux serveur."""
+"""Tests of the TMDb search (tmdb.py), with a fake server."""
 
 import unittest
 import urllib.error
@@ -11,7 +11,7 @@ BEARER = "eyJhbGciOiJIUzI1NiJ9." + "x" * 60
 
 
 class FakeTmdb:
-    """Répond selon la recherche ; mémorise les requêtes reçues."""
+    """Answers according to the search; remembers the requests received."""
 
     def __init__(self, answers: dict[str, list[dict]] | None = None, error: Exception | None = None) -> None:
         self.answers = answers or {}
@@ -64,7 +64,7 @@ class FindOriginalLanguageTest(unittest.TestCase):
         american_disc = find_original_language("OLDBOY", V3_KEY, ["fr", "en"], FakeTmdb(results))
         self.assertEqual(american_disc.original_language, "en")
         unknown_disc = find_original_language("OLDBOY", V3_KEY, ["de"], FakeTmdb(results))
-        self.assertEqual(unknown_disc.original_language, "en")  # aucun sur le disque : le premier
+        self.assertEqual(unknown_disc.original_language, "en")  # none on the disc: the first one
 
     def test_series(self) -> None:
         tmdb = FakeTmdb({"la casa de papel": [{"media_type": "tv", "name": "La casa de papel", "original_language": "es"}]})
@@ -97,7 +97,7 @@ class FindOriginalLanguageTest(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 tmdb = FakeTmdb(error=error)
                 self.assertIsNone(find_original_language("FILM", V3_KEY, [], tmdb))
-                self.assertEqual(len(tmdb.requests), 1)  # pas de nouvel essai après une erreur
+                self.assertEqual(len(tmdb.requests), 1)  # no new attempt after an error
 
 
 if __name__ == "__main__":

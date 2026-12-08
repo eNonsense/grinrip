@@ -1,16 +1,16 @@
-"""Recherche des sous-titres forcés d'une langue par HandBrake, avant l'encodage.
+"""Search for the forced subtitles of a language by HandBrake, before encoding.
 
-HandBrake sait trouver les sous-titres forcés (« Foreign Audio Search ») : il lit
-toutes les pistes de sous-titres de la langue de la première piste audio et
-retient soit des images marquées « forcées », soit une piste dédiée, utilisée 10 %
-du temps ou moins. Il ne le fait que pour une langue à la fois : grinrip le lance
-donc une fois par langue audio gardée, en mettant cette langue en première piste
-audio, et l'arrête dès que la recherche est finie, avant tout encodage.
+HandBrake can find forced subtitles ("Foreign Audio Search"): it reads all the
+subtitle tracks in the language of the first audio track and picks either
+images flagged as forced, or a dedicated track, used 10 % of the time or less.
+It only does so for one language at a time: grinrip therefore runs it once per
+audio language kept, putting that language as the first audio track, and stops
+it as soon as the search is over, before any encoding.
 
-Le résultat se lit dans le journal de HandBrake (format non documenté, HandBrake 1.7) :
+The result is read in HandBrake's log (undocumented format, HandBrake 1.7):
   Subtitle track 14 (id 0x2ebd) 'English (Wide Screen) [VOBSUB]': 1 hits (0 forced)
   Found a subtitle candidate with id 0x2ebd
-Le numéro « track » commence à 0 : c'est la piste 15 du DVD.
+The "track" number starts at 0: this is DVD track 15.
 """
 
 import re
@@ -23,13 +23,13 @@ from grinrip.tracks.subtitles import ForcedTrack
 CANDIDATE_PATTERN = re.compile(r"Found a subtitle candidate with id (0x[0-9a-fA-F]+)")
 HITS_PATTERN = re.compile(r"Subtitle track (\d+) \(id (0x[0-9a-fA-F]+)\) '.*': (\d+) hits \((\d+) forced\)")
 
-# Reçoit l'avancement de la recherche (0 à 100) ; renvoie False pour annuler.
+# Receives the progress of the search (0 to 100); returns False to cancel.
 SearchProgress = Callable[[float], bool]
 
 
 def search_command(mount_point: Path, title: int, audio_track: int, preset_options: list[str],
                    output: Path, stop_after_seconds: int | None = None) -> list[str]:
-    """Commande qui cherche les sous-titres forcés dans la langue de la piste audio `audio_track`."""
+    """Command that searches for forced subtitles in the language of the audio track `audio_track`."""
     command = [
         "HandBrakeCLI", "--input", str(mount_point), "--title", str(title), *preset_options,
         "--format", "av_mkv", "--output", str(output), "--audio", str(audio_track),
@@ -41,7 +41,7 @@ def search_command(mount_point: Path, title: int, audio_track: int, preset_optio
 
 
 def parse_search_log(text: str) -> ForcedTrack | None:
-    """Piste retenue par HandBrake, lue dans son journal ; None s'il n'en a retenu aucune."""
+    """Track picked by HandBrake, read in its log; None if it picked none."""
     candidates = CANDIDATE_PATTERN.findall(text)
     if not candidates:
         return None
@@ -53,10 +53,10 @@ def parse_search_log(text: str) -> ForcedTrack | None:
 
 def search_forced(command: list[str], output: Path, log_path: Path, on_progress: SearchProgress,
                   start: Starter = start_handbrake) -> ForcedTrack | None:
-    """Lance la recherche et arrête HandBrake dès qu'il passe à l'encodage ; le fichier commencé est supprimé.
+    """Run the search and stop HandBrake as soon as it moves on to encoding; the started file is deleted.
 
-    La recherche est la tâche 1 de 2 ; si HandBrake annonce une seule tâche, il n'avait
-    aucune piste à examiner dans cette langue et commence directement l'encodage.
+    The search is task 1 of 2; if HandBrake announces a single task, it had no
+    track to examine in this language and starts encoding straight away.
     """
     offset = log_path.stat().st_size if log_path.exists() else 0
     stopped = False

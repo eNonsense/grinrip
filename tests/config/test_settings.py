@@ -1,4 +1,4 @@
-"""Tests de la configuration (config/settings.py)."""
+"""Tests of the configuration (config/settings.py)."""
 
 import tempfile
 import unittest
@@ -29,7 +29,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(self.path.read_text(encoding="utf-8"), "[general]\ndialog_timeout = 5\n")
 
     def test_defaults_match_brief(self) -> None:
-        config = load_config(self.path)  # fichier absent : valeurs par défaut
+        config = load_config(self.path)  # missing file: default values
         self.assertEqual(config.destination, Path.home() / "Vidéos" / "grinrip")
         self.assertEqual(config.dialog_timeout, 30)
         self.assertEqual(config.episode_min_minutes, 20)
@@ -59,7 +59,7 @@ class ConfigTest(unittest.TestCase):
         transfer = load_config(self.path).transfer
         self.assertTrue(transfer.enabled)
         self.assertEqual((transfer.method, transfer.host, transfer.remote_path), ("scp", "moi@nas", "/films"))
-        self.assertIsNone(transfer.port)  # vide par défaut : ssh choisit
+        self.assertIsNone(transfer.port)  # empty by default: ssh chooses
 
     def test_transfer_port(self) -> None:
         self.write("[transfer]\nport = 2222\n")

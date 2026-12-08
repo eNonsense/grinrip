@@ -1,4 +1,4 @@
-"""Tests de l'interface (interaction.py, dialogs.py, progress_window.py), sans afficher de fenêtre."""
+"""Tests of the interface (interaction.py, dialogs.py, progress_window.py), without showing any window."""
 
 import io
 import unittest
@@ -13,7 +13,7 @@ from grinrip.ui.progress_window import remaining_text
 
 
 def answering(answer: Answer):
-    """Fausse fenêtre de question : mémorise ce qu'elle affiche et renvoie `answer`."""
+    """Fake rip question window: records what it shows and returns `answer`."""
     calls: list[tuple[str, str, int]] = []
 
     def ask(title: str, text: str, timeout: int) -> Answer:
@@ -25,11 +25,11 @@ def answering(answer: Answer):
 
 
 class FakeProgress:
-    """Faux processus progress_window.py : mémorise ce qu'il reçoit."""
+    """Fake progress_window.py process: records what it receives."""
 
     def __init__(self) -> None:
         self.stdin = io.StringIO()
-        self.received: str | None = None  # contenu reçu, une fois l'entrée fermée
+        self.received: str | None = None  # content received, once the input is closed
         self.exit_code: int | None = None
         self.terminated = False
         self.args: list[str] = []
@@ -38,7 +38,7 @@ class FakeProgress:
         self.args = args
         real_close = self.stdin.close
 
-        def close() -> None:  # fermer l'entrée termine la fenêtre
+        def close() -> None:  # closing the input ends the window
             self.received = self.stdin.getvalue()
             real_close()
             if self.exit_code is None:
@@ -95,7 +95,7 @@ class IconTest(unittest.TestCase):
         self.assertEqual(root.get("viewBox"), "0 0 512 512")
 
     def test_icon_is_loaded_in_small_sizes(self) -> None:
-        """GTK ignore sans erreur une icône trop grande : la plus grande taille doit rester petite."""
+        """GTK ignores a too large icon without an error: the largest size must stay small."""
         self.assertEqual(dialogs.ICON_SIZES, progress_window.ICON_SIZES)
         self.assertLessEqual(max(dialogs.ICON_SIZES), 128)
         from gi.repository import GdkPixbuf
@@ -138,7 +138,7 @@ class ProgressTest(unittest.TestCase):
             window.update(150)
             window.update(-3)
         self.assertEqual(fake.lines(), ["# Titre <1> & suite", "12.8", "100.0", "0.0"])
-        self.assertFalse(fake.terminated)  # fermée proprement, par la fin de son entrée
+        self.assertFalse(fake.terminated)  # closed cleanly, by the end of its input
 
     def test_estimate_pause_and_resume(self) -> None:
         fake = FakeProgress()
@@ -151,7 +151,7 @@ class ProgressTest(unittest.TestCase):
         fake = FakeProgress()
         with interaction.ProgressWindow("Encodage", start=fake) as window:
             self.assertFalse(window.cancelled)
-            fake.exit_code = interaction.PROGRESS_CANCELLED  # « Annuler » confirmé
+            fake.exit_code = interaction.PROGRESS_CANCELLED  # "Cancel" confirmed
             self.assertTrue(window.cancelled)
             window.update(50)
         self.assertEqual(fake.lines(), [])
@@ -159,9 +159,9 @@ class ProgressTest(unittest.TestCase):
     def test_window_failure_is_not_a_cancel(self) -> None:
         fake = FakeProgress()
         with interaction.ProgressWindow("Encodage", start=fake) as window:
-            fake.exit_code = 2  # pas d'affichage graphique
+            fake.exit_code = 2  # no graphical display
             self.assertFalse(window.cancelled)
-            window.update(10)  # ignoré sans erreur
+            window.update(10)  # ignored without an error
 
     def test_remaining_time(self) -> None:
         self.assertEqual(remaining_text(0, 5, 0, 10), "Temps restant : estimation en cours…")

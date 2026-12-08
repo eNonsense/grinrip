@@ -1,9 +1,9 @@
-"""Analyse d'un DVD que le lecteur peut recharger en pleine lecture.
+"""Scan of a DVD that the drive may reload in the middle of reading.
 
-Certains lecteurs « rechargent » un DVD protégé : le système le démonte puis le
-remonte, et thunar-volman relance grinrip. Une analyse faite pendant ce temps
-échoue ou s'arrête en route (titres manquants, film principal erroné) : elle est
-écartée, et c'est le lancement suivant, après le remontage, qui fait le travail.
+Some drives "reload" a protected DVD: the system unmounts it then mounts it
+again, and thunar-volman starts grinrip again. A scan made in the meantime
+fails or stops halfway (missing titles, wrong main film): it is discarded,
+and the next launch, after the remount, does the work.
 """
 
 from pathlib import Path
@@ -13,11 +13,11 @@ from grinrip.services import Drive, HandBrake
 
 
 class DiscVanished(Exception):
-    """DVD démonté pendant l'analyse : son résultat n'est pas fiable."""
+    """DVD unmounted during the scan: its result is not reliable."""
 
 
 def scan_present_disc(mount_point: Path, handbrake: HandBrake, drive: Drive) -> ScanResult:
-    """Analyse le DVD ; lève DiscVanished s'il a été démonté entre-temps (résultat tronqué ou échec)."""
+    """Scan the DVD; raise DiscVanished if it was unmounted in the meantime (truncated result or failure)."""
     try:
         scan = handbrake.scan(mount_point)
     except ScanError as error:
@@ -25,5 +25,5 @@ def scan_present_disc(mount_point: Path, handbrake: HandBrake, drive: Drive) -> 
             raise DiscVanished(str(error)) from error
         raise
     if not drive.is_video_dvd(mount_point):
-        raise DiscVanished("analyse terminée sans le disque")
+        raise DiscVanished("scan finished without the disc")
     return scan

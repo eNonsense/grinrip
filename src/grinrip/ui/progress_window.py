@@ -1,17 +1,17 @@
-"""Fenêtre de progression GTK, lancée comme un processus à part par ui.ProgressWindow.
+"""GTK progress window, started as a separate process by ui.ProgressWindow.
 
-Usage : python3 progress_window.py TITRE TEXTE
+Usage: python3 progress_window.py TITLE TEXT
 
-Lit sur son entrée standard, une commande par ligne :
-  « 42.5 »         pourcentage de la barre (0 à 100) ;
-  « # un texte »   texte affiché sous la barre ;
-  « ~ un texte »   suspend l'estimation du temps restant et affiche ce texte à sa place ;
-  « ~ »            reprend l'estimation, calculée à partir du pourcentage suivant.
-Fin de l'entrée : la fenêtre se ferme (code 0). « Annuler » ou fermeture de la
-fenêtre, après confirmation : code 3 (distinct du code 1 d'un plantage Python).
-Pas d'affichage graphique : code 2.
+Reads its standard input, one command per line:
+  "42.5"         percentage of the bar (0 to 100);
+  "# some text"  text shown under the bar;
+  "~ some text"  suspends the remaining time estimate and shows this text in its place;
+  "~"            resumes the estimate, computed from the next percentage.
+End of input: the window closes (code 0). "Cancel" or closing the window,
+after confirmation: code 3 (distinct from code 1 of a Python crash).
+No graphical display: code 2.
 
-Script autonome (aucun import de grinrip) pour pouvoir être lancé directement.
+Standalone script (no grinrip import) so that it can be started directly.
 """
 
 import os
@@ -29,11 +29,11 @@ EXIT_DONE = 0
 EXIT_NO_DISPLAY = 2
 EXIT_CANCELLED = 3
 ICON_PATH = Path(__file__).with_name("grinrip.svg")
-ICON_SIZES = (16, 24, 32, 48, 64, 128)  # une image de 512 px serait ignorée sans erreur
+ICON_SIZES = (16, 24, 32, 48, 64, 128)  # a 512 px image would be ignored without an error
 
 
 def remaining_text(started: float, now: float, first_percent: float, percent: float) -> str:
-    """Estimation du temps restant, d'après la vitesse observée depuis le premier pourcentage reçu."""
+    """Remaining time estimate, from the speed observed since the first percentage received."""
     if percent - first_percent < 1 or now - started < 10:
         return "Temps restant : estimation en cours…"
     seconds = (now - started) * (100 - percent) / (percent - first_percent)
@@ -44,7 +44,7 @@ def remaining_text(started: float, now: float, first_percent: float, percent: fl
 
 
 def icon_pixbufs(sizes: tuple[int, ...]) -> list[GdkPixbuf.Pixbuf]:
-    """L'icône de Grinrip aux tailles demandées ; liste vide si elle est illisible."""
+    """The Grinrip icon in the requested sizes; empty list if it is unreadable."""
     try:
         return [GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICON_PATH), size, size) for size in sizes]
     except GLib.Error:
@@ -52,7 +52,7 @@ def icon_pixbufs(sizes: tuple[int, ...]) -> list[GdkPixbuf.Pixbuf]:
 
 
 def header_bar(title: str) -> Gtk.HeaderBar:
-    """Barre de titre dessinée par GTK, avec l'icône de Grinrip à gauche du titre."""
+    """Title bar drawn by GTK, with the Grinrip icon left of the title."""
     header = Gtk.HeaderBar(title=title, show_close_button=True)
     for icon in icon_pixbufs((24,)):
         header.pack_start(Gtk.Image.new_from_pixbuf(icon))
@@ -87,7 +87,7 @@ class ProgressApp:
 
     def on_input(self, fd: int, condition: int) -> bool:
         data = os.read(fd, 4096)
-        if not data:  # fin de l'entrée : le travail est terminé
+        if not data:  # end of input: the work is done
             Gtk.main_quit()
             return False
         *lines, self.pending = (self.pending + data).split(b"\n")
@@ -116,14 +116,14 @@ class ProgressApp:
         self.remaining.set_text(remaining_text(self.started, now, self.first_percent, percent))
 
     def set_estimating(self, pause_text: str) -> None:
-        """Texte non vide : estimation suspendue. Vide : estimation reprise à zéro."""
+        """Non-empty text: estimate suspended. Empty: estimate restarted from scratch."""
         self.estimating = not pause_text
         self.started = None
         self.remaining.set_text(pause_text or "Temps restant : estimation en cours…")
 
     def on_close(self, _window: Gtk.Window, _event: object) -> bool:
         self.confirm_cancel()
-        return True  # la fenêtre ne se ferme que si l'annulation est confirmée
+        return True  # the window only closes if the cancellation is confirmed
 
     def confirm_cancel(self) -> None:
         dialog = Gtk.MessageDialog(
@@ -143,7 +143,7 @@ def main() -> int:
     if not Gtk.init_check([])[0]:
         return EXIT_NO_DISPLAY
     icons = icon_pixbufs(ICON_SIZES)
-    if icons:  # sans icône lisible, la fenêtre garde celle du thème
+    if icons:  # without a readable icon, the window keeps the theme's
         Gtk.Window.set_default_icon_list(icons)
     app = ProgressApp(title, text)
     Gtk.main()

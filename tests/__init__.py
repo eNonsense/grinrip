@@ -1,4 +1,4 @@
-"""Tests de grinrip : rend le paquet src/grinrip importable."""
+"""Grinrip tests: make the src/grinrip package importable."""
 
 import sys
 from pathlib import Path

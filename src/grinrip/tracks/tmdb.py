@@ -1,7 +1,7 @@
-"""Recherche de la langue d'origine d'un film ou d'une série sur TMDb (themoviedb.org).
+"""Search for the original language of a film or a series on TMDb (themoviedb.org).
 
-Toute erreur (réseau, clé refusée, film introuvable) donne None : la recherche
-ne doit jamais interrompre le rip.
+Any error (network, key refused, film not found) gives None: the search
+must never interrupt the rip.
 """
 
 import json
@@ -14,23 +14,23 @@ from typing import Any
 
 API_URL = "https://api.themoviedb.org/3/search/multi"
 TIMEOUT_SECONDS = 10
-MAX_RESULTS = 10  # au-delà, les résultats sont trop éloignés de la recherche
+MAX_RESULTS = 10  # beyond that, the results are too far from the search
 
-# Mots fréquents dans les noms de volume, sans rapport avec le titre du film.
+# Common words in volume names, unrelated to the title of the film.
 NOISE_WORDS = {
     "dvd", "disc", "disque", "pal", "ntsc", "ws", "fs", "se", "ce",
     "r1", "r2", "r4", "zone1", "zone2", "fr", "uk", "us", "eu", "fra", "eng",
 }
 NOISE_PATTERN = re.compile(r"^(d|disc|cd|dvd|s|season|saison|vol)\d+$")
 
-# Envoie une requête HTTP (URL, en-têtes) et renvoie la réponse JSON décodée.
+# Sends an HTTP request (URL, headers) and returns the decoded JSON response.
 Fetcher = Callable[[str, dict[str, str]], Any]
 
 
 @dataclass(frozen=True)
 class TmdbMatch:
     title: str
-    original_language: str  # code à deux lettres
+    original_language: str  # two-letter code
 
 
 def fetch_json(url: str, headers: dict[str, str]) -> Any:
@@ -40,7 +40,7 @@ def fetch_json(url: str, headers: dict[str, str]) -> Any:
 
 
 def search_query(volume_name: str) -> str:
-    """Transforme un nom de volume (« STAR_WARS_EP4_PAL ») en recherche (« star wars ep4 »)."""
+    """Turn a volume name ("STAR_WARS_EP4_PAL") into a search query ("star wars ep4")."""
     words = re.split(r"[\s_.\-]+", volume_name.lower())
     return " ".join(w for w in words if w and w not in NOISE_WORDS and not NOISE_PATTERN.match(w))
 
@@ -48,10 +48,10 @@ def search_query(volume_name: str) -> str:
 def find_original_language(
     volume_name: str, api_key: str, disc_languages: list[str], fetch: Fetcher = fetch_json
 ) -> TmdbMatch | None:
-    """Cherche le film ou la série ; en l'absence de résultat, retire le dernier mot et recommence.
+    """Search for the film or series; when there is no result, remove the last word and try again.
 
-    Parmi les résultats, celui dont la langue d'origine est présente sur le disque
-    est préféré : il départage un film et ses remakes (Oldboy 2003, coréen, et 2013, américain).
+    Among the results, the one whose original language is on the disc is
+    preferred: it tells a film from its remakes (Oldboy 2003, Korean, and 2013, American).
     """
     if not api_key:
         return None
@@ -59,7 +59,7 @@ def find_original_language(
     while words:
         try:
             match = best_match(fetch(search_url(" ".join(words), api_key), request_headers(api_key)), disc_languages)
-        except Exception:  # réseau, clé refusée, réponse illisible : on renonce
+        except Exception:  # network, key refused, unreadable response: give up
             return None
         if match:
             return match
@@ -77,7 +77,7 @@ def search_url(query: str, api_key: str) -> str:
 
 
 def request_headers(api_key: str) -> dict[str, str]:
-    """TMDb fournit une clé courte (v3) et un jeton long (« jeton d'accès en lecture ») : les deux sont acceptés."""
+    """TMDb provides a short key (v3) and a long token ("read access token"): both are accepted."""
     headers = {"Accept": "application/json"}
     if _is_bearer_token(api_key):
         headers["Authorization"] = f"Bearer {api_key}"
@@ -89,7 +89,7 @@ def _is_bearer_token(api_key: str) -> bool:
 
 
 def best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
-    """Premier film ou série dont la VO est sur le disque ; à défaut, le premier film ou série."""
+    """First film or series whose original language is on the disc; otherwise, the first film or series."""
     matches = [
         TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower())
         for r in response.get("results", [])[:MAX_RESULTS]
@@ -100,7 +100,7 @@ def best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
 
 
 class Tmdb:
-    """TMDb réel, par Internet (interface MovieDatabase de services.py)."""
+    """The real TMDb, over the Internet (MovieDatabase interface of services.py)."""
 
     def find_original_language(self, disc_name: str, api_key: str,
                                disc_languages: list[str]) -> TmdbMatch | None:

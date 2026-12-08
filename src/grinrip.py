@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Point d'entrée de grinrip : python3 src/grinrip.py <commande>."""
+"""Grinrip entry point: python3 src/grinrip.py <command>."""
 
 import sys
 

@@ -1,4 +1,4 @@
-"""Tests de la sélection des sous-titres (subtitles.py), dont les sous-titres forcés."""
+"""Tests of the subtitle selection (subtitles.py), including forced subtitles."""
 
 import unittest
 
@@ -11,7 +11,7 @@ def s(number: int, language: str, sdh: bool = False, forced: bool = False, comme
 
 
 def outputs(subtitles: tuple[SubtitleTrack, ...], audio: list[str], sdh: bool = True, forced: bool = True) -> list[tuple]:
-    """(n° de piste, forcés uniquement, par défaut) pour chaque piste produite."""
+    """(track number, forced only, default) for each output track."""
     return [(o.source.number, o.forced_only, o.default)
             for o in select_subtitles(subtitles, ("fr", "en"), sdh, forced, audio)]
 
@@ -36,12 +36,12 @@ class NormalSubtitlesTest(unittest.TestCase):
 
 class ForcedSubtitlesTest(unittest.TestCase):
     def test_one_forced_track_per_audio_language_vo_by_default(self) -> None:
-        # Film coréen : audio ko (VO) puis fr ; sous-titres ko, fr, en sur le disque.
+        # Korean film: audio ko (original language) then fr; subtitles ko, fr, en on the disc.
         subtitles = (s(1, "ko"), s(2, "fr"), s(3, "en"))
         self.assertEqual(outputs(subtitles, ["ko", "fr"]), [
-            (2, False, False), (3, False, False),  # normaux : fr, en
-            (1, True, True),  # forcés de la VO, affichés d'office avec l'audio par défaut
-            (2, True, False),  # forcés français, pour l'écoute en français
+            (2, False, False), (3, False, False),  # normal ones: fr, en
+            (1, True, True),  # forced ones of the original language, shown automatically with the default audio
+            (2, True, False),  # French forced ones, for listening in French
         ])
 
     def test_audio_language_without_subtitles(self) -> None:
@@ -61,7 +61,7 @@ class ForcedSubtitlesTest(unittest.TestCase):
 
 
 class ForcedSearchTest(unittest.TestCase):
-    """Deadpool : piste 1 (anglais complet), 3 (français complet), 15 et 17 (forcés dédiés, non marqués)."""
+    """Deadpool: track 1 (full English), 3 (full French), 15 and 17 (dedicated forced ones, not flagged)."""
 
     def setUp(self) -> None:
         self.subtitles = (s(1, "en"), s(3, "fr"), s(15, "en"), s(17, "fr"))

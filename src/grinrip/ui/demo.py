@@ -1,4 +1,4 @@
-"""Commande cachée demo-ui : affiche chaque boîte de dialogue pour les tester à la main."""
+"""Hidden demo-ui command: shows each dialog to test them by hand."""
 
 import time
 

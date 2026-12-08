@@ -1,9 +1,9 @@
-"""Gestionnaire de fichiers réel (interface FileManager de services.py) : Thunar.
+"""Real file manager (FileManager interface of services.py): Thunar.
 
-Thunar plutôt que xdg-open : selon le système, xdg-open peut confier les
-dossiers à un autre programme (analyseur de disque…). Thunar ouvre aussi les
-adresses sftp:// avec la clé SSH, grâce à GVFS. L'étape 25 choisira le
-gestionnaire de fichiers du bureau en cours.
+Thunar rather than xdg-open: depending on the system, xdg-open may hand
+folders to another program (disk usage analyzer…). Thunar also opens sftp://
+addresses with the SSH key, thanks to GVFS. Step 25 will choose the file
+manager of the current desktop.
 """
 
 from collections.abc import Callable

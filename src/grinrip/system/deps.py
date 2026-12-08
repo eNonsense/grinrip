@@ -1,4 +1,4 @@
-"""Vérification des dépendances externes : commandes et bibliothèques système."""
+"""Check of the external dependencies: commands and system libraries."""
 
 import ctypes.util
 import importlib.util
@@ -12,16 +12,16 @@ from grinrip.config.settings import Config
 
 @dataclass(frozen=True)
 class Dependency:
-    """Un outil externe nécessaire, et le paquet apt qui le fournit."""
+    """A required external tool, and the apt package that provides it."""
 
     name: str
     purpose: str
     package: str
-    command: str | None = None  # commande cherchée dans le PATH
-    library: str | None = None  # bibliothèque cherchée par l'éditeur de liens
-    python_module: str | None = None  # module Python installé par apt (pas par pip)
-    typelib: str | None = None  # description GObject d'une bibliothèque (pour PyGObject)
-    hint: str = ""  # action supplémentaire après l'installation du paquet
+    command: str | None = None  # command looked up in the PATH
+    library: str | None = None  # library looked up by the linker
+    python_module: str | None = None  # Python module installed by apt (not by pip)
+    typelib: str | None = None  # GObject description of a library (for PyGObject)
+    hint: str = ""  # extra action after installing the package
 
 
 BASE_DEPENDENCIES = (
@@ -57,7 +57,7 @@ FILE_MANAGER = Dependency("thunar", "ouverture du dossier des films", "thunar", 
 
 
 def required_dependencies(config: Config) -> list[Dependency]:
-    """Liste les dépendances utiles avec cette configuration."""
+    """List the dependencies needed with this configuration."""
     dependencies = list(BASE_DEPENDENCIES)
     if config.transfer.enabled:
         dependencies.extend(TRANSFER_DEPENDENCIES[config.transfer.method])
@@ -99,6 +99,6 @@ def find_missing(dependencies: list[Dependency], **lookups: Callable[[str], str 
 
 
 def install_command(missing: list[Dependency]) -> list[str]:
-    """Commande apt qui installe les paquets manquants (sans doublon, dans l'ordre)."""
+    """Apt command that installs the missing packages (no duplicates, in order)."""
     packages = list(dict.fromkeys(dependency.package for dependency in missing))
     return ["sudo", "apt", "install", *packages]

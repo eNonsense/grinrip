@@ -1,16 +1,16 @@
-"""Sélection des pistes de sous-titres, dont les sous-titres forcés.
+"""Selection of the subtitle tracks, including forced subtitles.
 
-Sous-titres forcés : quand un personnage parle une autre langue que celle de la
-piste audio, le DVD affiche automatiquement la traduction, même sous-titres
-désactivés. Sur le DVD, ce sont soit des images marquées « forcées » dans la piste
-de sous-titres de la langue audio, soit une piste dédiée, presque vide et non
-marquée. Pour garder ce fonctionnement, on ajoute pour chaque langue audio
-conservée une piste « (forcés) » ; celle de la VO est activée par défaut, pour
-s'afficher d'elle-même avec la piste audio par défaut. La piste qui les porte est
-d'abord supposée (select_subtitles), puis fixée par la recherche de HandBrake
-(apply_forced_search ; voir forced_search.py).
+Forced subtitles: when a character speaks a language other than that of the
+audio track, the DVD shows the translation automatically, even with subtitles
+turned off. On the DVD, they are either images flagged as forced in the subtitle
+track of the audio language, or a dedicated track, almost empty and not flagged.
+To keep this behaviour, a "(forcés)" track is added for each audio language
+kept; the one of the original language is enabled by default, so that it shows
+by itself with the default audio track. The track that carries them is first
+assumed (select_subtitles), then set by HandBrake's search
+(apply_forced_search; see forced_search.py).
 
-Logique pure : aucun appel externe.
+Pure logic: no external call.
 """
 
 from dataclasses import dataclass, replace
@@ -20,20 +20,20 @@ from grinrip.disc.scan import SubtitleTrack
 
 @dataclass(frozen=True)
 class SubtitleOutput:
-    """Une piste de sous-titres du fichier produit."""
+    """A subtitle track of the output file."""
 
     source: SubtitleTrack
-    forced: bool = False  # piste des sous-titres forcés d'une langue audio, nommée « (forcés) »
-    forced_only: bool = False  # ne garder de la source que les images marquées « forcées »
-    default: bool = False  # affichée automatiquement à la lecture
+    forced: bool = False  # forced subtitle track of an audio language, named "(forcés)"
+    forced_only: bool = False  # keep only the images of the source that are flagged as forced
+    default: bool = False  # shown automatically during playback
 
 
 @dataclass(frozen=True)
 class ForcedTrack:
-    """Piste du DVD qui porte les sous-titres forcés d'une langue, trouvée par HandBrake."""
+    """DVD track that carries the forced subtitles of a language, found by HandBrake."""
 
-    number: int  # numéro de piste du DVD (à partir de 1)
-    flagged_only: bool  # images marquées « forcées » d'une piste complète ; sinon piste dédiée, gardée entière
+    number: int  # DVD track number (starting at 1)
+    flagged_only: bool  # images flagged as forced in a full track; otherwise dedicated track, kept whole
 
 
 def select_subtitles(
@@ -43,9 +43,9 @@ def select_subtitles(
     forced: bool,
     audio_languages: list[str],
 ) -> list[SubtitleOutput]:
-    """Ordre : normaux par langue, puis pour malentendants, puis forcés par langue audio.
+    """Order: normal ones per language, then SDH, then forced ones per audio language.
 
-    Seule la piste forcée de la VO (première langue audio) est activée par défaut.
+    Only the forced track of the original language (first audio language) is enabled by default.
     """
     usable = [t for t in subtitles if not t.commentary]
     outputs = [SubtitleOutput(t) for t in _per_language(usable, languages, _is_normal)]
@@ -61,10 +61,10 @@ def select_subtitles(
 
 def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[SubtitleTrack, ...],
                         found: dict[str, ForcedTrack | None]) -> list[SubtitleOutput]:
-    """Remplace la piste forcée supposée de chaque langue cherchée par celle trouvée par HandBrake.
+    """Replace the assumed forced track of each searched language with the one found by HandBrake.
 
-    Si HandBrake n'a rien trouvé pour une langue, sa piste forcée est retirée : elle
-    serait vide. Les langues absentes de `found` (non cherchées) gardent la piste supposée.
+    If HandBrake found nothing for a language, its forced track is removed: it
+    would be empty. Languages missing from `found` (not searched) keep the assumed track.
     """
     result = []
     for output in outputs:
@@ -80,10 +80,10 @@ def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[Subtitle
 
 
 def forced_source(subtitles: list[SubtitleTrack], language: str) -> SubtitleTrack | None:
-    """Piste d'où extraire les sous-titres forcés d'une langue.
+    """Track from which to extract the forced subtitles of a language.
 
-    Une piste entièrement marquée « forcée » si le DVD en a une ; sinon la piste
-    normale de cette langue, dont seules les images forcées seront gardées.
+    A track entirely flagged as forced if the DVD has one; otherwise the normal
+    track of this language, of which only the forced images will be kept.
     """
     in_language = [t for t in subtitles if t.language == language]
     for is_kind in (lambda t: t.forced, _is_normal, lambda t: t.hearing_impaired):
@@ -98,7 +98,7 @@ def _is_normal(track: SubtitleTrack) -> bool:
 
 
 def _per_language(subtitles: list[SubtitleTrack], languages: tuple[str, ...], is_kind) -> list[SubtitleTrack]:
-    """Première piste du type voulu pour chaque langue, dans l'ordre des langues."""
+    """First track of the wanted kind for each language, in the order of the languages."""
     selected = []
     for language in languages:
         match = next((t for t in subtitles if t.language == language and is_kind(t)), None)

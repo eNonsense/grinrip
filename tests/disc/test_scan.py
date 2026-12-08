@@ -1,4 +1,4 @@
-"""Tests de l'analyse du DVD (disc/scan.py, disc/report.py, tracks/langcodes.py)."""
+"""Tests of the DVD scan (disc/scan.py, disc/report.py, tracks/langcodes.py)."""
 
 import json
 import unittest
@@ -12,7 +12,7 @@ from tests import FIXTURES
 
 
 def handbrake_output(title_set: dict) -> str:
-    """Sortie HandBrakeCLI simulée : blocs parasites puis le bloc des titres."""
+    """Simulated HandBrakeCLI output: noise blocks then the title block."""
     noise = 'Version: {\n "VersionString": "1.7.2"\n}\nProgress: {\n "State": "SCANNING"\n}\n'
     return noise + "JSON Title Set: " + json.dumps(title_set, indent=4) + "\n"
 
@@ -27,7 +27,7 @@ def title(index: int, minutes: int, audio: list | None = None, subtitles: list |
 
 
 class RealDvdTest(unittest.TestCase):
-    """Sortie enregistrée sur un vrai DVD : 2 épisodes, le n° 2 étant le plus long."""
+    """Output recorded on a real DVD: 2 episodes, number 2 being the longest."""
 
     def setUp(self) -> None:
         output = (FIXTURES / "scan_path_of_the_dragon.txt").read_text(encoding="utf-8")
@@ -54,8 +54,8 @@ class RealDvdTest(unittest.TestCase):
 
 
 class StarWarsDvdTest(unittest.TestCase):
-    """Sortie enregistrée sur un vrai DVD : film en 5.1, piste et sous-titres de commentaire,
-    sous-titres en double (« Wide Screen » et « Letterbox »), petits titres annexes."""
+    """Output recorded on a real DVD: film in 5.1, commentary track and subtitles,
+    duplicate subtitles ("Wide Screen" and "Letterbox"), small extra titles."""
 
     def setUp(self) -> None:
         output = (FIXTURES / "scan_star_wars_episode_v.txt").read_text(encoding="utf-8")
@@ -77,8 +77,8 @@ class StarWarsDvdTest(unittest.TestCase):
 
 
 class DeadpoolDvdTest(unittest.TestCase):
-    """Sortie enregistrée sur un vrai DVD : 33 titres, quatre langues en 5.1, 22 sous-titres
-    (chaque langue en « Wide Screen » et « Letterbox », puis une seconde série en / fr / de / it)."""
+    """Output recorded on a real DVD: 33 titles, four languages in 5.1, 22 subtitles
+    (each language in "Wide Screen" and "Letterbox", then a second series en / fr / de / it)."""
 
     def setUp(self) -> None:
         self.scan = parse_scan_output((FIXTURES / "scan_deadpool.txt").read_text(encoding="utf-8"))

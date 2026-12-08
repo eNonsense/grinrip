@@ -1,414 +1,416 @@
-# Grinrip : plan de réalisation
+# Grinrip: implementation plan
 
-Le plan compte deux versions :
-- **Version 0, preuve de concept (étapes 0 à 18)** : grinrip sur Linux Mint Xfce, lancé depuis les sources. Référence : [docs/poc-design.md](docs/poc-design.md).
-- **Version 1, paquet Debian (étapes 19 à 31)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [docs/package.md](docs/package.md), en plus de poc-design.md.
+The plan covers two versions:
+- **Version 0, proof of concept (steps 0 to 18)**: grinrip on Linux Mint Xfce, run from the sources. Reference: [docs/poc-design.md](docs/poc-design.md).
+- **Version 1, Debian package (steps 19 to 31)**: grinrip installable on Debian-based distributions, on several desktops. Reference: [docs/package.md](docs/package.md), in addition to poc-design.md.
 
-Chaque étape produit un module court et un moyen de le tester. On ne passe à l'étape suivante que lorsque les tests de l'étape en cours passent.
+Each step produces a short module and a way to test it. We only move on to the next step once the tests of the current step pass.
 
-# Version 0 : preuve de concept
+# Version 0: proof of concept
 
-## Arborescence visée
+## Target tree
 
-Arborescence de la version 0. Depuis l'étape 20, les modules sont rangés en sous-paquets : voir cette étape.
+Tree of version 0. Since step 20, the modules are grouped into subpackages: see that step.
 
 ```
 grinrip/
 ├── docs/
-│   ├── poc-design.md     brief de la preuve de concept (ancien grinrip.md)
-│   └── package.md        brief de la version 1
-├── PLAN.md               ce plan
-├── CLAUDE.md             conventions du projet
+│   ├── poc-design.md     brief of the proof of concept (formerly grinrip.md)
+│   └── package.md        brief of version 1
+├── PLAN.md               this plan
+├── CLAUDE.md             project conventions
 ├── src/
-│   ├── grinrip.py        point d'entrée : grinrip.py check | setup | rip <point de montage>
+│   ├── grinrip.py        entry point: grinrip.py check | setup | rip <mount point>
 │   └── grinrip/
 │       ├── __init__.py
-│       ├── cli.py        lecture des arguments, aiguillage vers les commandes
-│       ├── config.py     lecture et création de ~/.grinrip_config
-│       ├── config_template.py  texte du fichier par défaut (source des valeurs par défaut)
-│       ├── config_values.py    lecture typée des valeurs (nombres, oui/non, langues…)
-│       ├── deps.py       vérification des dépendances
-│       ├── check.py      commande check : affichage de l'état de la configuration et des dépendances
-│       ├── install.py    commande setup : dépendances, thunar-volman, configuration
-│       ├── xfconf.py     lecture et écriture des réglages Xfce (xfconf-query)
-│       ├── volman.py     lancement automatique par thunar-volman, sauvegarde et restauration
-│       ├── disc.py       détection d'un DVD vidéo, nom du volume, éjection
-│       ├── ui.py         interface graphique : question, progression, erreur
-│       ├── dialogs.py    fenêtres GTK : question avec décompte, message d'erreur
-│       ├── progress_window.py  fenêtre de progression GTK (processus à part)
-│       ├── scan.py       analyse du DVD avec HandBrakeCLI --scan --json
-│       ├── scan_report.py  commande scan : résumé des pistes (diagnostic)
-│       ├── langcodes.py  codes de langue à trois lettres (DVD) → deux lettres
-│       ├── titles.py     choix des titres à ripper : film principal ou épisodes d'une série
-│       ├── tmdb.py       recherche de la langue d'origine sur TMDb
-│       ├── language.py   choix de la VO (TMDb puis déduction depuis les pistes)
-│       ├── tracks.py     sélection des pistes audio (et réunion avec les sous-titres)
-│       ├── subtitles.py  sélection des sous-titres, dont les pistes « forcés » par langue audio
-│       ├── naming.py     nom du fichier de sortie (numéro si déjà existant)
-│       ├── encode_command.py  construction de la commande HandBrakeCLI
-│       ├── encode.py     exécution de l'encodage, progression, annulation, fichier .part
-│       ├── hb_preset.py  preset de la configuration, réimporté sans sa recherche automatique des sous-titres forcés
-│       ├── forced_search.py  recherche des sous-titres forcés par HandBrake, une passe par langue audio
-│       ├── transfer.py   copie vers le disque réseau (rsync, scp ou sftp) et vérification du dossier distant
-│       ├── encode_jobs.py  encodage de tous les titres, fenêtre de progression
-│       ├── delivery.py   fin du rip : copie des films, ouverture du dossier des films
-│       ├── read_progress.py  avancement d'une copie, lu dans /proc/PID/fdinfo
-│       ├── config_writer.py  modification en place de ~/.grinrip_config (étape 14)
-│       ├── config_fields.py  description des réglages pour l'éditeur (étape 15)
-│       ├── config_window.py  fenêtre GTK de configuration, onglets (étape 16)
-│       ├── config_widgets.py champs GTK selon le type de réglage (étape 16)
-│       ├── network_places.py disques SFTP montés ou en favori dans Thunar, pour préremplir la copie
-│       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
-│       ├── check_button.py   bouton « Tester » et son résultat, test hors du fil de l'interface (étape 17)
-│       ├── desktop.py    entrée de menu, icône et lancement détaché de l'éditeur (étape 18)
-│       ├── disc_scan.py  analyse écartée si le DVD est démonté entre-temps (lecteur qui le recharge)
-│       ├── refusals.py   mémoire du dernier « Non » : DVD remonté non reproposé
-│       └── rip.py        enchaînement du scénario complet
+│       ├── cli.py        argument parsing, dispatch to the commands
+│       ├── config.py     reading and creation of ~/.grinrip_config
+│       ├── config_template.py  text of the default file (source of the default values)
+│       ├── config_values.py    typed reading of the values (numbers, yes/no, languages…)
+│       ├── deps.py       dependency check
+│       ├── check.py      check command: shows the state of the configuration and of the dependencies
+│       ├── install.py    setup command: dependencies, thunar-volman, configuration
+│       ├── xfconf.py     reading and writing of Xfce settings (xfconf-query)
+│       ├── volman.py     automatic launch by thunar-volman, backup and restore
+│       ├── disc.py       video DVD detection, volume name, ejection
+│       ├── ui.py         graphical interface: rip question, progress, error
+│       ├── dialogs.py    GTK windows: rip question with countdown, error message
+│       ├── progress_window.py  GTK progress window (separate process)
+│       ├── scan.py       DVD scan with HandBrakeCLI --scan --json
+│       ├── scan_report.py  scan command: summary of the tracks (diagnostics)
+│       ├── langcodes.py  three-letter language codes (DVD) → two letters
+│       ├── titles.py     choice of the titles to rip: main film or episodes of a series
+│       ├── tmdb.py       original language lookup on TMDb
+│       ├── language.py   choice of the original language (TMDb, then deduction from the tracks)
+│       ├── tracks.py     audio track selection (and merge with the subtitles)
+│       ├── subtitles.py  subtitle selection, including the "(forcés)" (forced) tracks per audio language
+│       ├── naming.py     output file name (number added if it already exists)
+│       ├── encode_command.py  building of the HandBrakeCLI command
+│       ├── encode.py     encoding run, progress, cancellation, .part file
+│       ├── hb_preset.py  preset from the configuration, re-imported without its automatic forced subtitle search
+│       ├── forced_search.py  forced subtitle search by HandBrake, one pass per audio language
+│       ├── transfer.py   copy to the network disk (rsync, scp or sftp) and remote folder check
+│       ├── encode_jobs.py  encoding of all the titles, progress window
+│       ├── delivery.py   end of the rip: copy of the films, opening of the films folder
+│       ├── read_progress.py  progress of a copy, read from /proc/PID/fdinfo
+│       ├── config_writer.py  in-place modification of ~/.grinrip_config (step 14)
+│       ├── config_fields.py  description of the settings for the editor (step 15)
+│       ├── config_window.py  GTK configuration window, tabs (step 16)
+│       ├── config_widgets.py GTK fields by setting type (step 16)
+│       ├── network_places.py SFTP disks mounted or bookmarked in Thunar, to pre-fill the copy
+│       ├── config_checks.py  tests of the TMDb key and of the network disk (step 17)
+│       ├── check_button.py   "Tester" button and its result, test outside the interface thread (step 17)
+│       ├── desktop.py    menu entry, icon and detached launch of the editor (step 18)
+│       ├── disc_scan.py  scan discarded if the DVD is unmounted in the meantime (drive that reloads it)
+│       ├── refusals.py   memory of the last "Non": remounted DVD not offered again
+│       └── rip.py        sequence of the complete scenario
 └── tests/
-    ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD
-    └── test_*.py         un fichier de test par module
+    ├── fixtures/         recorded HandBrakeCLI outputs, fake DVDs
+    └── test_*.py         one test file per module
 ```
 
-Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la racine du projet.
+Running the tests: `python3 -m unittest discover -s tests -t .` from the project root.
 
-## Étapes
+## Steps
 
-### Étape 0 : squelette
+### Step 0: skeleton
 
-- Créer l'arborescence, `src/grinrip.py`, `cli.py` avec les trois sous-commandes vides.
-- **Test :** `python3 src/grinrip.py --help` affiche les sous-commandes ; `python3 -m unittest` s'exécute sans erreur (aucun test).
+- Create the tree, `src/grinrip.py`, `cli.py` with the three empty subcommands.
+- **Test:** `python3 src/grinrip.py --help` shows the subcommands; `python3 -m unittest` runs without error (no tests).
 
-### Étape 1 : configuration (`config.py`)
+### Step 1: configuration (`config.py`)
 
-- Valeurs par défaut de tous les réglages du brief : destination, preset, langues de sous-titres, clé API TMDb, délai de la boîte de dialogue (30 s), copie SFTP (désactivée, hôte, chemin distant, méthode rsync ou scp).
-- Lecture du fichier INI avec `configparser` ; les valeurs absentes prennent la valeur par défaut.
-- Écriture du fichier commenté avec les valeurs par défaut s'il n'existe pas ; jamais d'écrasement d'un fichier existant.
-- **Test (unitaire) :** avec un `HOME` temporaire : création du fichier, relecture, valeur modifiée à la main prise en compte, fichier existant non écrasé.
+- Default values of all the settings of the brief: destination, preset, subtitle languages, TMDb API key, dialog timeout (30 s), SFTP copy (disabled, host, remote path, rsync or scp method).
+- Reading of the INI file with `configparser`; missing values take the default value.
+- Writing of the commented file with the default values if it does not exist; an existing file is never overwritten.
+- **Test (unit):** with a temporary `HOME`: file creation, re-reading, value changed by hand taken into account, existing file not overwritten.
 
-### Étape 2 : vérification des dépendances (`deps.py`, commande `check`)
+### Step 2: dependency check (`deps.py`, `check` command)
 
-- Vérifier la présence de : `HandBrakeCLI`, PyGObject et GTK 3, `eject`, `xfconf-query`, `thunar-volman`, `libdvdcss` (déchiffrement des DVD du commerce), et, si la copie SFTP est activée, `rsync` ou `scp`.
-- Pour chaque manque, indiquer le paquet à installer (par exemple `handbrake-cli`, `libdvd-pkg`).
-- Code de sortie non nul si une dépendance obligatoire manque.
-- **Test (unitaire) :** avec un `PATH` contrôlé, détection d'un outil présent et d'un outil absent.
-- **Test (manuel) :** sur ce PC, `grinrip.py check` doit signaler l'absence de `handbrake-cli` (constatée le 07/12/2026).
+- Check the presence of: `HandBrakeCLI`, PyGObject and GTK 3, `eject`, `xfconf-query`, `thunar-volman`, `libdvdcss` (decryption of commercial DVDs), and, if the SFTP copy is enabled, `rsync` or `scp`.
+- For each missing one, give the package to install (for example `handbrake-cli`, `libdvd-pkg`).
+- Non-zero exit code if a required dependency is missing.
+- **Test (unit):** with a controlled `PATH`, detection of a present tool and of a missing tool.
+- **Test (manual):** on this PC, `grinrip.py check` must report that `handbrake-cli` is missing (observed on 2026-12-07).
 
-### Étape 3 : installation (`install.py`, commande `setup`)
+### Step 3: installation (`install.py`, `setup` command)
 
-- Lancer la vérification de l'étape 2. S'il manque des paquets, afficher la commande `sudo apt install …` et demander confirmation avant de l'exécuter.
-- Configurer thunar-volman avec `xfconf-query` (canal `thunar-volman`) :
-  - canal `thunar` : `/misc-volume-management` à `true` (gestion des volumes par Thunar) ;
-  - `/automount-media/enabled` et `/autoplay-video-cds/enabled` à `true` ;
-  - `/autoplay-video-cds/command` = `python3 <chemin>/src/grinrip.py rip %m` (`%m` : point de montage).
-  - Sauvegarder les anciennes valeurs dans `~/.local/state/grinrip/xfconf-backup.json` pour pouvoir les restaurer (`setup --undo`). Une sauvegarde existante n'est jamais remplacée.
-- Écrire `~/.grinrip_config` s'il n'existe pas (étape 1).
-- Créer le dossier de destination.
-- **Test (manuel) :** `xfconf-query -c thunar-volman -p /autoplay-video-cds/command` affiche la commande grinrip ; `setup --undo` restaure les valeurs d'origine ; un second `setup` ne change rien.
+- Run the check of step 2. If packages are missing, show the `sudo apt install …` command and ask for confirmation before running it.
+- Configure thunar-volman with `xfconf-query` (`thunar-volman` channel):
+  - `thunar` channel: `/misc-volume-management` set to `true` (volume management by Thunar);
+  - `/automount-media/enabled` and `/autoplay-video-cds/enabled` set to `true`;
+  - `/autoplay-video-cds/command` = `python3 <path>/src/grinrip.py rip %m` (`%m`: mount point).
+  - Save the former values to `~/.local/state/grinrip/xfconf-backup.json` so that they can be restored (`setup --undo`). An existing backup is never replaced.
+- Write `~/.grinrip_config` if it does not exist (step 1).
+- Create the destination folder.
+- **Test (manual):** `xfconf-query -c thunar-volman -p /autoplay-video-cds/command` shows the grinrip command; `setup --undo` restores the original values; a second `setup` changes nothing.
 
-### Étape 4 : détection du disque (`disc.py`)
+### Step 4: disc detection (`disc.py`)
 
-- DVD vidéo : présence du dossier `VIDEO_TS` au point de montage ; sinon (CD audio, disque de données), arrêt silencieux.
-- Nom du volume : étiquette du système de fichiers (`lsblk -no LABEL`), nettoyée pour servir de nom de fichier.
-- Périphérique : lu dans `/proc/self/mounts` à partir du point de montage.
-- Éjection : `eject <périphérique>`.
-- **Test (unitaire) :** faux points de montage dans `tests/fixtures` (avec et sans `VIDEO_TS`), nettoyage des noms de volume.
-- **Test (manuel) :** avec un vrai DVD, puis un CD.
+- Video DVD: presence of the `VIDEO_TS` folder at the mount point; otherwise (audio CD, data disc), silent stop.
+- Volume name: file system label (`lsblk -no LABEL`), cleaned up to be used as a file name.
+- Device: read from `/proc/self/mounts` using the mount point.
+- Ejection: `eject <device>`.
+- **Test (unit):** fake mount points in `tests/fixtures` (with and without `VIDEO_TS`), cleanup of volume names.
+- **Test (manual):** with a real DVD, then a CD.
 
-### Étape 5 : boîtes de dialogue (`ui.py`)
+### Step 5: dialogs (`ui.py`)
 
-- Toute l'interface est en GTK 3 (PyGObject) ; zenity, utilisé d'abord, ne savait pas afficher de décompte.
-- Question « Ripper ce DVD ? » avec les boutons Oui et Non et un décompte des secondes restantes (30 s par défaut) : le dépassement du délai vaut acceptation.
-- Fenêtre de progression alimentée par l'encodage, avec estimation du temps restant ; « Annuler » demande confirmation.
-- Message d'erreur.
-- **Test (manuel) :** une commande de démonstration cachée (`grinrip.py demo-ui`) affiche chaque fenêtre ; vérifier Oui, Non et l'absence de réponse.
+- The whole interface is in GTK 3 (PyGObject); zenity, used at first, could not show a countdown.
+- Rip question "Ripper ce DVD ?" ("Rip this DVD?") with the "Oui" ("Yes") and "Non" ("No") buttons and a countdown of the remaining seconds (30 s by default): when the timeout expires, the answer counts as yes.
+- Progress window fed by the encoding, with an estimate of the remaining time; "Annuler" ("Cancel") asks for confirmation.
+- Error message.
+- **Test (manual):** a hidden demo command (`grinrip.py demo-ui`) shows each window; check "Oui", "Non" and no answer.
 
-### Étape 6 : analyse du DVD (`scan.py`)
+### Step 6: DVD scan (`scan.py`)
 
-- `HandBrakeCLI --input <point de montage> --scan --main-feature --json`, puis extraction du titre principal, de ses pistes audio (langue, canaux, attributs dont « commentaire ») et de ses sous-titres (langue, attributs : forcés, malentendants).
-- À vérifier sur de vrais DVD : comment HandBrake signale les pistes de commentaires et les sous-titres pour malentendants.
-- **Test (unitaire) :** sur des sorties JSON enregistrées depuis plusieurs DVD réels, placées dans `tests/fixtures`.
-- **Test (manuel) :** `grinrip.py scan <point de montage>` (commande de diagnostic) affiche le résumé des pistes.
+- `HandBrakeCLI --input <mount point> --scan --main-feature --json`, then extraction of the main title, of its audio tracks (language, channels, attributes including "commentary") and of its subtitles (language, attributes: forced, deaf and hard of hearing).
+- To check on real DVDs: how HandBrake flags commentary tracks and subtitles for the deaf and hard of hearing.
+- **Test (unit):** on JSON outputs recorded from several real DVDs, placed in `tests/fixtures`.
+- **Test (manual):** `grinrip.py scan <mount point>` (diagnostic command) shows the summary of the tracks.
 
-### Étape 6 bis : choix des titres (`titles.py`)
+### Step 6 bis: choice of the titles (`titles.py`)
 
-- L'analyse renvoie tous les titres et le n° du film principal.
-- DVD de série : au moins deux titres ≥ 20 min (réglage `episode_min_minutes`), sans doublons (même durée à 2 s près) ni titres de moins de la moitié du plus long → tous ces titres ; sinon, le film principal.
-- Logique pure.
-- **Test (unitaire) :** film seul, film + making-of, série, faux titres en double (DVD protégé), DVD réel enregistré (deux épisodes).
+- The scan returns all the titles and the number of the main film.
+- Series DVD: at least two titles ≥ 20 min (`episode_min_minutes` setting), without duplicates (same duration within 2 s) or titles shorter than half the longest one → all these titles; otherwise, the main film.
+- Pure logic.
+- **Test (unit):** film alone, film + making-of, series, duplicated fake titles (protected DVD), recorded real DVD (two episodes).
 
-### Étape 7 : langue d'origine (`tmdb.py`, `language.py`)
+### Step 7: original language (`tmdb.py`, `language.py`)
 
-- `tmdb.py` : recherche par nom de volume nettoyé, retour du champ `original_language` ; aucune erreur réseau ne doit interrompre le rip.
-- `language.py` : TMDb, puis déduction depuis les pistes selon les règles du brief.
-- **Test (unitaire) :** tous les cas de déduction du brief (fr+ko, fr+en+es, fr+en, fr seul, aucune des deux, langue TMDb absente du disque) ; TMDb simulé (réponse trouvée, introuvable, erreur réseau).
-- **Test (manuel) :** une recherche réelle avec une clé API.
+- `tmdb.py`: search by cleaned volume name, returns the `original_language` field; no network error may interrupt the rip.
+- `language.py`: TMDb, then deduction from the tracks following the rules of the brief.
+- **Test (unit):** all the deduction cases of the brief (fr+ko, fr+en+es, fr+en, fr alone, neither of the two, TMDb language missing from the disc); simulated TMDb (answer found, not found, network error).
+- **Test (manual):** a real search with an API key.
 
-### Étape 8 : sélection des pistes (`tracks.py`)
+### Step 8: track selection (`tracks.py`)
 
-- Audio : VO en premier et par défaut, français en second, cas « VO française », cas « pas de français », exclusion des commentaires, de l'audiodescription et du 5.1 avec son exception par langue.
-- Sous-titres : français, anglais, puis versions pour malentendants ; forcés conservés ; aucune piste par défaut.
-- Logique pure, sans appel externe.
-- **Test (unitaire) :** un test par règle du brief ; c'est l'étape la plus couverte.
+- Audio: original language first and default, French second, "French original" case, "no French" case, exclusion of commentaries, of audio description and of 5.1 with its per-language exception.
+- Subtitles: French, English, then versions for the deaf and hard of hearing; forced subtitles kept; no default track.
+- Pure logic, no external call.
+- **Test (unit):** one test per rule of the brief; this is the most covered step.
 
-### Étape 9 : nom du fichier (`naming.py`)
+### Step 9: file name (`naming.py`)
 
-- `<destination>/<NOM_DU_VOLUME>.mkv` (`_E01`, `_E02`… pour les épisodes), puis `-2`, `-3`… si le fichier existe.
-- **Test (unitaire) :** dans un dossier temporaire.
+- `<destination>/<VOLUME_NAME>.mkv` (`_E01`, `_E02`… for episodes), then `-2`, `-3`… if the file exists.
+- **Test (unit):** in a temporary folder.
 
-### Étape 10 : encodage (`encode.py`)
+### Step 10: encoding (`encode.py`)
 
-- Construction de la commande HandBrakeCLI : preset « Fast 1080p30 », conteneur MKV, H.264, pistes audio en stéréo, sous-titres VobSub, `--title <n°>` (titre choisi à l'étape 6 bis), sous-titres forcés, aucun sous-titre par défaut.
-- Un encodage par titre pour les DVD de série ; la progression indique l'épisode en cours.
-- Exécution avec lecture de la progression (pourcentage) transmise à `ui.py`.
-- Option de test `--extrait <secondes>` (via `--stop-at`) pour n'encoder que le début du film.
-- **Test (unitaire) :** la commande construite pour des pistes données.
-- **Test (manuel) :** encodage d'un extrait de 60 s, puis vérification des pistes avec `ffprobe` ou VLC.
+- Building of the HandBrakeCLI command: "Fast 1080p30" preset, MKV container, H.264, stereo audio tracks, VobSub subtitles, `--title <number>` (title chosen at step 6 bis), forced subtitles, no default subtitle.
+- One encoding per title for series DVDs; the progress shows the current episode.
+- Run with reading of the progress (percentage) passed on to `ui.py`.
+- Test option `--extrait <seconds>` (through `--stop-at`) to encode only the beginning of the film.
+- **Test (unit):** the command built for given tracks.
+- **Test (manual):** encoding of a 60 s excerpt, then check of the tracks with `ffprobe` or VLC.
 
-### Étape 11 : scénario complet (`rip.py`, commande `rip`)
+### Step 11: complete scenario (`rip.py`, `rip` command)
 
-- Enchaînement : DVD vidéo ? → question → analyse → VO → pistes → nom → encodage → éjection ; en cas d'erreur : éjection et message.
-- Journal dans `~/.cache/grinrip/grinrip.log` pour diagnostiquer les lancements automatiques.
-- **Test (manuel) :** `grinrip.py rip <point de montage>` à la main, puis insertion d'un DVD pour vérifier le lancement par thunar-volman ; tester le refus (« Non ») et une erreur provoquée.
+- Sequence: video DVD? → rip question → scan → original language → tracks → name → encoding → ejection; on error: ejection and message.
+- Log in `~/.cache/grinrip/grinrip.log` to diagnose automatic launches.
+- **Test (manual):** `grinrip.py rip <mount point>` by hand, then insertion of a DVD to check the launch by thunar-volman; test the refusal ("Non") and a deliberately caused error.
 
-### Étape 12 : copie SFTP (`transfer.py`)
+### Step 12: SFTP copy (`transfer.py`)
 
-- Si activée : `rsync -e ssh`, `scp` ou `sftp` (envoi en `.part` puis renommage) vers `hôte:chemin`, par clé SSH, après l'encodage ; le fichier local est conservé ; un échec de copie est signalé sans perdre le fichier.
-- **Test (unitaire) :** la commande construite.
-- Après la reconnaissance et l'analyse du DVD, avant la question : vérification que le dossier distant est joignable (`sftp` + `cd`, ou `ssh test -d` pour rsync) ; sinon échec, avec un message qui propose de désactiver la copie ou de corriger ses paramètres.
-- Étape finale facultative (`open_destination`, activée par défaut) : ouverture du dossier des films dans Thunar, distant (`sftp://hôte/chemin`) si la copie a réussi, local sinon.
-- **Test (manuel) :** copie vers `localhost` ou vers le disque réseau réel.
+- If enabled: `rsync -e ssh`, `scp` or `sftp` (upload as `.part` then rename) to `host:path`, with an SSH key, after the encoding; the local file is kept; a copy failure is reported without losing the file.
+- **Test (unit):** the command built.
+- After the DVD is recognized and scanned, before the rip question: check that the remote folder is reachable (`sftp` + `cd`, or `ssh test -d` for rsync); otherwise failure, with a message that offers to disable the copy or to fix its settings.
+- Optional final step (`open_destination`, enabled by default): opening of the films folder in Thunar, remote (`sftp://host/path`) if the copy succeeded, local otherwise.
+- **Test (manual):** copy to `localhost` or to the real network disk.
 
-### Étape 13 : validation sur d'autres DVD
+### Step 13: validation on other DVDs
 
-À faire une fois toutes les étapes développées. Pour chaque DVD : `grinrip.py scan <point de montage>`, enregistrer la sortie brute de HandBrakeCLI dans `tests/fixtures/`, ajouter un test, puis faire un rip complet.
+To do once all the steps are developed. For each DVD: `grinrip.py scan <mount point>`, save the raw HandBrakeCLI output in `tests/fixtures/`, add a test, then do a complete rip.
 
-- Film avec piste de commentaires : vérifier que HandBrake la signale (attribut `Commentary`).
-- Film avec sous-titres pour sourds et malentendants : vérifier l'attribut `ClosedCaption`.
-- Film avec sous-titres forcés (passages en langue étrangère, par exemple une scène en elfique) : vérifier que la piste « (forcés) » de la VO contient bien ces sous-titres et s'affiche d'office dans VLC et sur la TV, et que celle du français s'affiche quand on la choisit.
-- Film avec piste d'audiodescription : vérifier l'attribut `VisuallyImpaired`.
-- Film avec piste 5.1 : vérifier le nombre de canaux et la conversion en stéréo.
-- Film en VO non anglaise (espagnol, coréen…) et film français : vérifier la langue d'origine (TMDb et déduction).
-- DVD de série : vérifier la détection des épisodes ; DVD protégé à faux titres : vérifier les doublons.
-- Sous-titres forcés dans une piste dédiée, non marquée (Deadpool, pistes 15 à 22) : recherche de HandBrake lancée par grinrip pour chaque langue audio, avant l'encodage ; vérifier les pistes « (forcés) » au visionnage.
-- DVD rechargé par le lecteur pendant l'analyse (Deadpool : démonté puis remonté, grinrip relancé) : pas de seconde question après « Non », analyse tronquée écartée.
-- Film avec making-of de plus de 20 min : vérifier qu'il n'est pas pris pour un épisode.
-- CD audio et disque de données : vérifier que grinrip s'arrête sans rien demander.
+- Film with a commentary track: check that HandBrake flags it (`Commentary` attribute).
+- Film with subtitles for the deaf and hard of hearing: check the `ClosedCaption` attribute.
+- Film with forced subtitles (passages in a foreign language, for example a scene in Elvish): check that the "(forcés)" track of the original language does contain these subtitles and is shown automatically in VLC and on the TV, and that the French one is shown when selected.
+- Film with an audio description track: check the `VisuallyImpaired` attribute.
+- Film with a 5.1 track: check the number of channels and the conversion to stereo.
+- Film whose original language is not English (Spanish, Korean…) and French film: check the original language (TMDb and deduction).
+- Series DVD: check the episode detection; protected DVD with fake titles: check the duplicates.
+- Forced subtitles in a dedicated, unflagged track (Deadpool, tracks 15 to 22): HandBrake search run by grinrip for each audio language, before the encoding; check the "(forcés)" tracks while watching.
+- DVD reloaded by the drive during the scan (Deadpool: unmounted then remounted, grinrip launched again): no second rip question after "Non", truncated scan discarded.
+- Film with a making-of longer than 20 min: check that it is not taken for an episode.
+- Audio CD and data disc: check that grinrip stops without asking anything.
 
-## Éditeur de configuration
+## Configuration editor
 
-Éditeur graphique de `~/.grinrip_config` (voir « Éditeur de configuration » dans le brief). Décisions :
-- lancement par une entrée du menu des applications, par la commande `grinrip.py config` et par un bouton « Modifier la configuration » dans les messages d'erreur qui en dépendent ;
-- enregistrement par modification en place : seules les lignes des réglages modifiés changent, commentaires et ajouts manuels sont conservés, une copie de sauvegarde est faite avant ;
-- fenêtre à onglets, un par section du fichier ;
-- boutons « Tester » pour la clé TMDb et pour le disque réseau.
+Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the brief). Decisions:
+- launched from an entry in the applications menu, by the `grinrip.py config` command and by a "Modifier la configuration" ("Edit configuration") button in the error messages that depend on it;
+- saved by in-place modification: only the lines of the changed settings change, comments and manual additions are kept, a backup copy is made first;
+- window with tabs, one per section of the file;
+- "Tester" ("Test") buttons for the TMDb key and for the network disk.
 
-### Étape 14 : écriture de la configuration (`config_writer.py`)
+### Step 14: writing the configuration (`config_writer.py`)
 
-- Fonction pure : texte du fichier + réglages modifiés → nouveau texte. La valeur est remplacée sur la ligne `clé = valeur` de la bonne section ; un réglage absent est ajouté à la fin de sa section ; une section absente est ajoutée à la fin du fichier. Commentaires, ordre, lignes vides et réglages non modifiés restent identiques, octet pour octet.
-- Le nouveau texte est validé avec les règles de `config.py` (lecture depuis un texte) avant toute écriture : une valeur invalide n'est jamais enregistrée.
-- Écriture : copie de sauvegarde `~/.grinrip_config.bak`, puis écriture dans un fichier temporaire renommé (jamais de fichier à moitié écrit).
-- La règle de CLAUDE.md « ne jamais écraser `~/.grinrip_config` » est précisée : seul l'éditeur le modifie, à la demande explicite de l'utilisateur (« Enregistrer »), en place et après sauvegarde.
-- **Test (unitaire) :** commentaires conservés, valeur modifiée, réglage et section ajoutés, valeur invalide refusée sans écriture, sauvegarde créée, fichier absent créé depuis le modèle.
+- Pure function: file text + changed settings → new text. The value is replaced on the `key = value` line of the right section; a missing setting is added at the end of its section; a missing section is added at the end of the file. Comments, order, blank lines and unchanged settings stay identical, byte for byte.
+- The new text is validated with the rules of `config.py` (reading from a text) before any writing: an invalid value is never saved.
+- Writing: backup copy `~/.grinrip_config.bak`, then writing to a temporary file that is renamed (never a half-written file).
+- The CLAUDE.md rule "never overwrite `~/.grinrip_config`" is made more precise: only the editor modifies it, at the user's explicit request ("Enregistrer" ("Save")), in place and after a backup.
+- **Test (unit):** comments kept, value changed, setting and section added, invalid value refused without writing, backup created, missing file created from the template.
 
-### Étape 15 : description des réglages (`config_fields.py`)
+### Step 15: description of the settings (`config_fields.py`)
 
-- Pour chaque réglage : section, clé, libellé et aide en français (repris des commentaires du modèle), type de champ (dossier, nombre avec bornes et unité, choix dans une liste, oui/non, liste de langues, texte, clé secrète), et conversion valeur ↔ texte du fichier.
-- Logique pure, sans GTK.
-- **Test (unitaire) :** chaque réglage du modèle a une description, et inversement ; aller-retour valeur → texte → valeur pour chaque type.
+- For each setting: section, key, label and help in French (taken from the comments of the template), field type (folder, number with bounds and unit, choice from a list, yes/no, list of languages, text, secret key), and conversion between value and file text.
+- Pure logic, no GTK.
+- **Test (unit):** each setting of the template has a description, and the other way round; round trip value → text → value for each type.
 
-### Étape 16 : fenêtre de configuration (`config_window.py`, `config_widgets.py`)
+### Step 16: configuration window (`config_window.py`, `config_widgets.py`)
 
-- Fenêtre GTK avec l'icône Grinrip : un onglet par section (Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau), un champ par réglage avec son aide en infobulle ; boutons « Annuler » et « Enregistrer ».
-- Champs : sélecteur de dossier, champ numérique, liste déroulante (vitesse d'encodage, méthode de copie, langues), interrupteur, champ masqué pour la clé TMDb.
-- Onglet Copie réseau : les champs sont grisés tant que la copie est désactivée. Un sélecteur propose les disques SFTP montés ou en favori dans Thunar (`network_places.py`) et préremplit serveur, port, dossier et méthode `sftp`. Réglage `port` facultatif (vide : celui de `~/.ssh/config`).
-- À l'enregistrement : validation (étape 14) ; en cas d'erreur, message clair et rien n'est écrit. Fermer avec des modifications non enregistrées demande confirmation.
-- **Test (unitaire) :** lecture et écriture des valeurs des champs, si un affichage est disponible (test ignoré sinon).
-- **Test (manuel) :** modifier chaque type de réglage, enregistrer, relire le fichier (commentaires intacts), puis `grinrip.py check`.
+- GTK window with the Grinrip icon: one tab per section ("Général" ("General"), "Encodage" ("Encoding"), "Audio", "Sous-titres" ("Subtitles"), "TMDb", "Copie réseau" ("Network copy")), one field per setting with its help as a tooltip; "Annuler" and "Enregistrer" buttons.
+- Fields: folder chooser, numeric field, drop-down list (encoding speed, copy method, languages), switch, masked field for the TMDb key.
+- "Copie réseau" tab: the fields are greyed out as long as the copy is disabled. A chooser offers the SFTP disks mounted or bookmarked in Thunar (`network_places.py`) and pre-fills server, port, folder and `sftp` method. Optional `port` setting (empty: the one from `~/.ssh/config`).
+- On save: validation (step 14); on error, a clear message and nothing is written. Closing with unsaved changes asks for confirmation.
+- **Test (unit):** reading and writing of the field values, if a display is available (test skipped otherwise).
+- **Test (manual):** change each type of setting, save, read the file again (comments intact), then `grinrip.py check`.
 
-### Étape 17 : boutons de test (`config_checks.py`)
+### Step 17: test buttons (`config_checks.py`)
 
-- « Tester la clé TMDb » : recherche d'essai ; distingue clé refusée, réseau indisponible et clé valide.
-- « Tester le disque réseau » : même vérification qu'avant un rip (`check_remote`), avec les valeurs saisies, même non enregistrées ; affiche la cause en cas d'échec.
-- Les tests tournent hors du fil de l'interface, qui reste réactive ; le bouton est désactivé pendant le test.
-- **Test (unitaire) :** messages selon les réponses simulées (refus, absence de réseau, succès).
-- **Test (manuel) :** clé TMDb juste puis fausse ; disque réseau joignable puis mauvais dossier.
+- "Tester la clé TMDb" ("Test the TMDb key"): trial search; tells apart a refused key, an unavailable network and a valid key.
+- "Tester le disque réseau" ("Test the network disk"): same check as before a rip (`check_remote`), with the values entered, even unsaved; shows the cause on failure.
+- The tests run outside the interface thread, which stays responsive; the button is disabled during the test.
+- **Test (unit):** messages according to the simulated answers (refusal, no network, success).
+- **Test (manual):** correct then wrong TMDb key; reachable network disk then wrong folder.
 
-### Étape 18 : points d'entrée (`cli.py`, `desktop.py`, `ui.py`)
+### Step 18: entry points (`cli.py`, `desktop.py`, `ui.py`)
 
-- Commande `grinrip.py config` : ouvre la fenêtre.
-- `setup` installe l'entrée de menu « Grinrip – Configuration » (`~/.local/share/applications/`) et l'icône (`~/.local/share/icons/hicolor/scalable/apps/`) ; `setup --undo` les retire.
-- Bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration : configuration invalide et disque réseau injoignable. Il lance l'éditeur dans un processus détaché.
-- **Test (unitaire) :** contenu du fichier `.desktop`, installation et retrait dans un dossier personnel temporaire, bouton présent seulement pour les erreurs concernées.
-- **Test (manuel) :** l'entrée apparaît dans le menu Xfce avec l'icône ; le bouton d'une erreur ouvre l'éditeur.
+- `grinrip.py config` command: opens the window.
+- `setup` installs the "Grinrip – Configuration" menu entry (`~/.local/share/applications/`) and the icon (`~/.local/share/icons/hicolor/scalable/apps/`); `setup --undo` removes them.
+- "Modifier la configuration" button in the error messages related to the configuration: invalid configuration and unreachable network disk. It starts the editor in a detached process.
+- **Test (unit):** content of the `.desktop` file, installation and removal in a temporary home folder, button present only for the relevant errors.
+- **Test (manual):** the entry appears in the Xfce menu with the icon; the button of an error opens the editor.
 
 ---
 
-# Version 1 : paquet Debian
+# Version 1: Debian package
 
-La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie sur le disque réseau et se configure dans une fenêtre, sur Linux Mint Xfce. La version 1 en fait un paquet `.deb` pour les distributions et bureaux visés par [docs/package.md](docs/package.md) : Ubuntu, Linux Mint et Debian ; GNOME, Cinnamon, Xfce, KDE Plasma et MATE.
+The proof of concept is conclusive: grinrip rips, chooses the tracks, copies to the network disk and is configured in a window, on Linux Mint Xfce. Version 1 turns it into a `.deb` package for the distributions and desktops targeted by [docs/package.md](docs/package.md): Ubuntu, Linux Mint and Debian; GNOME, Cinnamon, Xfce, KDE Plasma and MATE.
 
-Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses tests. L'environnement de test déporté (VM de bureau sur un autre PC) est mis en place le plus tard possible, juste avant la publication (étape 30) : jusque-là, tout se teste sur le PC de développement (tests unitaires, conteneurs, Xfce et vrais DVD), et les vérifications manuelles sous les autres bureaux sont regroupées à l'étape 30. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 29).
+Order of the steps: first the foundation (conventions, reorganization, dependency injection), which changes no behaviour; then the language (English, translation); then compatibility (launch, file manager, windows); finally the package and its tests. The remote test environment (desktop VMs on another PC) is set up as late as possible, just before the release (step 30): until then, everything is tested on the development PC (unit tests, containers, Xfce and real DVDs), and the manual checks under the other desktops are grouped in step 30. Step 13 (validation on other DVDs) stays open and continues with version 1 (step 29).
 
-## Tâches prioritaires (avant l'étape 19)
+## Priority tasks (before step 19)
 
-- **Dépôt GitHub :** créer un dépôt GitHub pour grinrip et y pousser les branches `main`, `develop`, `v0` et les étiquettes. État au 09/12/2026 : pas de dépôt distant ; `gh` n'est pas installé sur le PC de développement (paquet `gh` disponible, installation par `sudo` à confirmer) ; aucune clé SSH de ce PC n'est enregistrée sur GitHub. À décider : dépôt public ou privé, compte propriétaire, adresse e-mail des commits (aujourd'hui l'adresse professionnelle, qui deviendrait visible dans un dépôt public).
-- **Développement sur myserver :** faire les développements sur myserver. Le compte existant y est limité au SFTP : il faudra un compte avec un shell (ou au moins git) et y installer les outils (Python 3.12, git, HandBrakeCLI pour les essais).
+- **GitHub repository:** create a GitHub repository for grinrip and push the `main`, `develop`, `v0` branches and the tags to it. Status on 2026-12-09: no remote repository; `gh` is not installed on the development PC (`gh` package available, installation with `sudo` to be confirmed); no SSH key of this PC is registered on GitHub. To decide: public or private repository, owner account, commit e-mail address (currently the work address, which would become visible in a public repository).
+- **Development on myserver:** do the development on myserver. The existing account there is limited to SFTP: an account with a shell (or at least git) will be needed, and the tools must be installed there (Python 3.12, git, HandBrakeCLI for trials).
 
-## Socle
+## Foundation
 
-### Étape 19 : passage à la version 1
+### Step 19: move to version 1
 
-- Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `main` ne reçoit que les versions publiées ; le développement se fait sur `develop`.  `v0` est fusionnée dans `develop`, dont l'historique contient ainsi l'étiquette `v0.9.0`.
-- Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; poc-design.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
-- Numéro de version dans `grinrip/__init__.py` : `1.0.0.dev0` (affiché par `--version`).
-- **Test :** `python3 src/grinrip.py --version` affiche la nouvelle version ; tous les tests passent.
+- Done: the proof of concept is frozen on the `v0` branch, tagged `v0.9.0`; `main` only receives released versions; development happens on `develop`. `v0` is merged into `develop`, whose history thus contains the `v0.9.0` tag.
+- Update of CLAUDE.md: comments and manuals in English, application messages translated with gettext, commit messages in English; only docs/poc-design.md stays in French, PLAN.md and CLAUDE.md are in English; the package replaces the `setup` command.
+- Version number in `grinrip/__init__.py`: `1.0.0.dev0` (shown by `--version`).
+- **Test:** `python3 src/grinrip.py --version` shows the new version; all the tests pass.
 
-### Étape 20 : modules regroupés par domaine
+### Step 20: modules grouped by domain
 
-Réorganisation sans changement de comportement : les modules sont rangés dans des sous-paquets, les tests suivent la même arborescence (`tests/<sous-paquet>/test_<module>.py`, données dans `tests/fixtures/`, chemin partagé par `tests/__init__.py`).
+Reorganization without behaviour change: the modules are grouped into subpackages, the tests follow the same tree (`tests/<subpackage>/test_<module>.py`, data in `tests/fixtures/`, path shared through `tests/__init__.py`).
 
 ```
 src/grinrip/
-├── __init__.py         numéro de version
-├── cli.py              lecture des arguments, aiguillage vers les commandes (assemblera les services, étape 21)
-├── rip.py              enchaînement du scénario complet
+├── __init__.py         version number
+├── cli.py              argument parsing, dispatch to the commands (will assemble the services, step 21)
+├── rip.py              sequence of the complete scenario
 ├── config/             ~/.grinrip_config
-│   ├── settings.py       lecture et création (ancien config.py)
-│   ├── template.py       texte du fichier par défaut
-│   ├── values.py         lecture typée des valeurs
-│   ├── writer.py         modification en place
-│   ├── fields.py         description des réglages pour l'éditeur
-│   └── checks.py         tests de la clé TMDb et du disque réseau
-├── disc/               le disque
-│   ├── drive.py          DVD vidéo ou non, périphérique, nom du volume, éjection (ancien disc.py)
-│   ├── scan.py           analyse avec HandBrakeCLI --scan --json
-│   ├── checked_scan.py   analyse écartée si le DVD est démonté entre-temps (ancien disc_scan.py)
-│   ├── report.py         commande scan (ancien scan_report.py)
-│   ├── titles.py         film principal ou épisodes
-│   └── refusals.py       mémoire du dernier « Non »
-├── tracks/             les pistes
-│   ├── langcodes.py      codes de langue
-│   ├── tmdb.py           langue d'origine sur TMDb
-│   ├── language.py       choix de la VO
-│   ├── selection.py      sélection des pistes audio (ancien tracks.py)
-│   └── subtitles.py      sélection des sous-titres
-├── encoding/           l'encodage
-│   ├── jobs.py           titres à encoder : pistes et fichier de sortie
-│   ├── naming.py         nom du fichier de sortie
-│   ├── preset.py         preset sans recherche automatique des sous-titres forcés (ancien hb_preset.py)
-│   ├── forced_search.py  recherche des sous-titres forcés
-│   ├── command.py        commande HandBrakeCLI (ancien encode_command.py)
-│   ├── encode.py         exécution, progression, annulation
-│   └── run_jobs.py       encodage de tous les titres (ancien encode_jobs.py)
-├── delivery/           fin du rip
-│   ├── transfer.py       copie vers le disque réseau
-│   ├── read_progress.py  avancement d'une copie
-│   ├── network_places.py disques SFTP montés ou en favori
-│   └── finish.py         copie des films, ouverture du dossier (ancien delivery.py)
-├── system/             le système
-│   ├── deps.py, check.py dépendances, commande check
-│   ├── logs.py           journal, instance unique
-│   ├── desktop.py        entrée de menu, lancement détaché de l'éditeur
-│   └── install.py, xfconf.py, volman.py   commande setup (jusqu'à l'étape 27)
-└── ui/                 interface GTK 3
-    ├── interaction.py    question, progression, erreur (ancien ui.py)
-    ├── dialogs.py        fenêtres GTK
-    ├── progress_window.py  fenêtre de progression (processus à part)
-    ├── config_window.py, config_widgets.py, check_button.py   éditeur de configuration
-    ├── demo.py           démonstration des fenêtres (ancien ui_demo.py)
-    └── grinrip.svg       icône
+│   ├── settings.py       reading and creation (formerly config.py)
+│   ├── template.py       text of the default file
+│   ├── values.py         typed reading of the values
+│   ├── writer.py         in-place modification
+│   ├── fields.py         description of the settings for the editor
+│   └── checks.py         tests of the TMDb key and of the network disk
+├── disc/               the disc
+│   ├── drive.py          video DVD or not, device, volume name, ejection (formerly disc.py)
+│   ├── scan.py           scan with HandBrakeCLI --scan --json
+│   ├── checked_scan.py   scan discarded if the DVD is unmounted in the meantime (formerly disc_scan.py)
+│   ├── report.py         scan command (formerly scan_report.py)
+│   ├── titles.py         main film or episodes
+│   └── refusals.py       memory of the last "Non"
+├── tracks/             the tracks
+│   ├── langcodes.py      language codes
+│   ├── tmdb.py           original language on TMDb
+│   ├── language.py       choice of the original language
+│   ├── selection.py      audio track selection (formerly tracks.py)
+│   └── subtitles.py      subtitle selection
+├── encoding/           the encoding
+│   ├── jobs.py           titles to encode: tracks and output file
+│   ├── naming.py         output file name
+│   ├── preset.py         preset without automatic forced subtitle search (formerly hb_preset.py)
+│   ├── forced_search.py  forced subtitle search
+│   ├── command.py        HandBrakeCLI command (formerly encode_command.py)
+│   ├── encode.py         run, progress, cancellation
+│   └── run_jobs.py       encoding of all the titles (formerly encode_jobs.py)
+├── delivery/           end of the rip
+│   ├── transfer.py       copy to the network disk
+│   ├── read_progress.py  progress of a copy
+│   ├── network_places.py SFTP disks mounted or bookmarked
+│   └── finish.py         copy of the films, opening of the folder (formerly delivery.py)
+├── system/             the system
+│   ├── deps.py, check.py dependencies, check command
+│   ├── logs.py           log, single instance
+│   ├── desktop.py        menu entry, detached launch of the editor
+│   └── install.py, xfconf.py, volman.py   setup command (until step 27)
+└── ui/                 GTK 3 interface
+    ├── interaction.py    rip question, progress, error (formerly ui.py)
+    ├── dialogs.py        GTK windows
+    ├── progress_window.py  progress window (separate process)
+    ├── config_window.py, config_widgets.py, check_button.py   configuration editor
+    ├── demo.py           demo of the windows (formerly ui_demo.py)
+    └── grinrip.svg       icon
 ```
 
-- Les noms de modules redondants avec leur paquet sont raccourcis (`config/writer.py` plutôt que `config/config_writer.py`) ; un module importé en entier prend son nouveau nom dans le code (`drive.eject`, `interaction.ask_rip`).
-- La commande lancée par thunar-volman et l'entrée de menu ne changent pas : `src/grinrip.py` reste le point d'entrée.
-- **Test :** tous les tests passent sans autre modification que les imports ; `python3 src/grinrip.py rip <point de montage> --extrait 60` sur un DVD donne le même fichier qu'avant.
+- Module names that repeat their package are shortened (`config/writer.py` rather than `config/config_writer.py`); a module imported as a whole takes its new name in the code (`drive.eject`, `interaction.ask_rip`).
+- The command launched by thunar-volman and the menu entry do not change: `src/grinrip.py` stays the entry point.
+- **Test:** all the tests pass with no change other than the imports; `python3 src/grinrip.py rip <mount point> --extrait 60` on a DVD gives the same file as before.
 
-### Étape 21 : injection de dépendances
+### Step 21: dependency injection
 
-- Chaque outil extérieur est décrit par une interface (`typing.Protocol`) : HandBrakeCLI, lecteur de DVD (montage, éjection), fenêtres, gestionnaire de fichiers, copie réseau, TMDb, horloge.
-- `cli.py` assemble les implémentations réelles et les transmet au scénario ; les tests lui donnent des implémentations factices au lieu de remplacer des fonctions avec `mock.patch`.
-- L'interface graphique n'est plus appelée que par ses interfaces : le passage futur à GTK 4 ne touchera que le paquet `ui`.
-- Réalisation :
-  - `services.py` : une interface par outil (`UserInterface` et `Progress`, `Drive`, `HandBrake`, `NetworkCopy`, `FileManager`, `MovieDatabase`) et l'horloge, réunies dans `Services` ;
-  - implémentations réelles, à côté des fonctions qu'elles enveloppent : `ui/interaction.py` (`GtkInterface`), `disc/drive.py` (`SystemDrive`), `encoding/handbrake.py` (`HandBrakeCli`), `delivery/ssh_copy.py` (`SshCopy`), `system/file_manager.py` (`Thunar`), `tracks/tmdb.py` (`Tmdb`) ; `cli.py` les assemble (`real_services`) ;
-  - `rip.py`, `encoding/run_jobs.py`, `delivery/finish.py` et `disc/checked_scan.py` reçoivent ces services au lieu d'importer les outils ;
-  - implémentations factices dans `tests/fakes.py` ; `tests/test_services.py` vérifie que les implémentations réelles et factices ont les méthodes de leur interface, avec les mêmes paramètres.
-- **Test :** les tests du scénario (`test_rip.py`) n'utilisent plus `mock.patch` ; tous les tests passent.
+- Each external tool is described by an interface (`typing.Protocol`): HandBrakeCLI, DVD drive (mounting, ejection), windows, file manager, network copy, TMDb, clock.
+- `cli.py` assembles the real implementations and passes them to the scenario; the tests give it fake implementations instead of replacing functions with `mock.patch`.
+- The graphical interface is only called through its interfaces: a future move to GTK 4 will only affect the `ui` package.
+- Implementation:
+  - `services.py`: one interface per tool (`UserInterface` and `Progress`, `Drive`, `HandBrake`, `NetworkCopy`, `FileManager`, `MovieDatabase`) and the clock, gathered in `Services`;
+  - real implementations, next to the functions they wrap: `ui/interaction.py` (`GtkInterface`), `disc/drive.py` (`SystemDrive`), `encoding/handbrake.py` (`HandBrakeCli`), `delivery/ssh_copy.py` (`SshCopy`), `system/file_manager.py` (`Thunar`), `tracks/tmdb.py` (`Tmdb`); `cli.py` assembles them (`real_services`);
+  - `rip.py`, `encoding/run_jobs.py`, `delivery/finish.py` and `disc/checked_scan.py` receive these services instead of importing the tools;
+  - fake implementations in `tests/fakes.py`; `tests/test_services.py` checks that the real and fake implementations have the methods of their interface, with the same parameters.
+- **Test:** the scenario tests (`test_rip.py`) no longer use `mock.patch`; all the tests pass.
 
-## Langue
+## Language
 
-### Étape 22 : commentaires et manuels en anglais
+### Step 22: comments and manuals in English
 
-- Commentaires, docstrings et messages du journal en anglais.
-- README en anglais ; manuels éventuels dans `docs/`, à côté des briefs (installation, configuration, disque réseau).
-- poc-design.md, PLAN.md et CLAUDE.md restent en français.
-- **Test :** tous les tests passent (les messages du journal vérifiés par les tests sont mis à jour).
+- Comments, docstrings and log messages in English.
+- README in English; any manuals in `docs/`, next to the briefs (installation, configuration, network disk).
+- docs/poc-design.md stays in French; PLAN.md and CLAUDE.md are translated to English, like the README.
+- Stay in French until step 23: everything the user sees (windows, error messages and the exceptions that lead to them, command output, command-line help, configuration file and menu entry), as well as the data (language and track names, such as "Français (forcés)"). The README quotes the texts shown in French, with their translation in parentheses.
+- The internal values of the enumerations (`Answer`, `ErrorChoice`, `Kind`), never shown, switch to English.
+- **Test:** all the tests pass (the log messages checked by the tests are updated).
 
-### Étape 23 : traduction des messages (`i18n.py`)
+### Step 23: translation of the messages (`i18n.py`)
 
-- Messages de l'application (fenêtres, erreurs, éditeur de configuration, commandes) écrits en anglais dans le code, entourés de `_()` (module `gettext` de Python).
-- Traduction française complète dans `po/fr.po`, compilée en `.mo` ; la langue suit celle du système (`LANGUAGE`, `LANG`).
-- Recherche des traductions dans `/usr/share/locale` une fois installé, dans le dossier du projet depuis les sources.
-- Les commentaires du fichier de configuration créé par grinrip sont traduits aussi.
-- **Test (unitaire) :** tous les messages marqués sont dans `fr.po` et traduits ; `LANGUAGE=fr` et `LANGUAGE=en` donnent la bonne langue ; aucun message visible n'échappe à `_()` (recherche des chaînes françaises restées dans le code).
-- **Test (manuel) :** l'éditeur de configuration et une erreur provoquée, en français puis en anglais.
+- Application messages (windows, errors, configuration editor, commands) written in English in the code, wrapped in `_()` (Python's `gettext` module).
+- Complete French translation in `po/fr.po`, compiled to `.mo`; the language follows the system's (`LANGUAGE`, `LANG`).
+- Translations looked up in `/usr/share/locale` once installed, in the project folder when run from the sources.
+- The comments of the configuration file created by grinrip are translated too.
+- **Test (unit):** all the marked messages are in `fr.po` and translated; `LANGUAGE=fr` and `LANGUAGE=en` give the right language; no visible message escapes `_()` (search for French strings left in the code).
+- **Test (manual):** the configuration editor and a deliberately caused error, in French then in English.
 
-## Compatibilité
+## Compatibility
 
-### Étape 24 : lancement par un service utilisateur (`watcher.py`)
+### Step 24: launch by a user service (`watcher.py`)
 
-- Petit programme qui surveille udisks par D-Bus (avec Gio, déjà présent via PyGObject) : à l'insertion d'un disque optique, il attend son montage (ou le demande à udisks), puis lance `grinrip rip <point de montage>` dans la session.
-- Fichier de service systemd utilisateur (`grinrip.service`), démarré avec la session graphique.
-- thunar-volman n'est plus réglé ; `setup` et `setup --undo` restent jusqu'à l'étape 27.
-- **Test (unitaire) :** réaction aux événements udisks simulés (DVD vidéo, CD audio, éjection, remontage du même DVD).
-- **Test (manuel) :** sur le PC de développement, après `setup --undo`, le service lance grinrip à l'insertion d'un DVD.
+- Small program that watches udisks over D-Bus (with Gio, already present through PyGObject): when an optical disc is inserted, it waits for it to be mounted (or asks udisks to mount it), then launches `grinrip rip <mount point>` in the session.
+- systemd user service file (`grinrip.service`), started with the graphical session.
+- thunar-volman is no longer configured; `setup` and `setup --undo` remain until step 27.
+- **Test (unit):** reaction to simulated udisks events (video DVD, audio CD, ejection, remount of the same DVD).
+- **Test (manual):** on the development PC, after `setup --undo`, the service launches grinrip when a DVD is inserted.
 
-### Étape 25 : gestionnaire de fichiers du bureau (`file_manager.py`)
+### Step 25: desktop file manager (`file_manager.py`)
 
-- Ouverture du dossier des films avec le gestionnaire de fichiers du bureau en cours (`XDG_CURRENT_DESKTOP` : Nautilus, Nemo, Caja, Thunar, Dolphin), adresses `sftp://` comprises ; à défaut, l'application par défaut des dossiers, sauf si ce n'est pas un gestionnaire de fichiers (analyseur d'espace disque).
-- Sélecteur de disques réseau : en plus des favoris GTK et des montages GVFS, les emplacements de Dolphin (`~/.local/share/user-places.xbel`) et les serveurs de `~/.ssh/config` ; textes sans « Thunar ».
-- **Test (unitaire) :** choix du gestionnaire selon le bureau ; lecture d'un fichier `user-places.xbel` et d'un `~/.ssh/config` d'exemple (alias, `Include`, `Host *` écarté).
+- Opening of the films folder with the file manager of the current desktop (`XDG_CURRENT_DESKTOP`: Nautilus, Nemo, Caja, Thunar, Dolphin), `sftp://` addresses included; failing that, the default application for folders, unless it is not a file manager (disk usage analyzer).
+- Network disk chooser: in addition to the GTK bookmarks and the GVFS mounts, the Dolphin places (`~/.local/share/user-places.xbel`) and the hosts of `~/.ssh/config`; texts without "Thunar".
+- **Test (unit):** choice of the file manager according to the desktop; reading of a sample `user-places.xbel` file and of a sample `~/.ssh/config` (aliases, `Include`, `Host *` discarded).
 
-### Étape 26 : fenêtres selon le bureau
+### Step 26: windows according to the desktop
 
-- Barre de titre dessinée par GTK sous GNOME seulement ; barre de titre du système ailleurs.
-- Question accompagnée d'une notification du bureau (D-Bus `org.freedesktop.Notifications`) avec les boutons « Ripper » et « Ignorer », pour Wayland ; la réponse par la notification ferme la fenêtre, et inversement ; le décompte s'applique toujours.
-- **Test (unitaire) :** notification envoyée et réponses reçues, avec un faux bus ; choix de la barre de titre selon le bureau.
-- **Test (manuel) :** sous Xfce (X11), question cachée par une autre fenêtre : la notification permet de répondre. La même vérification sous GNOME (Wayland) est faite à l'étape 30.
+- Title bar drawn by GTK under GNOME only; system title bar elsewhere.
+- Rip question accompanied by a desktop notification (D-Bus `org.freedesktop.Notifications`) with the "Ripper" ("Rip") and "Ignorer" ("Ignore") buttons, for Wayland; answering through the notification closes the window, and the other way round; the countdown still applies.
+- **Test (unit):** notification sent and answers received, with a fake bus; choice of the title bar according to the desktop.
+- **Test (manual):** under Xfce (X11), rip question hidden by another window: the notification makes it possible to answer. The same check under GNOME (Wayland) is done at step 30.
 
-## Paquet et tests
+## Package and tests
 
-### Étape 27 : paquet Debian (`debian/`)
+### Step 27: Debian package (`debian/`)
 
-- Dossier `debian/` : `control` (dépendances : `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `udisks2`, `eject`, `openssh-client` ; recommandés : `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
-- Installation : programme dans `/usr/share/grinrip`, commande `/usr/bin/grinrip`, entrée de menu et icône dans `/usr/share`, service dans `/usr/lib/systemd/user`, traductions dans `/usr/share/locale`.
-- Le paquet active le service pour tous les utilisateurs (`systemctl --global enable`) et le désactive à sa désinstallation.
-- Suppression de la commande `setup` et de ce qui ne servait qu'à elle (`install.py`, `xfconf.py`, `volman.py`) ; grinrip crée le fichier de configuration et le dossier des films à la première utilisation ; `grinrip check` explique comment activer `libdvd-pkg`.
-- Numéro de version `1.0.0`.
-- **Test :** `dpkg-buildpackage` produit `grinrip_1.0.0_all.deb` ; `lintian` ne signale aucune erreur.
+- `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
+- Installation: program in `/usr/share/grinrip`, command `/usr/bin/grinrip`, menu entry and icon in `/usr/share`, service in `/usr/lib/systemd/user`, translations in `/usr/share/locale`.
+- The package enables the service for every user (`systemctl --global enable`) and disables it when it is uninstalled.
+- Removal of the `setup` command and of what only served it (`install.py`, `xfconf.py`, `volman.py`); grinrip creates the configuration file and the films folder on first use; `grinrip check` explains how to enable `libdvd-pkg`.
+- Version number `1.0.0`.
+- **Test:** `dpkg-buildpackage` produces `grinrip_1.0.0_all.deb`; `lintian` reports no error.
 
-### Étape 28 : tests en conteneurs (`tests/containers/`)
+### Step 28: tests in containers (`tests/containers/`)
 
-- Un fichier de conteneur par distribution visée (Ubuntu 24.04 et 26.04, Linux Mint 22, Debian 13) et un script qui, dans chacun, construit le paquet, l'installe avec `apt install ./grinrip_*.deb` et lance `grinrip check` et les tests unitaires.
-- podman sur le PC de développement (son installation demande `sudo` : à confirmer).
-- **Test :** le script réussit dans les quatre conteneurs.
+- One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13) and a script that, in each one, builds the package, installs it with `apt install ./grinrip_*.deb` and runs `grinrip check` and the unit tests.
+- podman on the development PC (installing it requires `sudo`: to be confirmed).
+- **Test:** the script succeeds in the four containers.
 
-### Étape 29 : validation sur le PC de développement
+### Step 29: validation on the development PC
 
-- Sur le PC de développement : `grinrip.py setup --undo` (ancien réglage de thunar-volman et entrée de menu retirés), puis installation du paquet.
-- Rips complets de vrais DVD, dont ceux de l'étape 13 encore à faire : Deadpool (sous-titres forcés dans une piste dédiée, à vérifier au visionnage), DVD protégés, DVD de série.
-- **Test :** le paquet installé rippe de vrais DVD de bout en bout sur le PC de développement.
+- On the development PC: `grinrip.py setup --undo` (former thunar-volman setting and menu entry removed), then installation of the package.
+- Complete rips of real DVDs, including those of step 13 still to do: Deadpool (forced subtitles in a dedicated track, to check while watching), protected DVDs, series DVDs.
+- **Test:** the installed package rips real DVDs end to end on the development PC.
 
-### Étape 30 : VM de bureau (autre PC, sous Linux)
+### Step 30: desktop VMs (other PC, under Linux)
 
-- KVM/QEMU et libvirt sur le PC de test ; une VM par couple distribution et bureau visé (Ubuntu GNOME ; Mint Cinnamon, Xfce et MATE ; LMDE Cinnamon ; Debian GNOME et KDE Plasma), avec un instantané de l'installation propre.
-- DVD de test en image ISO, sans protection : fabriqué à partir d'un dossier `VIDEO_TS` (avec, si possible, une piste audio étrangère et des sous-titres forcés, pour tester la recherche).
-- Script qui revient à l'instantané, installe le paquet, insère le DVD virtuel (`virsh change-media`) et capture l'écran (`virsh screenshot`).
-- Liste de contrôle par VM : lancement automatique, question et notification (question cachée par une autre fenêtre, sous Wayland), encodage, ouverture du dossier, éditeur de configuration et sélecteur de disques réseau, traduction.
-- Les défauts trouvés sont corrigés sur `develop`, puis revérifiés sur le PC de développement (étape 29) et dans la VM concernée.
-- **Test :** la liste de contrôle est remplie pour les sept VM.
+- KVM/QEMU and libvirt on the test PC; one VM per targeted distribution and desktop pair (Ubuntu GNOME; Mint Cinnamon, Xfce and MATE; LMDE Cinnamon; Debian GNOME and KDE Plasma), with a snapshot of the clean installation.
+- Test DVD as an ISO image, without protection: made from a `VIDEO_TS` folder (with, if possible, a foreign audio track and forced subtitles, to test the search).
+- Script that reverts to the snapshot, installs the package, inserts the virtual DVD (`virsh change-media`) and takes a screenshot (`virsh screenshot`).
+- Checklist per VM: automatic launch, rip question and notification (rip question hidden by another window, under Wayland), encoding, opening of the folder, configuration editor and network disk chooser, translation.
+- Defects found are fixed on `develop`, then checked again on the development PC (step 29) and in the VM concerned.
+- **Test:** the checklist is filled in for the seven VMs.
 
-### Étape 31 : publication
+### Step 31: release
 
-- Fusion de `develop` dans `main`, étiquette git `v1.0.0` et publication du fichier `.deb` en téléchargement.
-- **Test :** les étapes 28 (conteneurs), 29 (PC de développement) et 30 (VM) sont validées avec le paquet de la version 1.0.0, avant sa publication.
+- Merge of `develop` into `main`, git tag `v1.0.0` and publication of the `.deb` file for download.
+- **Test:** steps 28 (containers), 29 (development PC) and 30 (VMs) are validated with the version 1.0.0 package, before its release.

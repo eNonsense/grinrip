@@ -1,7 +1,7 @@
-"""Lecture des arguments de la ligne de commande et aiguillage vers les commandes.
+"""Reading of the command-line arguments and dispatch to the commands.
 
-C'est ici que les implémentations réelles des outils extérieurs sont assemblées
-(real_services) et transmises au scénario du rip.
+This is where the real implementations of the external tools are assembled
+(real_services) and handed to the rip scenario.
 """
 
 import argparse
@@ -27,13 +27,13 @@ from grinrip.ui.interaction import GtkInterface
 
 
 def real_services() -> Services:
-    """Les outils réels : fenêtres GTK, lecteur, HandBrakeCLI, ssh, Thunar, TMDb, horloge du système."""
+    """The real tools: GTK windows, drive, HandBrakeCLI, ssh, Thunar, TMDb, system clock."""
     return Services(ui=GtkInterface(), drive=SystemDrive(), handbrake=HandBrakeCli(), network_copy=SshCopy(),
                     file_manager=Thunar(), movie_database=Tmdb(), clock=time.time)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Construit l'analyseur d'arguments avec ses sous-commandes."""
+    """Build the argument parser with its subcommands."""
     parser = argparse.ArgumentParser(
         prog="grinrip",
         description="Rip automatique de DVD vidéo avec HandBrakeCLI.",
@@ -65,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan = commands.add_parser("scan", help="analyser le DVD et afficher ses pistes (diagnostic)")
     scan.add_argument("mount_point", type=Path, help="point de montage du DVD")
 
-    # Commande de test, absente de l'aide : affiche chaque boîte de dialogue.
+    # Test command, not listed in the help: shows each dialog box.
     demo = commands.add_parser("demo-ui")
     demo.add_argument("--timeout", type=int, default=30, help="délai de la question, en secondes")
 
@@ -107,6 +107,6 @@ COMMANDS = {
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Analyse les arguments et exécute la commande demandée ; renvoie le code de sortie."""
+    """Parse the arguments and run the requested command; return the exit code."""
     args = build_parser().parse_args(argv)
     return COMMANDS[args.command](args)

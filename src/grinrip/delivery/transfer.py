@@ -1,13 +1,13 @@
-"""Copie des films encodés vers un disque réseau, avec rsync, scp ou sftp.
+"""Copy of the encoded films to a network disk, with rsync, scp or sftp.
 
-L'authentification se fait par clé SSH. BatchMode interdit toute question (mot
-de passe, phrase de passe) : grinrip tourne sans terminal pour y répondre.
-Le fichier local est toujours conservé, que la copie réussisse ou non.
+Authentication uses an SSH key. BatchMode forbids any prompt (password,
+passphrase): grinrip runs without a terminal to answer it.
+The local file is always kept, whether the copy succeeds or not.
 
-Selon la méthode, un fichier incomplet ne prend jamais le nom final :
-- rsync écrit dans un fichier temporaire caché, renommé à la fin ;
-- sftp envoie NOM.mkv.part puis le renomme (convient aux comptes « sftp seul ») ;
-- scp écrit directement sous le nom final : une copie interrompue laisse un fichier tronqué.
+Depending on the method, an incomplete file never gets the final name:
+- rsync writes into a hidden temporary file, renamed at the end;
+- sftp sends NAME.mkv.part then renames it (suits "sftp only" accounts);
+- scp writes directly under the final name: an interrupted copy leaves a truncated file.
 """
 
 import shlex
@@ -26,23 +26,23 @@ CHECK_TIMEOUT_SECONDS = 60
 
 
 class TransferError(Exception):
-    """Échec de la copie ; le message est destiné à l'utilisateur."""
+    """Copy failure; the message is meant for the user."""
 
 
 @dataclass(frozen=True)
 class TransferCommand:
     args: list[str]
-    stdin: str | None = None  # commandes lues par sftp
+    stdin: str | None = None  # commands read by sftp
 
 
-# Reçoit la part déjà copiée (0 à 1) ; renvoie False pour interrompre la copie.
+# Receives the share already copied (0 to 1); returns False to interrupt the copy.
 CopyProgress = Callable[[float], bool]
-# Lance la copie : (commande, fichier où écrire son journal) → processus.
+# Starts the copy: (command, file to write its log into) → process.
 Starter = Callable[[TransferCommand, IO[bytes] | None], subprocess.Popen]
 
 
 def ssh_options(settings: TransferSettings) -> list[str]:
-    """Options communes à ssh, scp, sftp et rsync ; le port n'est imposé que s'il est réglé."""
+    """Options shared by ssh, scp, sftp and rsync; the port is forced only if it is set."""
     port = ["-o", f"Port={settings.port}"] if settings.port else []
     return [*SSH_OPTIONS, *port]
 
@@ -65,10 +65,10 @@ def build_command(settings: TransferSettings, local: Path) -> TransferCommand:
 
 
 def check_command(settings: TransferSettings) -> TransferCommand:
-    """Commande qui réussit si le dossier distant existe et que la connexion par clé fonctionne.
+    """Command that succeeds if the remote folder exists and the key-based connection works.
 
-    rsync a besoin d'un shell distant : on le vérifie avec ssh. Pour scp et sftp,
-    le compte peut être limité au SFTP : on y entre dans le dossier avec « cd ».
+    rsync needs a remote shell: it is checked with ssh. For scp and sftp, the
+    account may be restricted to SFTP: the folder is entered there with "cd".
     """
     if settings.method == "rsync":
         return TransferCommand(["ssh", *ssh_options(settings), settings.host,
@@ -78,9 +78,9 @@ def check_command(settings: TransferSettings) -> TransferCommand:
 
 
 def check_remote(settings: TransferSettings, run: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> None:
-    """Vérifie que le dossier distant est joignable ; lève TransferError sinon."""
+    """Check that the remote folder is reachable; raise TransferError otherwise."""
     command = check_command(settings)
-    where = f"{settings.host}:{settings.remote_path}"  # sans le port : plus lisible
+    where = f"{settings.host}:{settings.remote_path}"  # without the port: more readable
     try:
         result = run(command.args, input=command.stdin or "", capture_output=True, text=True,
                      timeout=CHECK_TIMEOUT_SECONDS)
@@ -91,14 +91,14 @@ def check_remote(settings: TransferSettings, run: Callable[..., subprocess.Compl
 
 
 def error_detail(stderr: str) -> str:
-    """La ligne d'erreur utile de ssh ou sftp ; « Connection closed », qui suit toujours, n'apprend rien."""
+    """The useful error line of ssh or sftp; "Connection closed", which always follows, tells nothing."""
     lines = [line.strip() for line in stderr.splitlines() if line.strip()]
     useful = [line for line in lines if line != "Connection closed"]
     return (useful or lines or ["sans détail"])[-1]
 
 
 def sftp_quote(text: str) -> str:
-    """Argument d'une commande sftp, entre guillemets (espaces, accents, guillemets)."""
+    """Argument of an sftp command, in double quotes (spaces, accents, quotes)."""
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
@@ -115,11 +115,11 @@ def start_copy(command: TransferCommand, log: IO[bytes] | None) -> subprocess.Po
 
 def copy_file(settings: TransferSettings, local: Path, on_progress: CopyProgress,
               log_path: Path | None = None, start: Starter = start_copy) -> None:
-    """Copie `local` vers le disque réseau ; `on_progress` renvoie False pour l'interrompre."""
+    """Copy `local` to the network disk; `on_progress` returns False to interrupt it."""
     log = log_path.open("ab") if log_path else None
     try:
         process = start(build_command(settings, local), log)
-        copied = [0.0]  # la plus grande part lue : la barre ne recule pas quand le fichier est refermé
+        copied = [0.0]  # the largest share read: the bar does not go back when the file is closed
 
         def tick() -> bool:
             copied[0] = max(copied[0], _read_fraction(process, local))
@@ -136,14 +136,14 @@ def copy_file(settings: TransferSettings, local: Path, on_progress: CopyProgress
 
 
 def _read_fraction(process: subprocess.Popen, local: Path) -> float:
-    """Part du fichier lue par la commande de copie ; 0 si elle ne l'a pas ouvert."""
+    """Share of the file read by the copy command; 0 if it has not opened it."""
     pid = getattr(process, "pid", None)
     fraction = read_fraction(pid, local) if isinstance(pid, int) else None
     return fraction if fraction is not None else 0.0
 
 
 def _wait(process: subprocess.Popen, keep_going: Callable[[], bool]) -> int | None:
-    """Code de sortie du processus, ou None s'il a été interrompu."""
+    """Exit code of the process, or None if it was interrupted."""
     while True:
         try:
             return process.wait(timeout=POLL_SECONDS)

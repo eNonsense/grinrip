@@ -1,7 +1,7 @@
-"""Tests de l'éditeur de configuration (config_window.py, config_widgets.py).
+"""Tests of the configuration editor (config_window.py, config_widgets.py).
 
-Ces tests créent des fenêtres GTK sans les afficher ; ils sont ignorés sans
-affichage graphique (lancer avec DISPLAY=:0 pour les exécuter).
+These tests create GTK windows without showing them; they are skipped without
+a graphical display (run with DISPLAY=:0 to execute them).
 """
 
 import tempfile
@@ -31,7 +31,7 @@ class HomeRelativeTest(unittest.TestCase):
             self.assertEqual(home_relative("/media/disque"), "/media/disque")
 
 
-@unittest.skipIf(GTK is None, "pas d'affichage graphique")
+@unittest.skipIf(GTK is None, "no graphical display")
 class WidgetTest(unittest.TestCase):
     def test_each_field_gives_back_the_text_it_shows(self) -> None:
         from grinrip.ui.config_widgets import FieldWidget
@@ -48,11 +48,11 @@ class WidgetTest(unittest.TestCase):
         from grinrip.ui.config_widgets import FieldWidget
 
         widget = FieldWidget(GTK[0], Field("audio", "dub_language", "Langue", Kind.LANGUAGE))
-        widget.set_text("eu")  # basque : absent de la liste des langues connues
+        widget.set_text("eu")  # Basque: not in the list of known languages
         self.assertEqual(widget.get_text(), "eu")
 
 
-@unittest.skipIf(GTK is None, "pas d'affichage graphique")
+@unittest.skipIf(GTK is None, "no graphical display")
 class WindowTest(unittest.TestCase):
     def setUp(self) -> None:
         from grinrip.ui import config_window
@@ -82,7 +82,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(load_config(self.path).dialog_timeout, 45)
 
     def test_invalid_value_is_refused(self) -> None:
-        self.widget("transfer", "enabled").set_text("yes")  # sans serveur ni dossier : invalide
+        self.widget("transfer", "enabled").set_text("yes")  # no server and no folder: invalid
         with mock.patch.object(self.editor, "_message") as message:
             self.assertFalse(self.editor.save())
         self.assertIn("obligatoires", message.call_args[0][2])
@@ -124,7 +124,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual((seen[0].method, seen[0].host, seen[0].remote_path), ("sftp", "nas", "/films"))
         self.assertIn("Échec : <injoignable> & co", check.result.get_text())
         self.assertTrue(check.button.get_sensitive())
-        self.assertNotIn("nas", self.path.read_text(encoding="utf-8"))  # rien n'est enregistré
+        self.assertNotIn("nas", self.path.read_text(encoding="utf-8"))  # nothing is saved
 
     def test_network_test_is_greyed_with_the_copy(self) -> None:
         self.assertFalse(self.editor.checks["transfer"].widget.get_sensitive())

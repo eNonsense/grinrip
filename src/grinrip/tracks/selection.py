@@ -1,8 +1,8 @@
-"""Sélection des pistes audio et sous-titres à garder, selon les règles du brief.
+"""Selection of the audio tracks and subtitles to keep, according to the rules of the brief.
 
-Les règles des sous-titres sont dans subtitles.py.
+The subtitle rules are in subtitles.py.
 
-Logique pure : aucun appel externe.
+Pure logic: no external call.
 """
 
 from dataclasses import dataclass
@@ -14,8 +14,8 @@ from grinrip.tracks.subtitles import SubtitleOutput, select_subtitles
 
 @dataclass(frozen=True)
 class TrackSelection:
-    audio: tuple[AudioTrack, ...]  # la première est la piste par défaut (VO)
-    subtitles: tuple[SubtitleOutput, ...]  # seule la piste forcée de la VO est par défaut
+    audio: tuple[AudioTrack, ...]  # the first one is the default track (original language)
+    subtitles: tuple[SubtitleOutput, ...]  # only the forced track of the original language is default
 
 
 def select_tracks(title: Title, original_language: str, config: Config) -> TrackSelection:
@@ -28,10 +28,10 @@ def select_tracks(title: Title, original_language: str, config: Config) -> Track
 
 
 def audio_languages(original_language: str, available: set[str], dub_language: str, fallback_language: str) -> list[str]:
-    """Langues audio gardées, dans l'ordre.
+    """Audio languages kept, in order.
 
-    VO en premier ; puis la langue de doublage (fr), sauf si c'est la VO ;
-    si elle n'est pas sur le disque, la langue de repli (en), sauf si c'est la VO.
+    Original language first; then the dubbing language (fr), unless it is the original
+    language; if it is not on the disc, the fallback language (en), unless it is the original language.
     """
     languages = [original_language]
     if original_language == dub_language:
@@ -45,10 +45,10 @@ def audio_languages(original_language: str, available: set[str], dub_language: s
 def select_audio(
     audio: tuple[AudioTrack, ...], original_language: str, dub_language: str, fallback_language: str,
 ) -> list[AudioTrack]:
-    """Une piste par langue gardée ; ni commentaire, ni audiodescription.
+    """One track per kept language; neither commentary nor audio description.
 
-    Pour chaque langue, une piste stéréo est préférée ; une piste 5.1 n'est
-    prise que si c'est la seule de sa langue (elle sera convertie en stéréo).
+    For each language, a stereo track is preferred; a 5.1 track is only
+    taken if it is the only one in its language (it will be converted to stereo).
     """
     usable = [t for t in audio if not t.commentary and not t.audio_description]
     available = {t.language for t in usable}
@@ -58,6 +58,6 @@ def select_audio(
         stereo = [t for t in candidates if not t.is_surround]
         if stereo or candidates:
             selected.append((stereo or candidates)[0])
-    if not selected and audio:  # jamais de film muet : à défaut, la première piste
+    if not selected and audio:  # never a silent film: otherwise, the first track
         selected.append((usable or list(audio))[0])
     return selected

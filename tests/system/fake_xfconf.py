@@ -1,8 +1,8 @@
-"""Faux xfconf-query en mémoire, pour tester sans toucher aux réglages Xfce réels."""
+"""Fake in-memory xfconf-query, to test without touching the real Xfce settings."""
 
 
 class FakeXfconfQuery:
-    """Imite les options -c, -p, -n, -t, -s et -r de xfconf-query."""
+    """Imitate the -c, -p, -n, -t, -s and -r options of xfconf-query."""
 
     def __init__(self, values: dict[tuple[str, str], str] | None = None) -> None:
         self.values = dict(values or {})
@@ -24,7 +24,7 @@ class FakeXfconfQuery:
 
     @staticmethod
     def _parse(args: list[str]) -> dict[str, str]:
-        """Associe chaque option à sa valeur ; -n et -r n'en ont pas."""
+        """Map each option to its value; -n and -r have none."""
         options: dict[str, str] = {}
         remaining = iter(args)
         for option in remaining:

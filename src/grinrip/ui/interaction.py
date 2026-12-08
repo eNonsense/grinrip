@@ -1,6 +1,6 @@
-"""Interface graphique de grinrip, entièrement en GTK : question, progression, erreur.
+"""Graphical interface of grinrip, entirely in GTK: rip question, progress, error.
 
-Le scénario du rip ne l'appelle que par GtkInterface (interface UserInterface de services.py)."""
+The rip scenario only calls it through GtkInterface (UserInterface interface of services.py)."""
 
 import subprocess
 import sys
@@ -13,15 +13,15 @@ from grinrip.ui.dialogs import Answer, ErrorChoice, ask_with_countdown, show_err
 
 TITLE = "Grinrip"
 PROGRESS_SCRIPT = Path(__file__).with_name("progress_window.py")
-PROGRESS_CANCELLED = 3  # code de sortie de progress_window.py après « Annuler »
+PROGRESS_CANCELLED = 3  # exit code of progress_window.py after "Cancel"
 
 
 def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
             ask: Callable[[str, str, int], Answer] = ask_with_countdown) -> bool:
-    """Demande s'il faut ripper le DVD, avec un décompte (et le nombre d'épisodes d'une série).
+    """Asks whether to rip the DVD, with a countdown (and the number of episodes of a series).
 
-    Seul un « Non » explicite (ou la fermeture de la fenêtre) refuse : sans
-    réponse dans le délai, ou si la fenêtre ne peut pas s'afficher, le rip démarre.
+    Only an explicit "No" (or closing the window) refuses: without an answer
+    within the timeout, or if the window cannot be shown, the rip starts.
     """
     series = f"\nDVD de série : {episodes} épisodes." if episodes > 1 else ""
     text = f"Un DVD vidéo a été inséré : {disc_name}{series}\n\nVoulez-vous le ripper ?"
@@ -34,7 +34,7 @@ EDIT_CONFIG = "Modifier la configuration"
 def show_error(message: str, config_path: Path | None = None,
                show: Callable[..., ErrorChoice] = show_error_dialog,
                open_editor: Callable[[Path], None] = open_config_editor) -> None:
-    """Message d'erreur ; avec `config_path`, un bouton ouvre l'éditeur de configuration."""
+    """Error message; with `config_path`, a button opens the configuration editor."""
     if config_path is None:
         show(TITLE, message)
     elif show(TITLE, message, EDIT_CONFIG) is ErrorChoice.ACTION:
@@ -54,11 +54,11 @@ def start_progress_window(args: list[str]) -> Process:
 
 
 class ProgressWindow:
-    """Fenêtre de progression (processus progress_window.py) ; à utiliser avec « with ».
+    """Progress window (progress_window.py process); to use with "with".
 
-    Après « Annuler » confirmé, `cancelled` devient vrai : c'est à l'appelant
-    d'arrêter le travail en cours. Si la fenêtre ne peut pas s'afficher, le
-    travail continue sans elle.
+    After a confirmed "Cancel", `cancelled` becomes true: it is up to the caller
+    to stop the work in progress. If the window cannot be shown, the work goes
+    on without it.
     """
 
     def __init__(self, text: str, start: Callable[[list[str]], Process] = start_progress_window) -> None:
@@ -78,21 +78,21 @@ class ProgressWindow:
         return self._process is not None and self._process.poll() == PROGRESS_CANCELLED
 
     def update(self, percent: float, text: str | None = None) -> None:
-        """Met à jour la barre (0 à 100) et, si donné, le texte affiché (sur une ligne)."""
+        """Updates the bar (0 to 100) and, if given, the displayed text (on one line)."""
         if text is not None:
             self._send("# " + " ".join(text.splitlines()))
         self._send(f"{min(100.0, max(0.0, percent)):.1f}")
 
     def pause_estimate(self, text: str) -> None:
-        """Suspend l'estimation du temps restant (étape à la vitesse non représentative)."""
+        """Suspends the remaining time estimate (stage whose speed is not representative)."""
         self._send("~ " + " ".join(text.splitlines()))
 
     def resume_estimate(self) -> None:
-        """Reprend l'estimation du temps restant, calculée à partir de maintenant."""
+        """Resumes the remaining time estimate, computed from now on."""
         self._send("~")
 
     def close(self) -> None:
-        """Ferme l'entrée de la fenêtre, ce qui la ferme ; la force si elle ne répond pas."""
+        """Closes the window's input, which closes it; forces it if it does not respond."""
         if self._process is None:
             return
         if self._process.stdin is not None:
@@ -114,11 +114,11 @@ class ProgressWindow:
             self._process.stdin.write(line + "\n")
             self._process.stdin.flush()
         except BrokenPipeError:
-            pass  # fenêtre fermée entre-temps
+            pass  # window closed in the meantime
 
 
 class GtkInterface:
-    """Les fenêtres GTK du rip (interface UserInterface de services.py)."""
+    """The GTK windows of the rip (UserInterface interface of services.py)."""
 
     def ask_rip(self, disc_name: str, timeout: int, episodes: int) -> bool:
         return ask_rip(disc_name, timeout, episodes)

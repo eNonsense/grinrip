@@ -1,7 +1,7 @@
-"""Tests des réglages qui dépendent du réseau, lancés depuis l'éditeur de configuration.
+"""Checks of the settings that depend on the network, run from the configuration editor.
 
-Chaque test renvoie un résultat (réussi ou non) et un message destiné à l'utilisateur.
-Logique pure : les accès réseau passent par des fonctions remplaçables dans les tests.
+Each check returns a result (passed or not) and a message for the user.
+Pure logic: network access goes through functions that tests can replace.
 """
 
 import urllib.error
@@ -22,7 +22,7 @@ class CheckResult:
 
 
 def check_tmdb_key(api_key: str, fetch: Fetcher = fetch_json) -> CheckResult:
-    """Recherche d'essai sur TMDb : distingue clé absente, refusée, réseau indisponible et clé valide."""
+    """Trial search on TMDb: tells apart a missing key, a refused key, an unavailable network and a valid key."""
     api_key = api_key.strip()
     if not api_key:
         return CheckResult(False, "Aucune clé : la langue d'origine sera déduite des pistes du DVD.")
@@ -45,7 +45,7 @@ def check_tmdb_key(api_key: str, fetch: Fetcher = fetch_json) -> CheckResult:
 
 def check_network_folder(settings: TransferSettings,
                          check: Callable[[TransferSettings], None] = check_remote) -> CheckResult:
-    """Même vérification qu'avant un rip : connexion par clé SSH et dossier joignable."""
+    """Same check as before a rip: SSH key login and reachable folder."""
     if not settings.host or not settings.remote_path:
         return CheckResult(False, "Indiquez le serveur et le dossier sur le serveur.")
     try:

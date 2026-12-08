@@ -1,1 +1,1 @@
-"""L'encodage avec HandBrakeCLI : préparation, commande, recherche des sous-titres forcés."""
+"""Encoding with HandBrakeCLI: preparation, command, search for forced subtitles."""

@@ -1,7 +1,7 @@
-"""Nom des fichiers produits : nom du volume, numéro d'épisode, numéro si déjà existant.
+"""Name of the output files: volume name, episode number, number if it already exists.
 
-L'encodage écrit dans un fichier temporaire « .part », renommé une fois terminé :
-un encodage interrompu ne laisse jamais un fichier incomplet sous le nom final.
+The encoding writes into a temporary ".part" file, renamed once done: an
+interrupted encoding never leaves an incomplete file under the final name.
 """
 
 from pathlib import Path
@@ -11,14 +11,14 @@ PARTIAL_SUFFIX = ".part"
 
 
 def base_name(disc_name: str, episode: int | None = None) -> str:
-    """« NOM » pour un film, « NOM_E01 » pour le premier épisode d'une série."""
+    """Return "NAME" for a film, "NAME_E01" for the first episode of a series."""
     return f"{disc_name}_E{episode:02d}" if episode is not None else disc_name
 
 
 def output_path(destination: Path, disc_name: str, episode: int | None = None) -> Path:
-    """Premier chemin libre : NOM.mkv, puis NOM-2.mkv, NOM-3.mkv…
+    """First free path: NAME.mkv, then NAME-2.mkv, NAME-3.mkv…
 
-    Un chemin est occupé si le fichier final ou son fichier temporaire existe.
+    A path is taken if the final file or its temporary file exists.
     """
     base = base_name(disc_name, episode)
     number = 1
@@ -31,5 +31,5 @@ def output_path(destination: Path, disc_name: str, episode: int | None = None) -
 
 
 def partial_path(path: Path) -> Path:
-    """Fichier temporaire pendant l'encodage : NOM.mkv.part."""
+    """Temporary file during encoding: NAME.mkv.part."""
     return path.with_name(path.name + PARTIAL_SUFFIX)

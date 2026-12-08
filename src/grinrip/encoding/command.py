@@ -1,10 +1,10 @@
-"""Construction de la commande HandBrakeCLI pour un titre et des pistes choisies.
+"""Building of the HandBrakeCLI command for a title and the chosen tracks.
 
-Le preset (« Fast 1080p30 » par défaut) fixe la vidéo : H.264 rapide, 1080p maximum sans
-agrandissement, cadence de la source plafonnée à 30 i/s. Les options qui suivent
-le preset le corrigent là où il s'écarte du brief : conteneur MKV (et non MP4),
-sous-titres jamais incrustés (le preset incruste les forcés), pistes choisies explicitement.
-Les sous-titres forcés ont été cherchés avant l'encodage (forced_search.py).
+The preset ("Fast 1080p30" by default) sets the video: fast H.264, 1080p maximum without
+upscaling, source frame rate capped at 30 fps. The options that follow the preset
+correct it where it departs from the brief: MKV container (not MP4), subtitles
+never burned in (the preset burns in the forced ones), tracks chosen explicitly.
+The forced subtitles were searched for before encoding (forced_search.py).
 """
 
 from pathlib import Path
@@ -14,7 +14,7 @@ from grinrip.tracks.selection import TrackSelection
 from grinrip.tracks.subtitles import SubtitleOutput
 
 AUDIO_ENCODER = "av_aac"
-AUDIO_MIXDOWN = "stereo"  # les pistes 5.1 gardées sont converties en stéréo
+AUDIO_MIXDOWN = "stereo"  # the 5.1 tracks kept are converted to stereo
 AUDIO_BITRATE = "160"
 
 
@@ -31,8 +31,8 @@ def build_command(
         "HandBrakeCLI",
         "--input", str(mount_point),
         "--title", str(title),
-        *preset_options,  # preset de la configuration, sans sa recherche des sous-titres forcés (preset.py)
-        "--encoder-preset", encoder_preset,  # vitesse de x264, réglable
+        *preset_options,  # preset of the configuration, without its search for forced subtitles (preset.py)
+        "--encoder-preset", encoder_preset,  # x264 speed, a setting
         "--format", "av_mkv",
         "--output", str(output),
         *_audio_options(selection),
@@ -44,7 +44,7 @@ def build_command(
 
 
 def _audio_options(selection: TrackSelection) -> list[str]:
-    """Pistes dans l'ordre choisi ; HandBrake marque la première comme piste par défaut."""
+    """Tracks in the chosen order; HandBrake marks the first one as the default track."""
     if not selection.audio:
         return ["--audio", "none"]
     count = len(selection.audio)
@@ -58,16 +58,16 @@ def _audio_options(selection: TrackSelection) -> list[str]:
 
 
 def _subtitle_options(selection: TrackSelection) -> list[str]:
-    """Sous-titres en pistes séparées, jamais incrustés ; seule la piste forcée de la VO est par défaut.
+    """Subtitles in separate tracks, never burned in; only the forced track of the original language is default.
 
-    Les indices de --subtitle-forced et --subtitle-default désignent des positions
-    dans la liste --subtitle (à partir de 1), et non des numéros de piste du DVD.
+    The indices of --subtitle-forced and --subtitle-default are positions in the
+    --subtitle list (starting at 1), not DVD track numbers.
     """
     outputs = selection.subtitles
     if not outputs:
         return ["--subtitle", "none"]
     positions = list(enumerate(outputs, start=1))
-    forced = [str(position) for position, output in positions if output.forced_only]  # filtre de HandBrake
+    forced = [str(position) for position, output in positions if output.forced_only]  # HandBrake filter
     default = next((str(position) for position, output in positions if output.default), "none")
     options = [
         "--subtitle", ",".join(str(output.source.number) for output in outputs),
@@ -81,7 +81,7 @@ def _subtitle_options(selection: TrackSelection) -> list[str]:
 
 
 def subtitle_name(output: SubtitleOutput) -> str:
-    """Nom de la piste dans les lecteurs : « Français », « Anglais (malentendants) », « Coréen (forcés) »."""
+    """Name of the track in media players: "Français", "Anglais (malentendants)", "Coréen (forcés)"."""
     name = language_name(output.source.language)
     if output.forced:
         return f"{name} (forcés)"

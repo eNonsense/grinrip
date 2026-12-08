@@ -1,7 +1,7 @@
-"""Lancement automatique à l'insertion d'un DVD vidéo, via thunar-volman.
+"""Automatic launch on insertion of a video DVD, through thunar-volman.
 
-Les valeurs d'origine sont sauvegardées avant toute modification, pour pouvoir
-les restaurer (setup --undo).
+The original values are saved before any change, so that they can be
+restored (setup --undo).
 """
 
 import json
@@ -22,7 +22,7 @@ class Setting:
 
 
 def rip_command(entry_point: Path) -> str:
-    """Commande lancée par thunar-volman ; %m est remplacé par le point de montage."""
+    """Command started by thunar-volman; %m is replaced by the mount point."""
     return f"{shlex.quote(sys.executable)} {shlex.quote(str(entry_point))} rip %m"
 
 
@@ -44,10 +44,10 @@ def is_configured(xfconf: Xfconf, settings: list[Setting]) -> bool:
 
 
 def apply(xfconf: Xfconf, settings: list[Setting], backup_path: Path) -> None:
-    """Applique les réglages, après avoir sauvegardé les valeurs d'origine.
+    """Apply the settings, after saving the original values.
 
-    Une sauvegarde existante n'est jamais remplacée : elle contient les valeurs
-    d'avant la première installation, et non celles de grinrip.
+    An existing backup is never replaced: it holds the values from before the
+    first installation, not those of grinrip.
     """
     if not backup_path.exists():
         backup = [{"channel": s.channel, "prop": s.prop, "value_type": s.value_type,
@@ -59,7 +59,7 @@ def apply(xfconf: Xfconf, settings: list[Setting], backup_path: Path) -> None:
 
 
 def restore(xfconf: Xfconf, backup_path: Path) -> bool:
-    """Restaure les valeurs sauvegardées ; renvoie False s'il n'y a pas de sauvegarde."""
+    """Restore the saved values; return False if there is no backup."""
     if not backup_path.exists():
         return False
     for saved in json.loads(backup_path.read_text(encoding="utf-8")):

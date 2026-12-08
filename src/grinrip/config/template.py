@@ -1,7 +1,7 @@
-"""Contenu par défaut de ~/.grinrip_config.
+"""Default content of ~/.grinrip_config.
 
-Ce texte est l'unique source des valeurs par défaut : il est écrit tel quel
-à la création du fichier, et relu avant le fichier de l'utilisateur.
+This text is the only source of the default values: it is written as is
+when the file is created, and read before the user's file.
 """
 
 DEFAULT_CONFIG_TEXT = """\

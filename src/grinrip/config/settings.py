@@ -1,4 +1,4 @@
-"""Lecture et création du fichier de configuration ~/.grinrip_config (format INI)."""
+"""Reading and creation of the configuration file ~/.grinrip_config (INI format)."""
 
 import configparser
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ ENCODER_PRESETS = ("ultrafast", "superfast", "veryfast", "faster", "fast", "medi
 
 
 class ConfigError(Exception):
-    """Fichier de configuration invalide ; le message est destiné à l'utilisateur."""
+    """Invalid configuration file; the message is meant for the user."""
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class TransferSettings:
     method: str
     host: str
     remote_path: str
-    port: int | None = None  # None : port de ~/.ssh/config, ou 22
+    port: int | None = None  # None: port from ~/.ssh/config, or 22
 
 
 @dataclass(frozen=True)
@@ -46,9 +46,9 @@ def default_config_path() -> Path:
 
 
 def ensure_config_file(path: Path) -> bool:
-    """Crée le fichier avec les valeurs par défaut s'il n'existe pas.
+    """Creates the file with the default values if it does not exist.
 
-    Ne modifie jamais un fichier existant. Renvoie True si le fichier a été créé.
+    Never modifies an existing file. Returns True if the file was created.
     """
     try:
         with path.open("x", encoding="utf-8") as file:
@@ -59,12 +59,12 @@ def ensure_config_file(path: Path) -> bool:
 
 
 def load_config(path: Path) -> Config:
-    """Lit la configuration ; les réglages absents prennent leur valeur par défaut."""
+    """Reads the configuration; missing settings take their default value."""
     return parse_config(path.read_text(encoding="utf-8") if path.exists() else "", path)
 
 
 def parse_config(text: str, path: Path) -> Config:
-    """Lit la configuration depuis le texte du fichier `path` (cité dans les messages d'erreur)."""
+    """Reads the configuration from the text of the file `path` (quoted in error messages)."""
     parser = _new_parser()
     parser.read_string(DEFAULT_CONFIG_TEXT)
     user = _new_parser()
@@ -87,7 +87,7 @@ def _new_parser() -> configparser.ConfigParser:
 def _reject_unknown_settings(
     user: configparser.ConfigParser, defaults: configparser.ConfigParser, path: Path
 ) -> None:
-    """Signale les sections et réglages inconnus, souvent dus à une faute de frappe."""
+    """Reports unknown sections and settings, often caused by a typo."""
     for section in user.sections():
         if not defaults.has_section(section):
             raise ConfigError(f"{path} : section inconnue [{section}].")

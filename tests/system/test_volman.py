@@ -1,4 +1,4 @@
-"""Tests de l'accès à xfconf (xfconf.py) et du lancement automatique (volman.py)."""
+"""Tests of the xfconf access (xfconf.py) and of the automatic launch (volman.py)."""
 
 import json
 import shlex
@@ -33,7 +33,7 @@ class VolmanTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.backup = Path(self._tmp.name) / "state" / "backup.json"
-        # État de départ observé sur le PC : VLC à l'insertion d'un DVD vidéo.
+        # Starting state observed on the PC: VLC on insertion of a video DVD.
         self.query = FakeXfconfQuery({COMMAND_KEY: "vlc /dev/sr0", ENABLED_KEY: "false"})
         self.xfconf = Xfconf(self.query)
         self.settings = volman.wanted_settings(ENTRY)
@@ -62,7 +62,7 @@ class VolmanTest(unittest.TestCase):
         original = dict(self.query.values)
         volman.apply(self.xfconf, self.settings, self.backup)
         self.assertTrue(volman.restore(self.xfconf, self.backup))
-        self.assertEqual(self.query.values, original)  # propriétés absentes à l'origine supprimées
+        self.assertEqual(self.query.values, original)  # properties absent at first are deleted
         self.assertFalse(self.backup.exists())
 
     def test_restore_without_backup(self) -> None:

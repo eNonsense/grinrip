@@ -1,4 +1,4 @@
-"""Tests de la détection du disque (drive.py), sur de faux points de montage."""
+"""Tests of the disc detection (drive.py), on fake mount points."""
 
 import tempfile
 import unittest

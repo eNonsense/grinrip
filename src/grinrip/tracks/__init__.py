@@ -1,1 +1,1 @@
-"""Les pistes : langue d'origine, codes de langue, TMDb, choix de l'audio et des sous-titres."""
+"""The tracks: original language, language codes, TMDb, choice of audio and subtitles."""

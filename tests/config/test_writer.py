@@ -1,4 +1,4 @@
-"""Tests de la modification en place de la configuration (config/writer.py)."""
+"""Tests of the in-place modification of the configuration (config/writer.py)."""
 
 import tempfile
 import unittest
@@ -91,7 +91,7 @@ class SaveTest(unittest.TestCase):
         self.assertIn("# Note ajoutée à la main : essayer ultrafast un jour.", text)
         self.assertEqual(load_config(self.path).dialog_timeout, 45)
         self.assertEqual(backup_path(self.path).read_text(encoding="utf-8"), USER_TEXT)
-        self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)  # droits conservés (clé API)
+        self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)  # permissions kept (API key)
 
     def test_invalid_value_writes_nothing(self) -> None:
         self.path.write_text(USER_TEXT, encoding="utf-8")

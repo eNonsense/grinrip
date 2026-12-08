@@ -1,7 +1,7 @@
-"""Fenêtre GTK de l'éditeur de configuration : un onglet par section de ~/.grinrip_config.
+"""GTK window of the configuration editor: one tab per section of ~/.grinrip_config.
 
-L'enregistrement passe par config/writer.py : seules les lignes des réglages
-modifiés changent, et une valeur invalide n'est jamais écrite.
+Saving goes through config/writer.py: only the lines of the changed settings
+change, and an invalid value is never written.
 """
 
 import configparser
@@ -80,7 +80,7 @@ class ConfigWindow:
         return grid
 
     def fill_from_place(self, place: NetworkPlace) -> None:
-        """Préremplit la copie réseau avec un disque connu de Thunar (accessible en SFTP)."""
+        """Prefills the network copy with a disk known to Thunar (reachable over SFTP)."""
         for key, text in (("enabled", "yes"), ("method", "sftp"), ("host", place.host),
                           ("port", str(place.port or "")), ("remote_path", place.remote_path)):
             self.widgets[("transfer", key)].set_text(text)
@@ -92,7 +92,7 @@ class ConfigWindow:
         return bool(changes_between(self.original, self.edited_texts()))
 
     def refresh(self) -> None:
-        """Bouton Enregistrer actif s'il y a des modifications ; copie réseau grisée si désactivée."""
+        """Save button enabled if there are changes; network copy greyed out if disabled."""
         self.save_button.set_sensitive(self.has_changes())
         copy_enabled = self.widgets[("transfer", "enabled")].get_text() == "yes"
         for (section, key), widget in self.widgets.items():
@@ -101,7 +101,7 @@ class ConfigWindow:
         self.checks["transfer"].widget.set_sensitive(copy_enabled)
 
     def save(self) -> bool:
-        """Enregistre les modifications ; en cas de valeur invalide, l'explique et n'écrit rien."""
+        """Saves the changes; on an invalid value, explains it and writes nothing."""
         edited = self.edited_texts()
         try:
             save_config(self.path, changes_between(self.original, edited))
@@ -113,7 +113,7 @@ class ConfigWindow:
         return True
 
     def close(self) -> bool:
-        """Renvoie True si la fenêtre peut se fermer (après confirmation s'il reste des modifications)."""
+        """Returns True if the window may close (after confirmation if there are unsaved changes)."""
         if not self.has_changes():
             return True
         Gtk = self.Gtk
@@ -136,7 +136,7 @@ class ConfigWindow:
 
 
 def run_config_editor(path: Path) -> int:
-    """Ouvre l'éditeur et attend sa fermeture."""
+    """Opens the editor and waits until it is closed."""
     gtk = load_gtk()
     if gtk is None:
         print("Pas d'affichage graphique : modifier le fichier à la main :", path)

@@ -1,7 +1,7 @@
-"""Journal de grinrip et protection contre deux rips simultanés.
+"""Grinrip log and protection against two simultaneous rips.
 
-Lancé par thunar-volman, grinrip n'a pas de terminal : le journal
-~/.cache/grinrip/grinrip.log est le seul moyen de comprendre ce qui s'est passé.
+Started by thunar-volman, grinrip has no terminal: the log
+~/.cache/grinrip/grinrip.log is the only way to understand what happened.
 """
 
 import fcntl
@@ -18,7 +18,7 @@ def default_log_dir() -> Path:
 
 
 def setup_logging(log_dir: Path, console: bool = True) -> Path:
-    """Écrit le journal dans grinrip.log (ajout) et, si demandé, dans le terminal ; renvoie son chemin."""
+    """Write the log to grinrip.log (append) and, if requested, to the terminal; return its path."""
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "grinrip.log"
     logger = logging.getLogger("grinrip")
@@ -36,7 +36,7 @@ def setup_logging(log_dir: Path, console: bool = True) -> Path:
 
 
 def close_logging() -> None:
-    """Ferme les fichiers du journal (utile en fin de commande et dans les tests)."""
+    """Close the log files (useful at the end of a command and in the tests)."""
     logger = logging.getLogger("grinrip")
     for handler in logger.handlers[:]:
         logger.removeHandler(handler)
@@ -45,7 +45,7 @@ def close_logging() -> None:
 
 @contextmanager
 def single_instance(log_dir: Path) -> Iterator[bool]:
-    """Vrai si aucun autre rip n'est en cours ; le verrou est libéré à la sortie, même après un plantage."""
+    """True if no other rip is running; the lock is released on exit, even after a crash."""
     log_dir.mkdir(parents=True, exist_ok=True)
     with (log_dir / "grinrip.lock").open("w") as lock:
         try:

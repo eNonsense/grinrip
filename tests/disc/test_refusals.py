@@ -1,4 +1,4 @@
-"""Tests de la mémoire du dernier « Non » (refusals.py)."""
+"""Tests of the memory of the last "No" (refusals.py)."""
 
 import tempfile
 import unittest

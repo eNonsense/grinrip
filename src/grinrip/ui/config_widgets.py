@@ -1,7 +1,7 @@
-"""Champs GTK de l'éditeur de configuration, un par type de réglage (voir config/fields.py, Kind).
+"""GTK fields of the configuration editor, one per setting type (see config/fields.py, Kind).
 
-Chaque champ lit et écrit le texte du réglage tel qu'il s'écrit dans le fichier :
-la conversion de valeur est faite par config/fields.py.
+Each field reads and writes the setting text as it is written in the file:
+value conversion is done by config/fields.py.
 """
 
 import os
@@ -14,7 +14,7 @@ from grinrip.tracks.langcodes import known_languages
 
 
 class FieldWidget:
-    """Champ d'un réglage : `widget` à placer dans la fenêtre, texte lu et écrit avec get/set."""
+    """Field of a setting: `widget` to place in the window, text read and written with get/set."""
 
     def __init__(self, Gtk: Any, field: Field) -> None:
         self.Gtk = Gtk
@@ -71,7 +71,7 @@ class FieldWidget:
             widget.set_active(self.field.from_text(text))
         elif kind in (Kind.CHOICE, Kind.LANGUAGE):
             value = str(self.field.from_text(text))
-            if not widget.set_active_id(value):  # valeur hors liste (saisie à la main) : on l'ajoute
+            if not widget.set_active_id(value):  # value not in the list (typed by hand): add it
                 widget.append(value, value)
                 widget.set_active_id(value)
         else:
@@ -95,13 +95,13 @@ class FieldWidget:
 
 
 def home_relative(path: str) -> str:
-    """Écrit un dossier du dossier personnel sous la forme ~/… , comme dans le fichier par défaut."""
+    """Writes a folder inside the home folder as ~/…, as in the default file."""
     home = os.path.expanduser("~")
     return "~" + path[len(home):] if path == home or path.startswith(home + os.sep) else path
 
 
 class PlaceChooser:
-    """Sélecteur des disques réseau connus de Thunar ; en choisir un appelle `on_choose`."""
+    """Chooser of the network disks known to Thunar; choosing one calls `on_choose`."""
 
     def __init__(self, Gtk: Any, places: list[NetworkPlace], on_choose: Callable[[NetworkPlace], None]) -> None:
         self.places = places

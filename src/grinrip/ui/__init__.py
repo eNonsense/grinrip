@@ -1,1 +1,1 @@
-"""Interface graphique en GTK 3 : question, progression, erreurs, éditeur de configuration."""
+"""Graphical interface in GTK 3: rip question, progress, errors, configuration editor."""

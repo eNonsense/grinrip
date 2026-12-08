@@ -1,4 +1,4 @@
-"""Tests de la commande setup (install.py), sans toucher au système réel."""
+"""Tests of the setup command (install.py), without touching the real system."""
 
 import tempfile
 import unittest
@@ -63,7 +63,7 @@ class SetupTest(unittest.TestCase):
     def test_creates_missing_config(self) -> None:
         self.config.unlink()
         with mock.patch.object(install.Path, "mkdir"), mock.patch.object(install, "install_menu_entry"):
-            self.setup([[]])  # ne pas créer ~/Vidéos/grinrip
+            self.setup([[]])  # do not create ~/Vidéos/grinrip
         self.assertTrue(self.config.exists())
 
     def test_refused_install_stops_before_xfconf(self) -> None:

@@ -1,4 +1,4 @@
-"""Tests du preset HandBrake de grinrip (encoding/preset.py), sans lancer HandBrakeCLI."""
+"""Tests of grinrip's HandBrake preset (encoding/preset.py), without running HandBrakeCLI."""
 
 import json
 import tempfile

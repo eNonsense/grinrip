@@ -1,1 +1,1 @@
-"""Fin du rip : copie vers le disque réseau, ouverture du dossier des films."""
+"""End of the rip: copy to the network disk, opening of the films folder."""

@@ -1,8 +1,8 @@
-"""Conversion des codes de langue à trois lettres (DVD, HandBrake) en codes à deux lettres.
+"""Conversion of three-letter language codes (DVD, HandBrake) into two-letter codes.
 
-Les DVD utilisent l'ISO 639-2 (fra, eng), alors que la configuration et TMDb
-utilisent l'ISO 639-1 (fr, en). Les deux variantes de l'ISO 639-2 sont
-reconnues : terminologique (fra, deu) et bibliographique (fre, ger).
+DVDs use ISO 639-2 (fra, eng), whereas the configuration and TMDb use
+ISO 639-1 (fr, en). Both variants of ISO 639-2 are recognised:
+terminological (fra, deu) and bibliographic (fre, ger).
 """
 
 UNDETERMINED = "und"
@@ -19,9 +19,9 @@ _TWO_LETTER = {
 
 
 def to_two_letter(code: str) -> str:
-    """Renvoie le code à deux lettres ; un code inconnu est renvoyé tel quel, en minuscules.
+    """Return the two-letter code; an unknown code is returned as is, in lower case.
 
-    Un code vide ou « und » (langue non précisée sur le DVD) donne « und ».
+    An empty code or "und" (language not specified on the DVD) gives "und".
     """
     code = code.strip().lower()
     if not code or code == UNDETERMINED:
@@ -31,7 +31,7 @@ def to_two_letter(code: str) -> str:
     return _TWO_LETTER.get(code, code)
 
 
-# Noms affichés par les lecteurs pour nommer les pistes.
+# Names shown by media players to name the tracks.
 _NAMES = {
     "ar": "Arabe", "da": "Danois", "de": "Allemand", "el": "Grec", "en": "Anglais", "es": "Espagnol",
     "fi": "Finnois", "fr": "Français", "he": "Hébreu", "hi": "Hindi", "hu": "Hongrois", "it": "Italien",
@@ -41,10 +41,10 @@ _NAMES = {
 
 
 def language_name(code: str) -> str:
-    """Nom français de la langue (« Coréen ») ; à défaut, le code lui-même."""
+    """French name of the language ("Coréen"); otherwise, the code itself."""
     return _NAMES.get(code, code)
 
 
 def known_languages() -> list[tuple[str, str]]:
-    """Langues ayant un nom français, triées par nom : [(« de », « Allemand »), …]."""
+    """Languages that have a French name, sorted by name: [("de", "Allemand"), …]."""
     return sorted(_NAMES.items(), key=lambda item: item[1])

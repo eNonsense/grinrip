@@ -1,9 +1,9 @@
-"""Modification en place de ~/.grinrip_config, pour l'éditeur de configuration.
+"""In-place modification of ~/.grinrip_config, for the configuration editor.
 
-Seules les lignes des réglages modifiés changent : commentaires, ordre, lignes
-vides et réglages ajoutés à la main restent identiques. Le nouveau texte est
-validé avant toute écriture, l'ancien fichier est sauvegardé, et l'écriture
-passe par un fichier temporaire renommé : jamais de fichier à moitié écrit.
+Only the lines of the changed settings change: comments, order, blank lines
+and settings added by hand stay identical. The new text is validated before
+anything is written, the old file is backed up, and writing goes through a
+renamed temporary file: never a half-written file.
 """
 
 import os
@@ -14,7 +14,7 @@ from pathlib import Path
 from grinrip.config.settings import Config, parse_config
 from grinrip.config.template import DEFAULT_CONFIG_TEXT
 
-# Réglages à changer : (section, clé) → valeur, telle qu'elle s'écrit dans le fichier.
+# Settings to change: (section, key) → value, as written in the file.
 Changes = dict[tuple[str, str], str]
 
 SECTION_LINE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*$")
@@ -26,14 +26,14 @@ def backup_path(path: Path) -> Path:
 
 
 def update_config_text(text: str, changes: Changes) -> str:
-    """Nouveau texte du fichier, avec les valeurs de `changes`.
+    """New text of the file, with the values of `changes`.
 
-    Un réglage absent est ajouté à la fin de sa section ; une section absente,
-    à la fin du fichier.
+    A missing setting is added at the end of its section; a missing section,
+    at the end of the file.
     """
     lines = text.splitlines(keepends=True)
     pending = {(section.lower(), key.lower()): (key, value) for (section, key), value in changes.items()}
-    section_ends: dict[str, int] = {}  # section → index de sa dernière ligne de réglage (ou de son en-tête)
+    section_ends: dict[str, int] = {}  # section → index of its last setting line (or of its header)
     section = ""
     for index, line in enumerate(lines):
         header = SECTION_LINE.match(line)
@@ -51,10 +51,10 @@ def update_config_text(text: str, changes: Changes) -> str:
 
 
 def save_config(path: Path, changes: Changes) -> Config:
-    """Enregistre `changes` dans `path` et renvoie la configuration obtenue.
+    """Saves `changes` into `path` and returns the resulting configuration.
 
-    Lève ConfigError, sans rien écrire, si le résultat n'est pas valide. Un
-    fichier absent est créé à partir du modèle par défaut, commentaires compris.
+    Raises ConfigError, without writing anything, if the result is not valid. A
+    missing file is created from the default template, comments included.
     """
     old_text = path.read_text(encoding="utf-8") if path.exists() else DEFAULT_CONFIG_TEXT
     new_text = update_config_text(old_text, changes)
@@ -76,7 +76,7 @@ def _ending(line: str) -> str:
 
 
 def _add_missing(lines: list[str], section_ends: dict[str, int], pending: dict) -> list[str]:
-    """Ajoute les réglages restants : à la fin de leur section, sinon dans une nouvelle section."""
+    """Adds the remaining settings: at the end of their section, otherwise in a new section."""
     insertions: dict[int, list[str]] = {}
     new_sections: dict[str, list[str]] = {}
     for (section, _), (key, value) in pending.items():
@@ -100,7 +100,7 @@ def _add_missing(lines: list[str], section_ends: dict[str, int], pending: dict) 
 
 
 def template_comment(section: str, key: str) -> list[str]:
-    """Lignes de commentaire qui précèdent ce réglage dans le modèle par défaut."""
+    """Comment lines that precede this setting in the default template."""
     comments: list[str] = []
     current = ""
     for line in DEFAULT_CONFIG_TEXT.splitlines(keepends=True):

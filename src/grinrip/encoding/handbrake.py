@@ -1,5 +1,5 @@
-"""HandBrakeCLI réel (interface HandBrake de services.py) : réunit l'analyse, le preset,
-la recherche des sous-titres forcés et l'encodage, chacun dans son module."""
+"""The real HandBrakeCLI (HandBrake interface of services.py): brings together the scan, the preset,
+the search for forced subtitles and the encoding, each in its own module."""
 
 from collections.abc import Callable
 from pathlib import Path

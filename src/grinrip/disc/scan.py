@@ -1,4 +1,4 @@
-"""Analyse du DVD avec HandBrakeCLI : titre principal, pistes audio et sous-titres."""
+"""DVD scan with HandBrakeCLI: main title, audio tracks and subtitles."""
 
 import json
 import subprocess
@@ -9,23 +9,23 @@ from typing import Any
 
 from grinrip.tracks.langcodes import to_two_letter
 
-# Exécute une commande et renvoie (code de sortie, sortie standard).
+# Runs a command and returns (exit code, standard output).
 Runner = Callable[[list[str]], tuple[int, str]]
 
 TITLE_SET_MARKER = "JSON Title Set:"
 
 
 class ScanError(Exception):
-    """Analyse impossible ; le message est destiné à l'utilisateur."""
+    """Scan impossible; the message is meant for the user."""
 
 
 @dataclass(frozen=True)
 class AudioTrack:
-    number: int  # numéro de piste pour HandBrakeCLI (à partir de 1)
-    language: str  # code à deux lettres, ou « und »
-    channels: int  # canaux, caisson de basses compris (6 pour du 5.1)
+    number: int  # track number for HandBrakeCLI (starting at 1)
+    language: str  # two-letter code, or "und"
+    channels: int  # channels, subwoofer included (6 for 5.1)
     commentary: bool
-    audio_description: bool  # piste pour malvoyants
+    audio_description: bool  # track for the visually impaired
     description: str
 
     @property
@@ -37,7 +37,7 @@ class AudioTrack:
 class SubtitleTrack:
     number: int
     language: str
-    hearing_impaired: bool  # sous-titres pour sourds et malentendants
+    hearing_impaired: bool  # subtitles for the deaf and hard of hearing (SDH)
     forced: bool
     commentary: bool
     description: str
@@ -45,7 +45,7 @@ class SubtitleTrack:
 
 @dataclass(frozen=True)
 class Title:
-    index: int  # numéro du titre sur le DVD
+    index: int  # title number on the DVD
     duration_seconds: int
     audio: tuple[AudioTrack, ...]
     subtitles: tuple[SubtitleTrack, ...]
@@ -53,11 +53,11 @@ class Title:
 
 @dataclass(frozen=True)
 class ScanResult:
-    titles: tuple[Title, ...]  # dans l'ordre du DVD
-    main_feature: int | None  # n° du film principal selon HandBrake
+    titles: tuple[Title, ...]  # in DVD order
+    main_feature: int | None  # number of the main film according to HandBrake
 
     def main_title(self) -> Title:
-        """Film principal désigné par HandBrake ; à défaut, le titre le plus long."""
+        """Main film designated by HandBrake; otherwise, the longest title."""
         for title in self.titles:
             if title.index == self.main_feature:
                 return title
@@ -70,7 +70,7 @@ def run_command(args: list[str]) -> tuple[int, str]:
 
 
 def scan_disc(mount_point: Path, run: Runner = run_command) -> ScanResult:
-    """Analyse le DVD et renvoie tous ses titres."""
+    """Scan the DVD and return all its titles."""
     code, output = run(["HandBrakeCLI", "--input", str(mount_point), "--scan", "--main-feature", "--json"])
     if code != 0:
         raise ScanError(f"HandBrakeCLI n'a pas pu analyser le DVD (code {code}).")
@@ -78,10 +78,10 @@ def scan_disc(mount_point: Path, run: Runner = run_command) -> ScanResult:
 
 
 def parse_scan_output(output: str) -> ScanResult:
-    """Extrait les titres de la sortie de HandBrakeCLI --scan --json.
+    """Extract the titles from the output of HandBrakeCLI --scan --json.
 
-    La sortie mêle plusieurs blocs JSON (version, progression…) ; seul le bloc
-    « JSON Title Set » décrit les titres.
+    The output mixes several JSON blocks (version, progress…); only the
+    "JSON Title Set" block describes the titles.
     """
     start = output.find(TITLE_SET_MARKER)
     if start < 0:

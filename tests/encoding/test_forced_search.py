@@ -1,4 +1,4 @@
-"""Tests de la recherche des sous-titres forcés (forced_search.py), avec des journaux de vrais DVD."""
+"""Tests of the search for forced subtitles (forced_search.py), with logs of real DVDs."""
 
 import io
 import tempfile
@@ -15,12 +15,12 @@ PRESET = ["--preset-import-file", "/cache/preset.json", "--preset", "grinrip"]
 
 class ParseTest(unittest.TestCase):
     def test_dedicated_track(self) -> None:
-        """Deadpool : piste 15 du DVD, un seul sous-titre, non marqué : gardée entière."""
+        """Deadpool: DVD track 15, a single subtitle, not flagged: kept whole."""
         text = (FIXTURES / "handbrake_search_deadpool.log").read_text(encoding="utf-8")
         self.assertEqual(parse_search_log(text), ForcedTrack(number=15, flagged_only=False))
 
     def test_nothing_found(self) -> None:
-        """Star Wars V : les sous-titres du commentaire (15 % du film) ne sont pas pris pour des forcés."""
+        """Star Wars V: the commentary subtitles (15 % of the film) are not taken for forced ones."""
         text = (FIXTURES / "handbrake_search_star_wars.log").read_text(encoding="utf-8")
         self.assertIsNone(parse_search_log(text))
 
@@ -42,7 +42,7 @@ class CommandTest(unittest.TestCase):
 
 
 class FakeHandBrake:
-    """Faux HandBrakeCLI : écrit `log` dans le journal, affiche `progress`, puis se termine avec `code`."""
+    """Fake HandBrakeCLI: writes `log` to the log, prints `progress`, then exits with `code`."""
 
     def __init__(self, progress: bytes, log: str = "", code: int = 0) -> None:
         self.progress, self.log, self.code = progress, log, code
@@ -70,7 +70,7 @@ class SearchTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         tmp = Path(self._tmp.name)
         self.output, self.log = tmp / "recherche.mkv", tmp / "handbrake.log"
-        self.log.write_text("Found a subtitle candidate with id 0x99\n", encoding="utf-8")  # rip précédent
+        self.log.write_text("Found a subtitle candidate with id 0x99\n", encoding="utf-8")  # previous rip
         self.command = search_command(Path("/media/DVD"), 23, 1, PRESET, self.output)
         self.seen: list[float] = []
 
@@ -92,7 +92,7 @@ class SearchTest(unittest.TestCase):
 
     def test_only_this_search_is_read_from_the_log(self) -> None:
         fake = FakeHandBrake(b"Encoding: task 1 of 1, 0.10 %\r", "No candidate detected during subtitle scan\n")
-        self.assertIsNone(self.search(fake))  # pas de tâche de recherche : aucune piste dans cette langue
+        self.assertIsNone(self.search(fake))  # no search task: no track in this language
 
     def test_cancel(self) -> None:
         fake = FakeHandBrake(b"Encoding: task 1 of 2, 10.00 %\r")

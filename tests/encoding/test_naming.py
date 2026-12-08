@@ -1,4 +1,4 @@
-"""Tests du nom des fichiers produits (naming.py)."""
+"""Tests of the name of the output files (naming.py)."""
 
 import tempfile
 import unittest

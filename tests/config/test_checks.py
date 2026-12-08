@@ -1,4 +1,4 @@
-"""Tests des boutons « Tester » de l'éditeur (config/checks.py), réseau simulé."""
+"""Tests of the editor's check buttons (config/checks.py), with a simulated network."""
 
 import io
 import unittest

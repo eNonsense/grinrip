@@ -1,6 +1,6 @@
-"""Lecture typée des valeurs du fichier de configuration, avec messages d'erreur clairs.
+"""Typed reading of the configuration file values, with clear error messages.
 
-Chaque fonction lève ValueError avec un message destiné à l'utilisateur.
+Each function raises ValueError with a message meant for the user.
 """
 
 import configparser
@@ -50,7 +50,7 @@ def get_languages(parser: configparser.ConfigParser, section: str, key: str) -> 
 
 
 def get_port(parser: configparser.ConfigParser, section: str, key: str) -> int | None:
-    """Port réseau facultatif : vide donne None."""
+    """Optional network port: empty gives None."""
     text = parser.get(section, key, fallback="").strip()
     if not text:
         return None

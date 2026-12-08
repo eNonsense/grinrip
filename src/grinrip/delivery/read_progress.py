@@ -1,8 +1,8 @@
-"""Avancement d'une copie, lu dans /proc : jusqu'où le processus a-t-il lu le fichier ?
+"""Progress of a copy, read in /proc: how far has the process read the file?
 
-sftp, scp et rsync n'affichent leur progression que dans un terminal. Linux, lui,
-indique pour chaque fichier ouvert par un processus la position de lecture
-(ligne « pos: » de /proc/PID/fdinfo/N), ce qui suffit pour une barre de progression.
+sftp, scp and rsync show their progress only in a terminal. Linux, however,
+gives for each file opened by a process the read position
+("pos:" line of /proc/PID/fdinfo/N), which is enough for a progress bar.
 """
 
 import os
@@ -12,9 +12,9 @@ PROC = Path("/proc")
 
 
 def read_fraction(pid: int, path: Path, proc: Path = PROC) -> float | None:
-    """Part du fichier `path` déjà lue par le processus `pid` (0 à 1), ou None si inconnue.
+    """Share of the file `path` already read by the process `pid` (0 to 1), or None if unknown.
 
-    None : fichier pas (ou plus) ouvert par ce processus, ou processus terminé.
+    None: file not (or no longer) opened by this process, or process finished.
     """
     try:
         size = path.stat().st_size

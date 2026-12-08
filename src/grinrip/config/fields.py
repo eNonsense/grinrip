@@ -1,8 +1,8 @@
-"""Description des réglages de ~/.grinrip_config pour l'éditeur de configuration.
+"""Description of the ~/.grinrip_config settings for the configuration editor.
 
-Pour chaque réglage : libellé, explication (reprise des commentaires du modèle),
-type de champ et conversion entre la valeur du champ et le texte du fichier.
-Logique pure, sans GTK.
+For each setting: label, explanation (taken from the template's comments),
+field type and conversion between the field value and the file text.
+Pure logic, no GTK.
 """
 
 import configparser
@@ -18,14 +18,14 @@ YES, NO = "yes", "no"
 
 
 class Kind(Enum):
-    FOLDER = "dossier"
-    NUMBER = "nombre"
-    CHOICE = "liste"
-    SWITCH = "oui/non"
-    LANGUAGE = "langue"
-    LANGUAGES = "langues"
-    TEXT = "texte"
-    SECRET = "texte masqué"
+    FOLDER = "folder"
+    NUMBER = "number"
+    CHOICE = "list"
+    SWITCH = "yes/no"
+    LANGUAGE = "language"
+    LANGUAGES = "languages"
+    TEXT = "text"
+    SECRET = "hidden text"
 
 
 @dataclass(frozen=True)
@@ -38,16 +38,16 @@ class Field:
     unit: str = ""
     minimum: int = 1
     maximum: int = 999
-    placeholder: str = ""  # texte grisé d'un champ vide
+    placeholder: str = ""  # greyed text of an empty field
 
     @property
     def help(self) -> str:
-        """Explication du réglage : les commentaires qui le précèdent dans le modèle."""
+        """Explanation of the setting: the comments that precede it in the template."""
         text = " ".join(line.strip().lstrip("#").strip() for line in template_comment(self.section, self.key))
-        return text.replace(" (yes / no)", "")  # sans objet pour un interrupteur
+        return text.replace(" (yes / no)", "")  # irrelevant for a switch
 
     def to_text(self, value: object) -> str:
-        """Valeur du champ → texte à écrire dans le fichier."""
+        """Field value → text to write into the file."""
         if self.kind is Kind.SWITCH:
             return YES if value else NO
         if self.kind is Kind.LANGUAGES:
@@ -55,7 +55,7 @@ class Field:
         return str(value).strip()
 
     def from_text(self, text: str) -> object:
-        """Texte du fichier → valeur du champ (lève ValueError si le texte ne convient pas)."""
+        """File text → field value (raises ValueError if the text is not suitable)."""
         text = text.strip()
         if self.kind is Kind.SWITCH:
             states = configparser.ConfigParser.BOOLEAN_STATES
@@ -71,7 +71,7 @@ class Field:
         return text
 
 
-# Onglets de l'éditeur, dans l'ordre : section → titre.
+# Editor tabs, in order: section → title.
 SECTIONS = {
     "general": "Général",
     "encoding": "Encodage",
@@ -108,9 +108,9 @@ def fields_of(section: str) -> list[Field]:
 
 
 def current_texts(path: Path) -> dict[tuple[str, str], str]:
-    """Texte de chaque réglage : celui du fichier, ou la valeur par défaut s'il en est absent.
+    """Text of each setting: the one in the file, or the default value if it is missing there.
 
-    Lève configparser.Error si le fichier est illisible.
+    Raises configparser.Error if the file is unreadable.
     """
     parser = configparser.ConfigParser(interpolation=None)
     parser.read_string(DEFAULT_CONFIG_TEXT)
@@ -120,12 +120,12 @@ def current_texts(path: Path) -> dict[tuple[str, str], str]:
 
 
 def changes_between(original: dict[tuple[str, str], str], edited: dict[tuple[str, str], str]) -> Changes:
-    """Réglages dont le texte a changé dans l'éditeur, à enregistrer avec config/writer.py."""
+    """Settings whose text changed in the editor, to save with config/writer.py."""
     return {key: text for key, text in edited.items() if text != original.get(key)}
 
 
 def transfer_settings(texts: dict[tuple[str, str], str]) -> TransferSettings:
-    """Réglages de copie saisis dans l'éditeur, pour tester le disque réseau avant d'enregistrer."""
+    """Copy settings typed in the editor, to check the network disk before saving."""
     return TransferSettings(
         enabled=True,
         method=texts[("transfer", "method")].strip().lower(),

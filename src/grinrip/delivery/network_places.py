@@ -1,7 +1,7 @@
-"""Disques réseau connus de Thunar : favoris et emplacements montés, pour préremplir la copie réseau.
+"""Network disks known to Thunar: bookmarks and mounted locations, to prefill the network copy.
 
-Seules les adresses sftp:// (et ssh://) conviennent : ce sont celles que les
-commandes de copie savent joindre.
+Only sftp:// (and ssh://) addresses are suitable: they are the ones the copy
+commands can reach.
 """
 
 from dataclasses import dataclass, replace
@@ -14,14 +14,14 @@ DEFAULT_BOOKMARKS = Path.home() / ".config" / "gtk-3.0" / "bookmarks"
 
 @dataclass(frozen=True)
 class NetworkPlace:
-    label: str  # texte affiché dans le sélecteur
-    host: str  # utilisateur@serveur, ou serveur seul (nom déclaré dans ~/.ssh/config)
+    label: str  # text shown in the selector
+    host: str  # user@server, or server alone (name declared in ~/.ssh/config)
     remote_path: str
-    port: int | None = None  # celui de l'adresse ; None si elle n'en donne pas
+    port: int | None = None  # the one from the address; None if it gives none
 
 
 def place_from_uri(uri: str, origin: str, name: str = "") -> NetworkPlace | None:
-    """Emplacement correspondant à une adresse, ou None si elle ne convient pas à la copie."""
+    """Location matching an address, or None if it is not suitable for the copy."""
     try:
         parts = urlsplit(uri.strip())
         port = parts.port
@@ -39,7 +39,7 @@ def place_from_uri(uri: str, origin: str, name: str = "") -> NetworkPlace | None
 
 
 def bookmarked_places(bookmarks: Path = DEFAULT_BOOKMARKS) -> list[NetworkPlace]:
-    """Favoris de Thunar (fichier des signets GTK : une adresse par ligne, suivie d'un nom facultatif)."""
+    """Thunar bookmarks (GTK bookmarks file: one address per line, followed by an optional name)."""
     try:
         lines = bookmarks.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -54,7 +54,7 @@ def bookmarked_places(bookmarks: Path = DEFAULT_BOOKMARKS) -> list[NetworkPlace]
 
 
 def mounted_uris() -> list[tuple[str, str]]:
-    """Emplacements montés par GVFS (ceux que Thunar affiche) : [(nom, adresse)]."""
+    """Locations mounted by GVFS (the ones Thunar shows): [(name, address)]."""
     try:
         import gi
 
@@ -67,7 +67,7 @@ def mounted_uris() -> list[tuple[str, str]]:
 
 def known_places(bookmarks: Path = DEFAULT_BOOKMARKS,
                  mounted: list[tuple[str, str]] | None = None) -> list[NetworkPlace]:
-    """Emplacements montés puis favoris ; un favori déjà monté n'apparaît qu'une fois (« Monté et favori »)."""
+    """Mounted locations then bookmarks; a bookmark already mounted appears only once ("Monté et favori")."""
     mounted = mounted_uris() if mounted is None else mounted
     places = {}
     for place in [place_from_uri(uri, "Monté", name) for name, uri in mounted]:

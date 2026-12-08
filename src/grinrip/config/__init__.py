@@ -1,1 +1,1 @@
-"""Configuration : fichier ~/.grinrip_config, lecture, écriture, réglages et tests."""
+"""Configuration: the ~/.grinrip_config file, reading, writing, settings and checks."""

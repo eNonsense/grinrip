@@ -1,1 +1,1 @@
-"""Le système : dépendances, journal, entrée de menu, installation (setup)."""
+"""The system: dependencies, log, menu entry, installation (setup)."""

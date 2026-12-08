@@ -1,4 +1,4 @@
-"""Tests de la vérification des dépendances (deps.py et check.py)."""
+"""Tests of the dependency check (deps.py and check.py)."""
 
 import os
 import tempfile

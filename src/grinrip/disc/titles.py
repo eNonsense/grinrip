@@ -1,16 +1,16 @@
-"""Choix des titres à ripper : le film principal, ou tous les épisodes d'un DVD de série."""
+"""Choice of the titles to rip: the main film, or all the episodes of a series DVD."""
 
 from grinrip.disc.scan import ScanResult, Title
 
-DUPLICATE_TOLERANCE_SECONDS = 2  # même durée à 2 s près : doublon (DVD protégé)
-MIN_SHARE_OF_LONGEST = 0.5  # plus court que la moitié du plus long : bonus, pas un épisode
+DUPLICATE_TOLERANCE_SECONDS = 2  # same duration within 2 s: duplicate (protected DVD)
+MIN_SHARE_OF_LONGEST = 0.5  # shorter than half the longest: bonus, not an episode
 
 
 def select_titles(scan: ScanResult, episode_min_minutes: int) -> list[Title]:
-    """Renvoie les titres à ripper, dans l'ordre du DVD.
+    """Return the titles to rip, in DVD order.
 
-    Au moins deux épisodes plausibles : DVD de série, on les garde tous.
-    Sinon : le film principal seul.
+    At least two plausible episodes: series DVD, all of them are kept.
+    Otherwise: the main film alone.
     """
     episodes = find_episodes(scan, episode_min_minutes)
     return episodes if len(episodes) >= 2 else [scan.main_title()]
@@ -30,7 +30,7 @@ def find_episodes(scan: ScanResult, episode_min_minutes: int) -> list[Title]:
 
 
 def _without_duplicates(titles: list[Title], main_feature: int | None) -> list[Title]:
-    """Garde un seul titre par durée ; le film principal est préféré à ses doublons."""
+    """Keep a single title per duration; the main film is preferred over its duplicates."""
     preferred_first = sorted(titles, key=lambda t: (t.index != main_feature, t.index))
     kept: list[Title] = []
     for title in preferred_first:

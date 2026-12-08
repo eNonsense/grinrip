@@ -1,4 +1,4 @@
-"""Préparation des encodages : pour chaque titre choisi, pistes et fichier de sortie."""
+"""Preparation of the encodings: for each chosen title, tracks and output file."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,11 +16,11 @@ class RipJob:
     original_language: str
     selection: TrackSelection
     output: Path
-    label: str  # « PATH_OF_THE_DRAGON » ou « PATH_OF_THE_DRAGON, épisode 2/3 »
+    label: str  # "PATH_OF_THE_DRAGON" or "PATH_OF_THE_DRAGON, épisode 2/3"
 
 
 def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, config: Config) -> list[RipJob]:
-    """Un encodage par titre ; les épisodes d'un DVD de série sont numérotés à partir de 1."""
+    """One encoding per title; the episodes of a series DVD are numbered from 1."""
     series = len(titles) > 1
     jobs = []
     for number, title in enumerate(titles, start=1):
@@ -36,11 +36,11 @@ def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, co
 
 
 def describe_job(job: RipJob) -> str:
-    """Résumé d'un encodage pour le journal."""
-    audio = ", ".join(f"{t.number}:{t.language}" for t in job.selection.audio) or "aucune"
+    """Summary of an encoding for the log."""
+    audio = ", ".join(f"{t.number}:{t.language}" for t in job.selection.audio) or "none"
     subtitles = ", ".join(
-        f"{o.source.number}:{o.source.language}" + (" forcés" if o.forced else "") + (" (marqués)" if o.forced_only else "") + (" défaut" if o.default else "")
+        f"{o.source.number}:{o.source.language}" + (" forced" if o.forced else "") + (" (flagged)" if o.forced_only else "") + (" default" if o.default else "")
         for o in job.selection.subtitles
-    ) or "aucun"
-    return (f"{job.label} : titre {job.title.index}, VO {job.original_language}, "
-            f"audio [{audio}], sous-titres [{subtitles}] → {job.output}")
+    ) or "none"
+    return (f"{job.label}: title {job.title.index}, original language {job.original_language}, "
+            f"audio [{audio}], subtitles [{subtitles}] → {job.output}")

@@ -1,7 +1,7 @@
-"""Implémentations factices des outils extérieurs (interfaces de services.py), pour les tests.
+"""Fake implementations of the external tools (interfaces of services.py), for the tests.
 
-Chacune note ce qu'on lui demande et répond ce que le test a choisi ; aucune ne
-lance de programme ni n'affiche de fenêtre.
+Each one records what it is asked and answers what the test has chosen; none
+starts a program or shows a window.
 """
 
 from collections.abc import Callable
@@ -35,7 +35,7 @@ class FakeWindow:
         self.estimate.append("pause")
 
     def resume_estimate(self) -> None:
-        self.estimate.append("reprise")
+        self.estimate.append("resume")
 
 
 class FakeUi:
@@ -61,7 +61,7 @@ class FakeDrive:
     def __init__(self, name: str) -> None:
         self.name = name
         self.video_dvd = True
-        self.presence: list[bool] = []  # réponses successives de is_video_dvd, avant `video_dvd`
+        self.presence: list[bool] = []  # successive answers of is_video_dvd, before `video_dvd`
         self.eject_works = True
         self.ejected: list[str] = []
 
@@ -88,7 +88,7 @@ class FakeHandBrake:
         self.forced_found: ForcedTrack | None = None
         self.encode_error: Exception | None = None
         self.progress = [EncodeProgress(50.0)]
-        self.commands: list[list[str]] = []  # commandes d'encodage, pour le fichier de sortie final
+        self.commands: list[list[str]] = []  # encoding commands, for the final output file
         self.encoded: list[Path] = []
 
     def scan(self, mount_point: Path) -> ScanResult:

@@ -1,5 +1,5 @@
-"""Tests des interfaces des outils extérieurs (services.py) : les implémentations réelles
-assemblées par cli.py et les implémentations factices des tests les respectent."""
+"""Tests of the external tool interfaces (services.py): the real implementations
+assembled by cli.py and the fake implementations of the tests follow them."""
 
 import inspect
 import typing
@@ -20,7 +20,7 @@ INTERFACES = {
 
 
 def methods(interface: type) -> dict[str, inspect.Signature]:
-    """Méthodes publiques d'une interface, avec leur signature."""
+    """Public methods of an interface, with their signature."""
     return {name: inspect.signature(member) for name, member in vars(interface).items()
             if callable(member) and not name.startswith("_")}
 
