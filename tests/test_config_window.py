@@ -1,0 +1,98 @@
+"""Tests de l'éditeur de configuration (config_window.py, config_widgets.py).
+
+Ces tests créent des fenêtres GTK sans les afficher ; ils sont ignorés sans
+affichage graphique (lancer avec DISPLAY=:0 pour les exécuter).
+"""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from grinrip.config import load_config
+from grinrip.config_fields import FIELDS, Field, Kind, current_texts
+from grinrip.config_widgets import home_relative
+from grinrip.dialogs import load_gtk
+
+GTK = load_gtk()
+SAMPLES = {
+    Kind.FOLDER: "~/Films", Kind.NUMBER: "45", Kind.CHOICE: None, Kind.SWITCH: "no",
+    Kind.LANGUAGE: "es", Kind.LANGUAGES: "fr, en, es", Kind.TEXT: "Fast 720p30", Kind.SECRET: "clé-secrète",
+}
+
+
+class HomeRelativeTest(unittest.TestCase):
+    def test_home_folder_is_written_with_a_tilde(self) -> None:
+        with mock.patch("os.path.expanduser", return_value="/home/moi"):
+            self.assertEqual(home_relative("/home/moi/Vidéos/grinrip"), "~/Vidéos/grinrip")
+            self.assertEqual(home_relative("/home/moi"), "~")
+            self.assertEqual(home_relative("/home/moitié/films"), "/home/moitié/films")
+            self.assertEqual(home_relative("/media/disque"), "/media/disque")
+
+
+@unittest.skipIf(GTK is None, "pas d'affichage graphique")
+class WidgetTest(unittest.TestCase):
+    def test_each_field_gives_back_the_text_it_shows(self) -> None:
+        from grinrip.config_widgets import FieldWidget
+
+        Gtk, _ = GTK
+        for field in FIELDS:
+            with self.subTest(field=field.key):
+                text = SAMPLES[field.kind] or field.choices[-1]
+                widget = FieldWidget(Gtk, field)
+                widget.set_text(text)
+                self.assertEqual(widget.get_text(), text)
+
+    def test_value_outside_the_list_is_kept(self) -> None:
+        from grinrip.config_widgets import FieldWidget
+
+        widget = FieldWidget(GTK[0], Field("audio", "dub_language", "Langue", Kind.LANGUAGE))
+        widget.set_text("eu")  # basque : absent de la liste des langues connues
+        self.assertEqual(widget.get_text(), "eu")
+
+
+@unittest.skipIf(GTK is None, "pas d'affichage graphique")
+class WindowTest(unittest.TestCase):
+    def setUp(self) -> None:
+        from grinrip.config_window import ConfigWindow
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self._tmp.name) / ".grinrip_config"
+        self.path.write_text("# mes notes\n[general]\ndialog_timeout = 30\n", encoding="utf-8")
+        self.editor = ConfigWindow(*GTK, self.path, current_texts(self.path))
+
+    def tearDown(self) -> None:
+        self.editor.window.destroy()
+        self._tmp.cleanup()
+
+    def widget(self, section: str, key: str):
+        return self.editor.widgets[(section, key)]
+
+    def test_save_writes_only_the_changes(self) -> None:
+        self.assertFalse(self.editor.save_button.get_sensitive())
+        self.widget("general", "dialog_timeout").set_text("45")
+        self.assertTrue(self.editor.save_button.get_sensitive())
+        self.assertTrue(self.editor.save())
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "# mes notes\n[general]\ndialog_timeout = 45\n")
+        self.assertFalse(self.editor.has_changes())
+        self.assertEqual(load_config(self.path).dialog_timeout, 45)
+
+    def test_invalid_value_is_refused(self) -> None:
+        self.widget("transfer", "enabled").set_text("yes")  # sans serveur ni dossier : invalide
+        with mock.patch.object(self.editor, "_message") as message:
+            self.assertFalse(self.editor.save())
+        self.assertIn("obligatoires", message.call_args[0][2])
+        self.assertNotIn("transfer", self.path.read_text(encoding="utf-8"))
+
+    def test_network_copy_fields_follow_the_switch(self) -> None:
+        host = self.widget("transfer", "host").widget
+        self.assertFalse(host.get_sensitive())
+        self.widget("transfer", "enabled").set_text("yes")
+        self.assertTrue(host.get_sensitive())
+
+    def test_close_without_changes_needs_no_question(self) -> None:
+        self.assertTrue(self.editor.close())
+
+
+if __name__ == "__main__":
+    unittest.main()

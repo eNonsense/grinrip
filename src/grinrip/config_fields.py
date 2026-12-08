@@ -42,7 +42,8 @@ class Field:
     @property
     def help(self) -> str:
         """Explication du réglage : les commentaires qui le précèdent dans le modèle."""
-        return " ".join(line.strip().lstrip("#").strip() for line in template_comment(self.section, self.key))
+        text = " ".join(line.strip().lstrip("#").strip() for line in template_comment(self.section, self.key))
+        return text.replace(" (yes / no)", "")  # sans objet pour un interrupteur
 
     def to_text(self, value: object) -> str:
         """Valeur du champ → texte à écrire dans le fichier."""
