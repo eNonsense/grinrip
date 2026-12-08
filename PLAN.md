@@ -254,7 +254,7 @@ Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de
 
 ### Étape 19 : passage à la version 1
 
-- Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `main` ne reçoit que les versions publiées ; le développement se fait sur `develop`.
+- Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `main` ne reçoit que les versions publiées ; le développement se fait sur `develop`.  `v0` est fusionnée dans `develop`, dont l'historique contient ainsi l'étiquette `v0.9.0`.
 - Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; grinrip.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
 - Numéro de version dans `grinrip/__init__.py` : `1.0.0.dev0` (affiché par `--version`).
 - **Test :** `python3 src/grinrip.py --version` affiche la nouvelle version ; tous les tests passent.
