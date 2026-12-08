@@ -53,6 +53,29 @@ class RealDvdTest(unittest.TestCase):
         self.assertIn("  2. en — English (AC3, 2.0 ch, 192 kbps)", lines)
 
 
+class StarWarsDvdTest(unittest.TestCase):
+    """Sortie enregistrée sur un vrai DVD : film en 5.1, piste et sous-titres de commentaire,
+    sous-titres en double (« Wide Screen » et « Letterbox »), petits titres annexes."""
+
+    def setUp(self) -> None:
+        output = (FIXTURES / "scan_star_wars_episode_v.txt").read_text(encoding="utf-8")
+        self.scan = parse_scan_output(output)
+        self.title = self.scan.main_title()
+
+    def test_titles(self) -> None:
+        self.assertEqual(self.title.index, 1)
+        self.assertEqual(self.title.duration_seconds, 2 * 3600 + 2 * 60 + 15)
+        self.assertEqual([t.index for t in self.scan.titles], [1, 3, 10, 13, 15, 16, 17, 18])
+
+    def test_audio(self) -> None:
+        self.assertEqual([(a.number, a.language, a.channels, a.commentary) for a in self.title.audio],
+                         [(1, "en", 6, False), (2, "fr", 6, False), (3, "en", 2, True)])
+
+    def test_commentary_subtitles(self) -> None:
+        commentary = [s.number for s in self.title.subtitles if s.commentary]
+        self.assertEqual(commentary, [9, 10, 11, 12, 13, 14])
+
+
 class ParseTest(unittest.TestCase):
     def test_attributes(self) -> None:
         audio = [

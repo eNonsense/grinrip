@@ -56,6 +56,12 @@ class SelectTitlesTest(unittest.TestCase):
         self.assertTrue(is_series(selected))
         self.assertFalse(is_series(select_titles(disc([105]), EPISODE_MIN)))
 
+    def test_real_film_with_short_extras(self) -> None:
+        scan = parse_scan_output((FIXTURES / "scan_star_wars_episode_v.txt").read_text(encoding="utf-8"))
+        selected = select_titles(scan, EPISODE_MIN)
+        self.assertEqual([t.index for t in selected], [1])
+        self.assertFalse(is_series(selected))
+
 
 if __name__ == "__main__":
     unittest.main()

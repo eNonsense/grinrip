@@ -77,6 +77,19 @@ class RealDvdTest(unittest.TestCase):
             [(1, "fr", False, False), (1, "fr", True, False)],
         )
 
+    def test_star_wars_episode_v(self) -> None:
+        """VO anglaise en 5.1 : seule piste de sa langue, elle est gardée (puis mixée en stéréo).
+        Le commentaire est écarté ; des sous-titres en double, le premier (« Wide Screen ») est gardé."""
+        scan = parse_scan_output((FIXTURES / "scan_star_wars_episode_v.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(1, "en"), (2, "fr")])
+        self.assertEqual(
+            [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
+            [(3, "fr", False, False), (1, "en", False, False), (1, "en", True, True), (3, "fr", True, False)],
+        )
+
     def test_title_without_tracks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             config = load_config(Path(tmp) / "absent")
