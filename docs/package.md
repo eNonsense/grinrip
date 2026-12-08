@@ -1,6 +1,6 @@
 # Packaging project
 
-This brief adds new goals to the original project (see [grinrip.md](grinrip.md)): grinrip should become a package that can be installed on Debian-based distributions.
+This brief adds new goals to the original project (see [poc-design.md](poc-design.md)): grinrip should become a package that can be installed on Debian-based distributions.
 
 ## Overview
 

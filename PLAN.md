@@ -1,8 +1,8 @@
 # Grinrip : plan de réalisation
 
 Le plan compte deux versions :
-- **Version 0, preuve de concept (étapes 0 à 18)** : grinrip sur Linux Mint Xfce, lancé depuis les sources. Référence : [grinrip.md](grinrip.md).
-- **Version 1, paquet Debian (étapes 19 à 31)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [package.md](package.md), en plus de grinrip.md.
+- **Version 0, preuve de concept (étapes 0 à 18)** : grinrip sur Linux Mint Xfce, lancé depuis les sources. Référence : [docs/poc-design.md](docs/poc-design.md).
+- **Version 1, paquet Debian (étapes 19 à 31)** : grinrip installable sur les distributions basées sur Debian, sur plusieurs bureaux. Référence : [docs/package.md](docs/package.md), en plus de poc-design.md.
 
 Chaque étape produit un module court et un moyen de le tester. On ne passe à l'étape suivante que lorsque les tests de l'étape en cours passent.
 
@@ -14,7 +14,9 @@ Arborescence de la version 0. Depuis l'étape 20, les modules sont rangés en so
 
 ```
 grinrip/
-├── grinrip.md            brief
+├── docs/
+│   ├── poc-design.md     brief de la preuve de concept (ancien grinrip.md)
+│   └── package.md        brief de la version 1
 ├── PLAN.md               ce plan
 ├── CLAUDE.md             conventions du projet
 ├── src/
@@ -243,7 +245,7 @@ Lancement des tests : `python3 -m unittest discover -s tests -t .` depuis la rac
 
 # Version 1 : paquet Debian
 
-La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie sur le disque réseau et se configure dans une fenêtre, sur Linux Mint Xfce. La version 1 en fait un paquet `.deb` pour les distributions et bureaux visés par [package.md](package.md) : Ubuntu, Linux Mint et Debian ; GNOME, Cinnamon, Xfce, KDE Plasma et MATE.
+La preuve de concept est concluante : grinrip rippe, choisit les pistes, copie sur le disque réseau et se configure dans une fenêtre, sur Linux Mint Xfce. La version 1 en fait un paquet `.deb` pour les distributions et bureaux visés par [docs/package.md](docs/package.md) : Ubuntu, Linux Mint et Debian ; GNOME, Cinnamon, Xfce, KDE Plasma et MATE.
 
 Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de dépendances), qui ne change aucun comportement ; puis la langue (anglais, traduction) ; puis la compatibilité (lancement, gestionnaire de fichiers, fenêtres) ; enfin le paquet et ses tests. L'environnement de test déporté (VM de bureau sur un autre PC) est mis en place le plus tard possible, juste avant la publication (étape 30) : jusque-là, tout se teste sur le PC de développement (tests unitaires, conteneurs, Xfce et vrais DVD), et les vérifications manuelles sous les autres bureaux sont regroupées à l'étape 30. L'étape 13 (validation sur d'autres DVD) reste ouverte et se poursuit avec la version 1 (étape 29).
 
@@ -257,7 +259,7 @@ Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de
 ### Étape 19 : passage à la version 1
 
 - Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `main` ne reçoit que les versions publiées ; le développement se fait sur `develop`.  `v0` est fusionnée dans `develop`, dont l'historique contient ainsi l'étiquette `v0.9.0`.
-- Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; grinrip.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
+- Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; poc-design.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
 - Numéro de version dans `grinrip/__init__.py` : `1.0.0.dev0` (affiché par `--version`).
 - **Test :** `python3 src/grinrip.py --version` affiche la nouvelle version ; tous les tests passent.
 
@@ -333,8 +335,8 @@ src/grinrip/
 ### Étape 22 : commentaires et manuels en anglais
 
 - Commentaires, docstrings et messages du journal en anglais.
-- README en anglais ; nouveau `docs/` pour les manuels éventuels (installation, configuration, disque réseau).
-- grinrip.md, PLAN.md et CLAUDE.md restent en français.
+- README en anglais ; manuels éventuels dans `docs/`, à côté des briefs (installation, configuration, disque réseau).
+- poc-design.md, PLAN.md et CLAUDE.md restent en français.
 - **Test :** tous les tests passent (les messages du journal vérifiés par les tests sont mis à jour).
 
 ### Étape 23 : traduction des messages (`i18n.py`)

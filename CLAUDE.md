@@ -2,8 +2,8 @@
 
 Rip automatique de DVD sous Linux. La version 0 (preuve de concept) tourne sur Linux Mint Xfce ; la version 1, en cours, en fait un paquet Debian pour plusieurs distributions et bureaux.
 
-- Brief fonctionnel : [grinrip.md](grinrip.md). C'est la référence ; le mettre à jour si une décision le modifie.
-- Brief de la version 1 (paquet Debian, compatibilité, traduction) : [package.md](package.md), en anglais. Même règle : le mettre à jour si une décision le modifie.
+- Brief fonctionnel : [docs/poc-design.md](docs/poc-design.md). C'est la référence ; le mettre à jour si une décision le modifie.
+- Brief de la version 1 (paquet Debian, compatibilité, traduction) : [docs/package.md](docs/package.md), en anglais. Même règle : le mettre à jour si une décision le modifie.
 - Plan de réalisation par étapes : [PLAN.md](PLAN.md). Suivre les étapes dans l'ordre ; une étape n'est terminée que lorsque ses tests passent.
 
 ## Conventions
@@ -17,7 +17,7 @@ Rip automatique de DVD sous Linux. La version 0 (preuve de concept) tourne sur L
   - identifiants en anglais ;
   - commentaires, docstrings et messages du journal : en français jusqu'à l'étape 22, qui les passe en anglais ; ensuite, en anglais ;
   - messages de l'application (fenêtres, erreurs, commandes) : en français jusqu'à l'étape 23 ; ensuite, écrits en anglais dans le code, entourés de `_()` et traduits en français avec gettext (`po/fr.po`).
-- Langues des documents : grinrip.md, PLAN.md et CLAUDE.md restent en français ; package.md, le README (à partir de l'étape 22) et les manuels sont en anglais. Messages de commit en anglais.
+- Langues des documents : poc-design.md, PLAN.md et CLAUDE.md restent en français ; package.md, le README (à partir de l'étape 22) et les manuels sont en anglais. Messages de commit en anglais.
 - Tests avec `unittest` dans `tests/`, rangés comme les sources (`tests/<sous-paquet>/test_<module>.py`, un fichier par module) ; données d'exemple dans `tests/fixtures/` (chemin : `from tests import FIXTURES`). Lancement : `python3 -m unittest discover -s tests -t .`
 - Les modules de logique (`config/settings.py`, `tracks/language.py`, `tracks/selection.py`, `encoding/naming.py`…) ne font aucun appel externe, pour être testables sans DVD.
 - Ne jamais écraser `~/.grinrip_config` existant : seul l'éditeur de configuration le modifie, sur « Enregistrer », en place (`config/writer.py`, après sauvegarde). Ne jamais lancer `sudo` sans confirmation de l'utilisateur.

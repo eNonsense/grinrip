@@ -100,4 +100,4 @@ Le code est dans `src/` (point d'entrée `src/grinrip.py`, modules dans `src/gri
 python3 -m unittest discover -s tests -t .
 ```
 
-Pour aller plus loin : [grinrip.md](grinrip.md) décrit le comportement attendu en détail, [PLAN.md](PLAN.md) les étapes de réalisation, et [CLAUDE.md](CLAUDE.md) les conventions de code.
+Pour aller plus loin : [docs/poc-design.md](docs/poc-design.md) décrit le comportement attendu en détail, [PLAN.md](PLAN.md) les étapes de réalisation, et [CLAUDE.md](CLAUDE.md) les conventions de code.
