@@ -26,6 +26,9 @@ The work has three parts:
 
 Build a `.deb` package that installs grinrip and its dependencies.
 
+- The package is published as a downloadable `.deb` file, installed with `apt install ./grinrip.deb`. There is no APT repository for now.
+- libdvdcss, needed to read protected DVDs, cannot be a hard dependency: it comes through `libdvd-pkg` (Debian contrib), which is a recommended dependency. `grinrip check` explains how to enable it.
+
 ## 3. Broader compatibility
 
 ### Distributions
