@@ -73,19 +73,19 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 
 ## Steps
 
-### Step 0: skeleton
+### Step 0: skeleton ✅ 🕐 2026-12-07 23:25
 
 - Create the tree, `src/grinrip.py`, `cli.py` with the three empty subcommands.
 - **Test:** `python3 src/grinrip.py --help` shows the subcommands; `python3 -m unittest` runs without error (no tests).
 
-### Step 1: configuration (`config.py`)
+### Step 1: configuration (`config.py`) ✅ 🕐 2026-12-07 23:25
 
 - Default values of all the settings of the brief: destination, preset, subtitle languages, TMDb API key, dialog timeout (30 s), SFTP copy (disabled, host, remote path, rsync or scp method).
 - Reading of the INI file with `configparser`; missing values take the default value.
 - Writing of the commented file with the default values if it does not exist; an existing file is never overwritten.
 - **Test (unit):** with a temporary `HOME`: file creation, re-reading, value changed by hand taken into account, existing file not overwritten.
 
-### Step 2: dependency check (`deps.py`, `check` command)
+### Step 2: dependency check (`deps.py`, `check` command) ✅ 🕐 2026-12-07 23:25
 
 - Check the presence of: `HandBrakeCLI`, PyGObject and GTK 3, `eject`, `xfconf-query`, `thunar-volman`, `libdvdcss` (decryption of commercial DVDs), and, if the SFTP copy is enabled, `rsync` or `scp`.
 - For each missing one, give the package to install (for example `handbrake-cli`, `libdvd-pkg`).
@@ -93,7 +93,7 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 - **Test (unit):** with a controlled `PATH`, detection of a present tool and of a missing tool.
 - **Test (manual):** on this PC, `grinrip.py check` must report that `handbrake-cli` is missing (observed on 2026-12-07).
 
-### Step 3: installation (`install.py`, `setup` command)
+### Step 3: installation (`install.py`, `setup` command) ✅ 🕐 2026-12-07 23:25
 
 - Run the check of step 2. If packages are missing, show the `sudo apt install …` command and ask for confirmation before running it.
 - Configure thunar-volman with `xfconf-query` (`thunar-volman` channel):
@@ -105,7 +105,7 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 - Create the destination folder.
 - **Test (manual):** `xfconf-query -c thunar-volman -p /autoplay-video-cds/command` shows the grinrip command; `setup --undo` restores the original values; a second `setup` changes nothing.
 
-### Step 4: disc detection (`disc.py`)
+### Step 4: disc detection (`disc.py`) ✅ 🕐 2026-12-07 23:25
 
 - Video DVD: presence of the `VIDEO_TS` folder at the mount point; otherwise (audio CD, data disc), silent stop.
 - Volume name: file system label (`lsblk -no LABEL`), cleaned up to be used as a file name.
@@ -114,7 +114,7 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 - **Test (unit):** fake mount points in `tests/fixtures` (with and without `VIDEO_TS`), cleanup of volume names.
 - **Test (manual):** with a real DVD, then a CD.
 
-### Step 5: dialogs (`ui.py`)
+### Step 5: dialogs (`ui.py`) ✅ 🕐 2026-12-07 23:25
 
 - The whole interface is in GTK 3 (PyGObject); zenity, used at first, could not show a countdown.
 - Rip question "Ripper ce DVD ?" ("Rip this DVD?") with the "Oui" ("Yes") and "Non" ("No") buttons and a countdown of the remaining seconds (30 s by default): when the timeout expires, the answer counts as yes.
@@ -122,40 +122,40 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 - Error message.
 - **Test (manual):** a hidden demo command (`grinrip.py demo-ui`) shows each window; check "Oui", "Non" and no answer.
 
-### Step 6: DVD scan (`scan.py`)
+### Step 6: DVD scan (`scan.py`) ✅ 🕐 2026-12-07 23:25
 
 - `HandBrakeCLI --input <mount point> --scan --main-feature --json`, then extraction of the main title, of its audio tracks (language, channels, attributes including "commentary") and of its subtitles (language, attributes: forced, deaf and hard of hearing).
 - To check on real DVDs: how HandBrake flags commentary tracks and subtitles for the deaf and hard of hearing.
 - **Test (unit):** on JSON outputs recorded from several real DVDs, placed in `tests/fixtures`.
 - **Test (manual):** `grinrip.py scan <mount point>` (diagnostic command) shows the summary of the tracks.
 
-### Step 6 bis: choice of the titles (`titles.py`)
+### Step 6 bis: choice of the titles (`titles.py`) ✅ 🕐 2026-12-07 23:25
 
 - The scan returns all the titles and the number of the main film.
 - Series DVD: at least two titles ≥ 20 min (`episode_min_minutes` setting), without duplicates (same duration within 2 s) or titles shorter than half the longest one → all these titles; otherwise, the main film.
 - Pure logic.
 - **Test (unit):** film alone, film + making-of, series, duplicated fake titles (protected DVD), recorded real DVD (two episodes).
 
-### Step 7: original language (`tmdb.py`, `language.py`)
+### Step 7: original language (`tmdb.py`, `language.py`) ✅ 🕐 2026-12-07 23:25
 
 - `tmdb.py`: search by cleaned volume name, returns the `original_language` field; no network error may interrupt the rip.
 - `language.py`: TMDb, then deduction from the tracks following the rules of the brief.
 - **Test (unit):** all the deduction cases of the brief (fr+ko, fr+en+es, fr+en, fr alone, neither of the two, TMDb language missing from the disc); simulated TMDb (answer found, not found, network error).
 - **Test (manual):** a real search with an API key.
 
-### Step 8: track selection (`tracks.py`)
+### Step 8: track selection (`tracks.py`) ✅ 🕐 2026-12-07 23:25
 
 - Audio: original language first and default, French second, "French original" case, "no French" case, exclusion of commentaries, of audio description and of 5.1 with its per-language exception.
 - Subtitles: French, English, then versions for the deaf and hard of hearing; forced subtitles kept; no default track.
 - Pure logic, no external call.
 - **Test (unit):** one test per rule of the brief; this is the most covered step.
 
-### Step 9: file name (`naming.py`)
+### Step 9: file name (`naming.py`) ✅ 🕐 2026-12-07 23:25
 
 - `<destination>/<VOLUME_NAME>.mkv` (`_E01`, `_E02`… for episodes), then `-2`, `-3`… if the file exists.
 - **Test (unit):** in a temporary folder.
 
-### Step 10: encoding (`encode.py`)
+### Step 10: encoding (`encode.py`) ✅ 🕐 2026-12-07 23:25
 
 - Building of the HandBrakeCLI command: "Fast 1080p30" preset, MKV container, H.264, stereo audio tracks, VobSub subtitles, `--title <number>` (title chosen at step 6 bis), forced subtitles, no default subtitle.
 - One encoding per title for series DVDs; the progress shows the current episode.
@@ -164,13 +164,13 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 - **Test (unit):** the command built for given tracks.
 - **Test (manual):** encoding of a 60 s excerpt, then check of the tracks with `ffprobe` or VLC.
 
-### Step 11: complete scenario (`rip.py`, `rip` command)
+### Step 11: complete scenario (`rip.py`, `rip` command) ✅ 🕐 2026-12-07 23:32
 
 - Sequence: video DVD? → rip question → scan → original language → tracks → name → encoding → ejection; on error: ejection and message.
 - Log in `~/.cache/grinrip/grinrip.log` to diagnose automatic launches.
 - **Test (manual):** `grinrip.py rip <mount point>` by hand, then insertion of a DVD to check the launch by thunar-volman; test the refusal ("Non") and a deliberately caused error.
 
-### Step 12: SFTP copy (`transfer.py`)
+### Step 12: SFTP copy (`transfer.py`) ✅ 🕐 2026-12-08 00:27
 
 - If enabled: `rsync -e ssh`, `scp` or `sftp` (upload as `.part` then rename) to `host:path`, with an SSH key, after the encoding; the local file is kept; a copy failure is reported without losing the file.
 - **Test (unit):** the command built.
@@ -202,7 +202,7 @@ Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the 
 - window with tabs, one per section of the file;
 - "Tester" ("Test") buttons for the TMDb key and for the network disk.
 
-### Step 14: writing the configuration (`config_writer.py`)
+### Step 14: writing the configuration (`config_writer.py`) ✅ 🕐 2026-12-08 01:30
 
 - Pure function: file text + changed settings → new text. The value is replaced on the `key = value` line of the right section; a missing setting is added at the end of its section; a missing section is added at the end of the file. Comments, order, blank lines and unchanged settings stay identical, byte for byte.
 - The new text is validated with the rules of `config.py` (reading from a text) before any writing: an invalid value is never saved.
@@ -210,13 +210,13 @@ Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the 
 - The CLAUDE.md rule "never overwrite `~/.grinrip_config`" is made more precise: only the editor modifies it, at the user's explicit request ("Enregistrer" ("Save")), in place and after a backup.
 - **Test (unit):** comments kept, value changed, setting and section added, invalid value refused without writing, backup created, missing file created from the template.
 
-### Step 15: description of the settings (`config_fields.py`)
+### Step 15: description of the settings (`config_fields.py`) ✅ 🕐 2026-12-08 01:32
 
 - For each setting: section, key, label and help in French (taken from the comments of the template), field type (folder, number with bounds and unit, choice from a list, yes/no, list of languages, text, secret key), and conversion between value and file text.
 - Pure logic, no GTK.
 - **Test (unit):** each setting of the template has a description, and the other way round; round trip value → text → value for each type.
 
-### Step 16: configuration window (`config_window.py`, `config_widgets.py`)
+### Step 16: configuration window (`config_window.py`, `config_widgets.py`) ✅ 🕐 2026-12-08 01:37
 
 - GTK window with the Grinrip icon: one tab per section ("Général" ("General"), "Encodage" ("Encoding"), "Audio", "Sous-titres" ("Subtitles"), "TMDb", "Copie réseau" ("Network copy")), one field per setting with its help as a tooltip; "Annuler" and "Enregistrer" buttons.
 - Fields: folder chooser, numeric field, drop-down list (encoding speed, copy method, languages), switch, masked field for the TMDb key.
@@ -225,7 +225,7 @@ Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the 
 - **Test (unit):** reading and writing of the field values, if a display is available (test skipped otherwise).
 - **Test (manual):** change each type of setting, save, read the file again (comments intact), then `grinrip.py check`.
 
-### Step 17: test buttons (`config_checks.py`)
+### Step 17: test buttons (`config_checks.py`) ✅ 🕐 2026-12-08 01:43
 
 - "Tester la clé TMDb" ("Test the TMDb key"): trial search; tells apart a refused key, an unavailable network and a valid key.
 - "Tester le disque réseau" ("Test the network disk"): same check as before a rip (`check_remote`), with the values entered, even unsaved; shows the cause on failure.
@@ -233,7 +233,7 @@ Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the 
 - **Test (unit):** messages according to the simulated answers (refusal, no network, success).
 - **Test (manual):** correct then wrong TMDb key; reachable network disk then wrong folder.
 
-### Step 18: entry points (`cli.py`, `desktop.py`, `ui.py`)
+### Step 18: entry points (`cli.py`, `desktop.py`, `ui.py`) ✅ 🕐 2026-12-08 02:00
 
 - `grinrip.py config` command: opens the window.
 - `setup` installs the "Grinrip – Configuration" menu entry (`~/.local/share/applications/`) and the icon (`~/.local/share/icons/hicolor/scalable/apps/`); `setup --undo` removes them.
@@ -256,14 +256,14 @@ Order of the steps: first the foundation (conventions, reorganization, dependenc
 
 ## Foundation
 
-### Step 19: move to version 1
+### Step 19: move to version 1 ✅ 🕐 2026-12-09 00:05
 
 - Done: the proof of concept is frozen on the `v0` branch, tagged `v0.9.0`; `main` only receives released versions; development happens on `develop`. `v0` is merged into `develop`, whose history thus contains the `v0.9.0` tag.
 - Update of CLAUDE.md: comments and manuals in English, application messages translated with gettext, commit messages in English; only docs/poc-design.md stays in French, PLAN.md and CLAUDE.md are in English; the package replaces the `setup` command.
 - Version number in `grinrip/__init__.py`: `1.0.0.dev0` (shown by `--version`).
 - **Test:** `python3 src/grinrip.py --version` shows the new version; all the tests pass.
 
-### Step 20: modules grouped by domain
+### Step 20: modules grouped by domain ✅ 🕐 2026-12-09 00:13
 
 Reorganization without behaviour change: the modules are grouped into subpackages, the tests follow the same tree (`tests/<subpackage>/test_<module>.py`, data in `tests/fixtures/`, path shared through `tests/__init__.py`).
 
@@ -323,7 +323,7 @@ src/grinrip/
 - The command launched by thunar-volman and the menu entry do not change: `src/grinrip.py` stays the entry point.
 - **Test:** all the tests pass with no change other than the imports; `python3 src/grinrip.py rip <mount point> --extrait 60` on a DVD gives the same file as before.
 
-### Step 21: dependency injection
+### Step 21: dependency injection ✅ 🕐 2026-12-09 00:21
 
 - Each external tool is described by an interface (`typing.Protocol`): HandBrakeCLI, DVD drive (mounting, ejection), windows, file manager, network copy, TMDb, clock.
 - `cli.py` assembles the real implementations and passes them to the scenario; the tests give it fake implementations instead of replacing functions with `mock.patch`.
@@ -337,7 +337,7 @@ src/grinrip/
 
 ## Language
 
-### Step 22: comments and manuals in English
+### Step 22: comments and manuals in English ✅ 🕐 2026-12-09 00:31
 
 - Comments, docstrings and log messages in English.
 - README in English; any manuals in `docs/`, next to the briefs (installation, configuration, network disk).
@@ -346,7 +346,7 @@ src/grinrip/
 - The internal values of the enumerations (`Answer`, `ErrorChoice`, `Kind`), never shown, switch to English.
 - **Test:** all the tests pass (the log messages checked by the tests are updated).
 
-### Step 23: translation of the messages (`i18n.py`)
+### Step 23: translation of the messages (`i18n.py`) ✅ 🕐 2026-12-09 00:45
 
 - Application messages (windows, errors, configuration editor, commands) written in English in the code, wrapped in `_()` (Python's `gettext` module).
 - Complete French translation in `po/fr.po`, compiled to `.mo`; the language follows the system's (`LANGUAGE`, `LANG`).

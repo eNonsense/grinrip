@@ -4,7 +4,7 @@ Automatic DVD ripping on Linux. Version 0 (proof of concept) runs on Linux Mint 
 
 - Functional brief: [docs/poc-design.md](docs/poc-design.md), in French. It is the reference; update it when a decision changes it.
 - Version 1 brief (Debian package, compatibility, translation): [docs/package.md](docs/package.md). Same rule: update it when a decision changes it.
-- Step-by-step development plan: [PLAN.md](PLAN.md). Follow the steps in order; a step is finished only when its tests pass.
+- Step-by-step development plan: [PLAN.md](PLAN.md). Follow the steps in order; a step is finished only when its tests pass. When a step is done, append ` ✅ 🕐 YYYY-MM-DD HH:MM` (local time it was finished) to its heading in PLAN.md.
 
 ## Conventions
 
