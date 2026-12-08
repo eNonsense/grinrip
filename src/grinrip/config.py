@@ -59,16 +59,20 @@ def ensure_config_file(path: Path) -> bool:
 
 def load_config(path: Path) -> Config:
     """Lit la configuration ; les réglages absents prennent leur valeur par défaut."""
+    return parse_config(path.read_text(encoding="utf-8") if path.exists() else "", path)
+
+
+def parse_config(text: str, path: Path) -> Config:
+    """Lit la configuration depuis le texte du fichier `path` (cité dans les messages d'erreur)."""
     parser = _new_parser()
     parser.read_string(DEFAULT_CONFIG_TEXT)
-    if path.exists():
-        user = _new_parser()
-        try:
-            user.read(path, encoding="utf-8")
-        except configparser.Error as error:
-            raise ConfigError(f"{path} : fichier illisible ({error}).") from error
-        _reject_unknown_settings(user, parser, path)
-        parser.read_dict(user)
+    user = _new_parser()
+    try:
+        user.read_string(text, source=str(path))
+    except configparser.Error as error:
+        raise ConfigError(f"{path} : fichier illisible ({error}).") from error
+    _reject_unknown_settings(user, parser, path)
+    parser.read_dict(user)
     try:
         return _build_config(parser)
     except ValueError as error:

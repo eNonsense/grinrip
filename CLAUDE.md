@@ -15,4 +15,4 @@ Script de rip automatique de DVD sous Linux Mint (Xfce).
 - Identifiants en anglais ; commentaires, messages et boîtes de dialogue en français.
 - Tests avec `unittest` dans `tests/`, un fichier `test_<module>.py` par module ; données d'exemple dans `tests/fixtures/`. Lancement : `python3 -m unittest discover -s tests -t .`
 - Les modules de logique (config, language, tracks, naming) ne font aucun appel externe, pour être testables sans DVD.
-- Ne jamais écraser `~/.grinrip_config` existant ; ne jamais lancer `sudo` sans confirmation de l'utilisateur.
+- Ne jamais écraser `~/.grinrip_config` existant : seul l'éditeur de configuration le modifie, sur « Enregistrer », en place (`config_writer.py`, après sauvegarde). Ne jamais lancer `sudo` sans confirmation de l'utilisateur.
