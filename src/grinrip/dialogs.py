@@ -13,6 +13,12 @@ ICON_PATH = Path(__file__).with_name("grinrip.svg")
 ICON_SIZES = (16, 24, 32, 48, 64, 128)
 
 
+class ErrorChoice(Enum):
+    CLOSE = "fermer"
+    ACTION = "bouton d'action"
+    UNAVAILABLE = "fenêtre impossible à afficher"
+
+
 class Answer(Enum):
     YES = "oui"
     NO = "non"
@@ -109,18 +115,21 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
     return Answer.TIMEOUT
 
 
-def show_error_dialog(title: str, message: str) -> bool:
-    """Message d'erreur avec un bouton « Fermer » ; renvoie False s'il n'a pas pu s'afficher."""
+def show_error_dialog(title: str, message: str, action: str | None = None) -> ErrorChoice:
+    """Message d'erreur avec un bouton « Fermer » et, si `action` est donné, un bouton portant ce texte."""
     gtk = load_gtk()
     if gtk is None:
-        return False
+        return ErrorChoice.UNAVAILABLE
     Gtk, GLib = gtk
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR, text=message)
     add_header(Gtk, GLib, dialog, title)
+    if action:
+        dialog.add_button(action, Gtk.ResponseType.APPLY)
     dialog.add_button("Fermer", Gtk.ResponseType.CLOSE)
+    dialog.set_default_response(Gtk.ResponseType.CLOSE)
     dialog.set_keep_above(True)
-    _run(Gtk, dialog)
-    return True
+    response = _run(Gtk, dialog)
+    return ErrorChoice.ACTION if response == Gtk.ResponseType.APPLY else ErrorChoice.CLOSE
 
 
 def _run(Gtk: Any, dialog: Any) -> Any:

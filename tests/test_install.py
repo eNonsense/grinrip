@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from grinrip import install
+from grinrip import desktop, install
 from grinrip.deps import Dependency
 from grinrip.xfconf import Xfconf
 from tests.fake_xfconf import FakeXfconfQuery
@@ -21,6 +21,7 @@ class SetupTest(unittest.TestCase):
         self.destination = tmp / "Vidéos" / "grinrip"
         self.config.write_text(f"[general]\ndestination = {self.destination}\n", encoding="utf-8")
         self.backup = tmp / "backup.json"
+        self.home = tmp / "home"
         self.query = FakeXfconfQuery()
         self.lines: list[str] = []
         self.commands: list[list[str]] = []
@@ -36,7 +37,7 @@ class SetupTest(unittest.TestCase):
         with mock.patch.object(install, "find_missing", side_effect=missing):
             return install.run_setup(
                 self.config, out=self.lines.append, ask=lambda question: answer, run=run,
-                xfconf=Xfconf(self.query), backup_path=self.backup,
+                xfconf=Xfconf(self.query), backup_path=self.backup, home=self.home,
             )
 
     def test_full_setup(self) -> None:
@@ -46,6 +47,9 @@ class SetupTest(unittest.TestCase):
         self.assertIn("grinrip.py", command)
         self.assertTrue(self.backup.exists())
         self.assertEqual(self.commands, [])
+        entry = desktop.applications_dir(self.home) / desktop.DESKTOP_FILE_NAME
+        self.assertIn("Name=Grinrip – Configuration", entry.read_text(encoding="utf-8"))
+        self.assertTrue(desktop.icon_file(self.home).exists())
 
     def test_second_setup_changes_nothing(self) -> None:
         self.setup([[]])
@@ -57,8 +61,8 @@ class SetupTest(unittest.TestCase):
 
     def test_creates_missing_config(self) -> None:
         self.config.unlink()
-        with mock.patch.object(install.Path, "mkdir"):  # ne pas créer ~/Vidéos/grinrip
-            self.setup([[]])
+        with mock.patch.object(install.Path, "mkdir"), mock.patch.object(install, "install_menu_entry"):
+            self.setup([[]])  # ne pas créer ~/Vidéos/grinrip
         self.assertTrue(self.config.exists())
 
     def test_refused_install_stops_before_xfconf(self) -> None:
@@ -80,12 +84,15 @@ class SetupTest(unittest.TestCase):
 
     def test_undo(self) -> None:
         self.setup([[]])
-        self.assertEqual(install.run_undo(Xfconf(self.query), self.backup, self.lines.append), install.EXIT_OK)
+        self.assertEqual(install.run_undo(Xfconf(self.query), self.backup, self.lines.append, self.home), install.EXIT_OK)
         self.assertEqual(self.query.values, {})
+        self.assertFalse((desktop.applications_dir(self.home) / desktop.DESKTOP_FILE_NAME).exists())
+        self.assertFalse(desktop.icon_file(self.home).exists())
+        self.assertIn("Entrée « Grinrip – Configuration » retirée du menu des applications.", self.lines)
         self.assertIn("Aucune sauvegarde", self._undo_again())
 
     def _undo_again(self) -> str:
-        install.run_undo(Xfconf(self.query), self.backup, self.lines.append)
+        install.run_undo(Xfconf(self.query), self.backup, self.lines.append, self.home)
         return self.lines[-1]
 
 

@@ -36,7 +36,8 @@ Le script doit être écrit pour être facilement lisible par un humain. On évi
 
 Le script s'appelle `src/grinrip.py` et propose plusieurs commandes :
 - `check` vérifie les dépendances et le fichier de configuration, et donne la commande `apt` pour installer ce qui manque ;
-- `setup` crée le fichier de configuration s'il n'existe pas, propose d'installer les dépendances manquantes (aucune commande `sudo` n'est lancée sans confirmation), règle thunar-volman et crée le dossier de destination. L'ancien réglage de thunar-volman est sauvegardé ; `setup --undo` le restaure ;
+- `setup` crée le fichier de configuration s'il n'existe pas, propose d'installer les dépendances manquantes (aucune commande `sudo` n'est lancée sans confirmation), règle thunar-volman, crée le dossier de destination et installe l'entrée de menu « Grinrip – Configuration » avec l'icône (dans `~/.local/share`). L'ancien réglage de thunar-volman est sauvegardé ; `setup --undo` le restaure et retire l'entrée de menu ;
+- `config` ouvre la fenêtre de configuration ;
 - `rip <point de montage>` est la commande lancée par thunar-volman ; l'option `--extrait SECONDES` n'encode que le début de chaque titre, pour essayer ;
 - `scan <point de montage>` affiche les titres et les pistes du DVD et ce qui serait rippé, sans rien encoder (diagnostic).
 
@@ -145,7 +146,7 @@ D'autres besoins à prendre en considération :
 ## Frontend de configuration
 
 Une fenêtre GTK permet de modifier `~/.grinrip_config` sans éditeur de texte.
-- On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône Grinrip), par la commande `grinrip.py config`, ou par un bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration (configuration invalide, disque réseau injoignable).
+- On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône Grinrip), par la commande `grinrip.py config`, ou par un bouton « Modifier la configuration » dans les messages d'erreur liés à la configuration (configuration invalide, disque réseau injoignable). Ce bouton lance l'éditeur dans un processus détaché : il reste ouvert une fois grinrip terminé.
 - Un onglet par section du fichier : Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau. Chaque réglage a un champ adapté (dossier, nombre, liste, interrupteur…) et son explication.
 - L'enregistrement ne modifie que les lignes des réglages changés : les commentaires et les ajouts faits à la main sont conservés. Une copie de sauvegarde est faite avant. Une valeur invalide est signalée et rien n'est enregistré.
 - Onglet Copie réseau : un sélecteur propose les disques SFTP montés ou en favori dans Thunar (adresses `sftp://` ou `ssh://`, lues dans les montages GVFS et dans `~/.config/gtk-3.0/bookmarks`). En choisir un préremplit le serveur, le port et le dossier, active la copie et choisit la méthode `sftp` ; le dossier reste à compléter si besoin.

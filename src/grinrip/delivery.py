@@ -4,13 +4,13 @@ Les deux étapes sont facultatives ([transfer] enabled et [general] open_destina
 """
 
 import logging
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote
 
 from grinrip import ui
 from grinrip.config import Config
+from grinrip.desktop import start_detached
 from grinrip.transfer import TransferError, copy_file
 
 logger = logging.getLogger("grinrip")
@@ -52,11 +52,6 @@ def destination_location(config: Config, copied: bool) -> str:
         return str(config.destination)
     port = f":{config.transfer.port}" if config.transfer.port else ""
     return f"sftp://{config.transfer.host}{port}{quote(config.transfer.remote_path)}"
-
-
-def start_detached(command: list[str]) -> subprocess.Popen:
-    return subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            start_new_session=True)
 
 
 def open_destination(config: Config, copied: bool, start: Opener | None = None) -> None:

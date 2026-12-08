@@ -142,6 +142,14 @@ class RipTest(unittest.TestCase):
         self.assertIn("HandBrakeCLI a échoué (code 3).", message)
         self.assertIn("Le DVD a été éjecté.", message)
         self.assertIn("grinrip.log", message)
+        self.assertIsNone(self.mocks["show_error"].call_args[0][1])  # rien à corriger dans la configuration
+
+    def test_invalid_config_offers_the_editor(self) -> None:
+        self.config.write_text("[general]\ndialog_timeout = vingt\n", encoding="utf-8")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        message, config_path = self.mocks["show_error"].call_args[0]
+        self.assertIn("dialog_timeout", message)
+        self.assertEqual(config_path, self.config)
 
     def test_unexpected_error_is_logged(self) -> None:
         self.mocks["scan_disc"].side_effect = RuntimeError("bug")
@@ -186,7 +194,8 @@ class RipTest(unittest.TestCase):
                                            "mais le dossier myserver:/films est injoignable (refus)."))
         self.assertIn(f"section [transfer] de {self.config}", message)
         self.assertIn("enabled = no", message)
-        self.assertIn("host et remote_path", message)
+        self.assertIn("host, port et remote_path", message)
+        self.assertEqual(self.mocks["show_error"].call_args[0][1], self.config)  # bouton « Modifier la configuration »
 
     def test_no_remote_check_for_a_non_video_disc(self) -> None:
         self.enable_transfer()

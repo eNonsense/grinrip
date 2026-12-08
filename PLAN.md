@@ -49,7 +49,7 @@ grinrip/
 │       ├── network_places.py disques SFTP montés ou en favori dans Thunar, pour préremplir la copie
 │       ├── config_checks.py  tests de la clé TMDb et du disque réseau (étape 17)
 │       ├── check_button.py   bouton « Tester » et son résultat, test hors du fil de l'interface (étape 17)
-│       ├── desktop.py    entrée de menu et icône de l'éditeur (étape 18)
+│       ├── desktop.py    entrée de menu, icône et lancement détaché de l'éditeur (étape 18)
 │       └── rip.py        enchaînement du scénario complet
 └── tests/
     ├── fixtures/         sorties HandBrakeCLI enregistrées, faux DVD

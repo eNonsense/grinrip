@@ -62,9 +62,13 @@ def _run_locked(mount_point: Path, config_path: Path, excerpt_seconds: int | Non
             return EXIT_CANCELLED
         except RemoteUnreachable as error:
             logger.error("Disque réseau injoignable : rip abandonné.")
-            _fail(device, str(error), log_file)
+            _fail(device, str(error), log_file, config_path)
             return EXIT_FAILED
-        except (ConfigError, ScanError, EncodeError) as error:
+        except ConfigError as error:
+            logger.error("Échec : %s", error)
+            _fail(device, f"Le rip a échoué : {error}", log_file, config_path)
+            return EXIT_FAILED
+        except (ScanError, EncodeError) as error:
             logger.error("Échec : %s", error)
             _fail(device, f"Le rip a échoué : {error}", log_file)
             return EXIT_FAILED
@@ -108,18 +112,20 @@ def _check_remote(config: Config, config_path: Path) -> None:
         logger.error("Vérification du disque réseau : %s", error)
         raise RemoteUnreachable(
             f"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais {error}\n\n"
-            f"Pour ripper ce DVD, dans la section [transfer] de {config_path} :\n"
+            f"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie réseau)\n"
+            f"ou dans la section [transfer] de {config_path} :\n"
             "• soit désactivez la copie : enabled = no ;\n"
-            "• soit corrigez host et remote_path, puis vérifiez la clé SSH.\n"
+            "• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
             "Réinsérez ensuite le DVD."
         ) from error
     logger.info("Disque réseau joignable : %s:%s", config.transfer.host, config.transfer.remote_path)
 
 
-def _fail(device: str | None, message: str, log_file: Path) -> None:
+def _fail(device: str | None, message: str, log_file: Path, config_path: Path | None = None) -> None:
+    """Éjecte le DVD et explique l'échec ; avec `config_path`, propose d'ouvrir l'éditeur de configuration."""
     ejected = device is not None and _eject(device)
     ui.show_error(f"{message}\n\n" + ("Le DVD a été éjecté.\n" if ejected else "")
-                  + f"Détails : {log_file}")
+                  + f"Détails : {log_file}", config_path)
 
 
 def _eject(device: str) -> bool:

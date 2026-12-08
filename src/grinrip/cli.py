@@ -6,6 +6,7 @@ from pathlib import Path
 from grinrip import __version__
 from grinrip.check import run_check as check_command
 from grinrip.config import default_config_path
+from grinrip.config_window import run_config_editor
 from grinrip.install import run_setup as setup_command
 from grinrip.install import run_undo as undo_command
 from grinrip.rip import run_rip as rip_command
@@ -29,12 +30,13 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, metavar="commande")
 
     commands.add_parser("check", help="vérifier les dépendances")
+    commands.add_parser("config", help="modifier la configuration dans une fenêtre")
 
     setup = commands.add_parser("setup", help="installer et configurer grinrip")
     setup.add_argument(
         "--undo",
         action="store_true",
-        help="restaurer la configuration de thunar-volman d'avant l'installation",
+        help="retirer l'entrée de menu et restaurer la configuration de thunar-volman d'avant l'installation",
     )
 
     rip = commands.add_parser("rip", help="ripper le DVD monté")
@@ -56,6 +58,10 @@ def run_check(args: argparse.Namespace) -> int:
     return check_command(args.config)
 
 
+def run_config(args: argparse.Namespace) -> int:
+    return run_config_editor(args.config)
+
+
 def run_setup(args: argparse.Namespace) -> int:
     return undo_command() if args.undo else setup_command(args.config)
 
@@ -74,6 +80,7 @@ def run_demo_ui(args: argparse.Namespace) -> int:
 
 COMMANDS = {
     "check": run_check,
+    "config": run_config,
     "setup": run_setup,
     "rip": run_rip,
     "scan": run_scan_report,

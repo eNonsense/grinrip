@@ -2,11 +2,12 @@
 
 import io
 import unittest
+from pathlib import Path
 import xml.etree.ElementTree as ElementTree
 
 from grinrip import ui
 from grinrip import dialogs, progress_window
-from grinrip.dialogs import Answer, countdown_text
+from grinrip.dialogs import Answer, ErrorChoice, countdown_text
 from grinrip.progress_window import remaining_text
 
 
@@ -106,8 +107,19 @@ class IconTest(unittest.TestCase):
 class ErrorTest(unittest.TestCase):
     def test_error(self) -> None:
         shown: list[tuple[str, str]] = []
-        ui.show_error("Échec du rip", show=lambda title, message: shown.append((title, message)) or True)
+        ui.show_error("Échec du rip", show=lambda title, message: shown.append((title, message)))
         self.assertEqual(shown, [("Grinrip", "Échec du rip")])
+
+    def test_config_error_button_opens_the_editor(self) -> None:
+        opened: list[Path] = []
+        for choice, expected in ((ErrorChoice.ACTION, [Path("/c")]), (ErrorChoice.CLOSE, [])):
+            with self.subTest(choice):
+                opened.clear()
+                labels: list[str] = []
+                ui.show_error("Configuration invalide", Path("/c"),
+                              show=lambda title, message, action: labels.append(action) or choice,
+                              open_editor=opened.append)
+                self.assertEqual((labels, opened), (["Modifier la configuration"], expected))
 
 
 class ProgressTest(unittest.TestCase):

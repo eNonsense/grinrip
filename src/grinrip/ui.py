@@ -6,7 +6,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Protocol
 
-from grinrip.dialogs import Answer, ask_with_countdown, show_error_dialog
+from grinrip.desktop import open_config_editor
+from grinrip.dialogs import Answer, ErrorChoice, ask_with_countdown, show_error_dialog
 
 TITLE = "Grinrip"
 PROGRESS_SCRIPT = Path(__file__).with_name("progress_window.py")
@@ -25,8 +26,17 @@ def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
     return ask(TITLE, text, timeout) != Answer.NO
 
 
-def show_error(message: str, show: Callable[[str, str], bool] = show_error_dialog) -> None:
-    show(TITLE, message)
+EDIT_CONFIG = "Modifier la configuration"
+
+
+def show_error(message: str, config_path: Path | None = None,
+               show: Callable[..., ErrorChoice] = show_error_dialog,
+               open_editor: Callable[[Path], None] = open_config_editor) -> None:
+    """Message d'erreur ; avec `config_path`, un bouton ouvre l'éditeur de configuration."""
+    if config_path is None:
+        show(TITLE, message)
+    elif show(TITLE, message, EDIT_CONFIG) is ErrorChoice.ACTION:
+        open_editor(config_path)
 
 
 class Process(Protocol):

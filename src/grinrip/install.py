@@ -1,4 +1,4 @@
-"""Commande setup : configuration, dépendances, lancement automatique, dossier de destination."""
+"""Commande setup : configuration, dépendances, lancement automatique, dossier de destination, menu."""
 
 import subprocess
 import sys
@@ -7,10 +7,9 @@ from pathlib import Path
 
 from grinrip import volman
 from grinrip.config import ConfigError, ensure_config_file, load_config
+from grinrip.desktop import ENTRY_POINT, install_menu_entry, remove_menu_entry
 from grinrip.deps import find_missing, install_command, required_dependencies
 from grinrip.xfconf import Xfconf, XfconfError
-
-ENTRY_POINT = Path(__file__).resolve().parent.parent / "grinrip.py"
 
 EXIT_OK = 0
 EXIT_INCOMPLETE = 1
@@ -38,6 +37,7 @@ def run_setup(
     run: Callable[[list[str]], int] = subprocess.call,
     xfconf: Xfconf | None = None,
     backup_path: Path | None = None,
+    home: Path | None = None,
 ) -> int:
     """Installe grinrip pas à pas ; s'arrête à la première étape qui échoue."""
     if ensure_config_file(config_path):
@@ -62,12 +62,17 @@ def run_setup(
 
     config.destination.mkdir(parents=True, exist_ok=True)
     out(f"Dossier de destination : {config.destination}")
+    entry = install_menu_entry(config_path, home)
+    out(f"Menu des applications : « Grinrip – Configuration » ({entry})")
     out("Installation terminée : grinrip se lancera à l'insertion d'un DVD vidéo.")
     return EXIT_OK
 
 
-def run_undo(xfconf: Xfconf | None = None, backup_path: Path | None = None, out: Output = print) -> int:
-    """Restaure le lancement automatique d'avant l'installation."""
+def run_undo(xfconf: Xfconf | None = None, backup_path: Path | None = None, out: Output = print,
+             home: Path | None = None) -> int:
+    """Retire l'entrée de menu et restaure le lancement automatique d'avant l'installation."""
+    if remove_menu_entry(home):
+        out("Entrée « Grinrip – Configuration » retirée du menu des applications.")
     try:
         restored = volman.restore(xfconf or Xfconf(), backup_path or volman.default_backup_path())
     except XfconfError as error:

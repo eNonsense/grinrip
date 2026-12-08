@@ -26,10 +26,10 @@ Prérequis : Linux Mint avec Xfce et Python 3.12. Aucun paquet pip n'est nécess
 
 ```bash
 python3 src/grinrip.py check   # vérifie les dépendances et donne la commande apt pour celles qui manquent
-python3 src/grinrip.py setup   # installe ce qui manque, règle thunar-volman et crée ~/.grinrip_config
+python3 src/grinrip.py setup   # installe ce qui manque, règle thunar-volman, crée ~/.grinrip_config et l'entrée de menu
 ```
 
-`setup` demande confirmation avant toute commande `sudo` et garde l'ancien réglage de thunar-volman. Pour le restaurer :
+`setup` demande confirmation avant toute commande `sudo` et garde l'ancien réglage de thunar-volman. Pour le restaurer et retirer l'entrée de menu :
 
 ```bash
 python3 src/grinrip.py setup --undo
@@ -42,7 +42,8 @@ Les dépendances : `handbrake-cli`, `libdvd-pkg` (lecture des DVD protégés), `
 | Commande | Rôle |
 |---|---|
 | `grinrip.py check` | Vérifier les dépendances et la configuration. |
-| `grinrip.py setup [--undo]` | Installer, ou restaurer l'ancien réglage de thunar-volman. |
+| `grinrip.py config` | Modifier la configuration dans une fenêtre. |
+| `grinrip.py setup [--undo]` | Installer, ou désinstaller (entrée de menu, ancien réglage de thunar-volman). |
 | `grinrip.py rip <point de montage>` | Ripper le DVD monté (c'est ce que lance thunar-volman). |
 | `grinrip.py rip <point de montage> --extrait 60` | N'encoder que les 60 premières secondes de chaque titre, pour essayer. |
 | `grinrip.py scan <point de montage>` | Afficher les titres et les pistes du DVD, sans rien encoder. |
@@ -50,6 +51,8 @@ Les dépendances : `handbrake-cli`, `libdvd-pkg` (lecture des DVD protégés), `
 Toutes acceptent `--config FICHIER` pour utiliser un autre fichier que `~/.grinrip_config`.
 
 ## Configuration
+
+La configuration se modifie dans la fenêtre « Grinrip – Configuration » : menu des applications (Paramètres), commande `grinrip.py config`, ou bouton « Modifier la configuration » d'un message d'erreur de configuration. Seules les lignes modifiées changent dans le fichier, après une copie de sauvegarde `.bak`.
 
 Le fichier `~/.grinrip_config` (format INI) est créé par `setup` avec ses valeurs par défaut et des commentaires. Il n'est jamais écrasé. Un réglage supprimé reprend sa valeur par défaut ; un réglage inconnu, par exemple une faute de frappe, provoque une erreur claire.
 
