@@ -67,7 +67,7 @@ Supported:
 
 Best effort: COSMIC (Pop!_OS; its own toolkit, iced, but it displays GTK and Qt applications), LXQt (Lubuntu; Qt 6), Budgie (Ubuntu Budgie; GTK 3), Pantheon (elementary OS; GTK 4).
 
-GNOME, KDE Plasma and COSMIC run on Wayland by default. Some window behaviours differ there (window position, "always on top" for the rip question) and must be checked.
+GNOME, KDE Plasma and COSMIC run on Wayland by default. Some window behaviours differ there and must be checked (see "Rip question under Wayland").
 
 ### File manager integration
 
@@ -94,6 +94,21 @@ The package enables this service for every user (`systemctl --global enable`): g
 GTK is not available or not the norm on every desktop. Survey the popular alternatives and decide which ones to support.
 
 Decision: survey first. For each target distribution and desktop, list the graphical libraries installed by default, then choose between GTK 3 alone, GTK 3 plus another toolkit (Qt, for example), or GTK 4. The windows stay in GTK 3 until then.
+
+### Rip question under Wayland
+
+Under X11, the rip question asks to stay above the other windows, so that it is seen when a DVD is inserted. Under Wayland, this is impossible for any application: the standard Wayland window protocol has no such request, and only the desktop decides the window order. GTK and Qt are in the same position, so this problem does not weigh in the choice of a toolkit.
+
+Workarounds, whatever the toolkit:
+
+| Workaround | GNOME | KDE Plasma | Drawback |
+|---|---|---|---|
+| "Layer shell" extension (gtk-layer-shell, LayerShellQt): the window becomes a kind of panel, always on top | no (GNOME refuses this protocol) | yes | does not cover GNOME, Ubuntu's desktop |
+| Force X11 mode through XWayland (`GDK_BACKEND=x11`, `QT_QPA_PLATFORM=xcb`): "always on top" works again | yes | yes | blurry on high-resolution screens; relies on XWayland, which desktops maintain but no longer develop |
+| Desktop notification with "Rip" and "Ignore" buttons | yes | yes | a notification, not a window; GNOME soon moves it to the notification list |
+| Attention request (xdg-activation) | shows "grinrip is ready" | raises or flags the window | does not guarantee the question is seen |
+
+Chosen approach: the question opens as a normal window, together with a desktop notification. If the window is hidden, the notification points to it, and its buttons answer without it. The 30-second countdown still applies: without an answer, the rip starts, as today.
 
 ## 4. Test environments
 
