@@ -20,5 +20,5 @@ Script de rip automatique de DVD sous Linux Mint (Xfce).
 ## Branches et versions
 
 - `develop` : branche de travail, où se font tous les nouveaux développements.
-- `master` : uniquement les versions publiées ; `develop` y est fusionnée à chaque publication, avec une étiquette `vX.Y.Z` (numérotation sémantique, identique à `__version__` dans `src/grinrip/__init__.py`).
+- `main` : uniquement les versions publiées ; `develop` y est fusionnée à chaque publication, avec une étiquette `vX.Y.Z` (numérotation sémantique, identique à `__version__` dans `src/grinrip/__init__.py`).
 - `v0` : preuve de concept figée (étiquette `v0.9.0`), à ne plus modifier sauf correction indispensable.

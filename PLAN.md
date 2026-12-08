@@ -249,7 +249,7 @@ Ordre des étapes : d'abord le socle (conventions, réorganisation, injection de
 
 ### Étape 19 : passage à la version 1
 
-- Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `master` ne reçoit que les versions publiées ; le développement se fait sur `develop`.
+- Fait : la preuve de concept est figée sur la branche `v0`, étiquetée `v0.9.0` ; `main` ne reçoit que les versions publiées ; le développement se fait sur `develop`.
 - Mise à jour de CLAUDE.md : commentaires et manuels en anglais, messages de l'application traduits avec gettext, messages de commit en anglais ; grinrip.md, PLAN.md et CLAUDE.md restent en français ; le paquet remplace la commande `setup`.
 - Numéro de version dans `grinrip/__init__.py` : `1.0.0.dev0` (affiché par `--version`).
 - **Test :** `python3 src/grinrip.py --version` affiche la nouvelle version ; tous les tests passent.
@@ -351,5 +351,5 @@ src/grinrip/
 
 - Sur le PC de développement : `grinrip.py setup --undo` (ancien réglage de thunar-volman et entrée de menu retirés), puis installation du paquet.
 - Rips complets de vrais DVD, dont ceux de l'étape 13 encore à faire : Deadpool (sous-titres forcés dans une piste dédiée, à vérifier au visionnage), DVD protégés, DVD de série.
-- Fusion de `develop` dans `master`, étiquette git `v1.0.0` et publication du fichier `.deb` en téléchargement.
+- Fusion de `develop` dans `main`, étiquette git `v1.0.0` et publication du fichier `.deb` en téléchargement.
 - **Test :** le paquet installé rippe un DVD de bout en bout sur le PC de développement et dans au moins une VM GNOME.
