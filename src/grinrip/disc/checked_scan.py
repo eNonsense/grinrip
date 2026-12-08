@@ -8,18 +8,18 @@ remonte, et thunar-volman relance grinrip. Une analyse faite pendant ce temps
 
 from pathlib import Path
 
-from grinrip.disc import drive
-from grinrip.disc.scan import ScanError, ScanResult, scan_disc
+from grinrip.disc.scan import ScanError, ScanResult
+from grinrip.services import Drive, HandBrake
 
 
 class DiscVanished(Exception):
     """DVD démonté pendant l'analyse : son résultat n'est pas fiable."""
 
 
-def scan_present_disc(mount_point: Path) -> ScanResult:
+def scan_present_disc(mount_point: Path, handbrake: HandBrake, drive: Drive) -> ScanResult:
     """Analyse le DVD ; lève DiscVanished s'il a été démonté entre-temps (résultat tronqué ou échec)."""
     try:
-        scan = scan_disc(mount_point)
+        scan = handbrake.scan(mount_point)
     except ScanError as error:
         if not drive.is_video_dvd(mount_point):
             raise DiscVanished(str(error)) from error

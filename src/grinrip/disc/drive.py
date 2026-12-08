@@ -67,3 +67,19 @@ def eject(device: str, run: Runner = run_command) -> bool:
     """Éjecte le disque ; renvoie False en cas d'échec."""
     code, _ = run(["eject", device])
     return code == 0
+
+
+class SystemDrive:
+    """Le lecteur réel (interface Drive de services.py)."""
+
+    def is_video_dvd(self, mount_point: Path) -> bool:
+        return is_video_dvd(mount_point)
+
+    def find_device(self, mount_point: Path) -> str | None:
+        return find_device(mount_point)
+
+    def disc_name(self, mount_point: Path, device: str | None) -> str:
+        return disc_name(mount_point, device)
+
+    def eject(self, device: str) -> bool:
+        return eject(device)

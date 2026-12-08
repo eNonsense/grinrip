@@ -97,3 +97,11 @@ def best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
     ]
     on_disc = [m for m in matches if m.original_language in disc_languages]
     return (on_disc or matches or [None])[0]
+
+
+class Tmdb:
+    """TMDb réel, par Internet (interface MovieDatabase de services.py)."""
+
+    def find_original_language(self, disc_name: str, api_key: str,
+                               disc_languages: list[str]) -> TmdbMatch | None:
+        return find_original_language(disc_name, api_key, disc_languages)

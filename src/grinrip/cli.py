@@ -1,17 +1,35 @@
-"""Lecture des arguments de la ligne de commande et aiguillage vers les commandes."""
+"""Lecture des arguments de la ligne de commande et aiguillage vers les commandes.
+
+C'est ici que les implémentations réelles des outils extérieurs sont assemblées
+(real_services) et transmises au scénario du rip.
+"""
 
 import argparse
+import time
 from pathlib import Path
 
 from grinrip import __version__
 from grinrip.config.settings import default_config_path
+from grinrip.delivery.ssh_copy import SshCopy
+from grinrip.disc.drive import SystemDrive
 from grinrip.disc.report import run_scan
+from grinrip.encoding.handbrake import HandBrakeCli
 from grinrip.rip import run_rip as rip_command
+from grinrip.services import Services
 from grinrip.system.check import run_check as check_command
 from grinrip.system.install import run_setup as setup_command
+from grinrip.system.file_manager import Thunar
 from grinrip.system.install import run_undo as undo_command
+from grinrip.tracks.tmdb import Tmdb
 from grinrip.ui.config_window import run_config_editor
 from grinrip.ui.demo import run_demo
+from grinrip.ui.interaction import GtkInterface
+
+
+def real_services() -> Services:
+    """Les outils réels : fenêtres GTK, lecteur, HandBrakeCLI, ssh, Thunar, TMDb, horloge du système."""
+    return Services(ui=GtkInterface(), drive=SystemDrive(), handbrake=HandBrakeCli(), network_copy=SshCopy(),
+                    file_manager=Thunar(), movie_database=Tmdb(), clock=time.time)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -67,7 +85,7 @@ def run_setup(args: argparse.Namespace) -> int:
 
 
 def run_rip(args: argparse.Namespace) -> int:
-    return rip_command(args.mount_point, args.config, args.extrait)
+    return rip_command(args.mount_point, args.config, real_services(), args.extrait)
 
 
 def run_scan_report(args: argparse.Namespace) -> int:

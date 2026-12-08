@@ -328,6 +328,11 @@ src/grinrip/
 - Chaque outil extérieur est décrit par une interface (`typing.Protocol`) : HandBrakeCLI, lecteur de DVD (montage, éjection), fenêtres, gestionnaire de fichiers, copie réseau, TMDb, horloge.
 - `cli.py` assemble les implémentations réelles et les transmet au scénario ; les tests lui donnent des implémentations factices au lieu de remplacer des fonctions avec `mock.patch`.
 - L'interface graphique n'est plus appelée que par ses interfaces : le passage futur à GTK 4 ne touchera que le paquet `ui`.
+- Réalisation :
+  - `services.py` : une interface par outil (`UserInterface` et `Progress`, `Drive`, `HandBrake`, `NetworkCopy`, `FileManager`, `MovieDatabase`) et l'horloge, réunies dans `Services` ;
+  - implémentations réelles, à côté des fonctions qu'elles enveloppent : `ui/interaction.py` (`GtkInterface`), `disc/drive.py` (`SystemDrive`), `encoding/handbrake.py` (`HandBrakeCli`), `delivery/ssh_copy.py` (`SshCopy`), `system/file_manager.py` (`Thunar`), `tracks/tmdb.py` (`Tmdb`) ; `cli.py` les assemble (`real_services`) ;
+  - `rip.py`, `encoding/run_jobs.py`, `delivery/finish.py` et `disc/checked_scan.py` reçoivent ces services au lieu d'importer les outils ;
+  - implémentations factices dans `tests/fakes.py` ; `tests/test_services.py` vérifie que les implémentations réelles et factices ont les méthodes de leur interface, avec les mêmes paramètres.
 - **Test :** les tests du scénario (`test_rip.py`) n'utilisent plus `mock.patch` ; tous les tests passent.
 
 ## Langue

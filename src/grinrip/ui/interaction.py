@@ -1,4 +1,6 @@
-"""Interface graphique de grinrip, entièrement en GTK : question, progression, erreur."""
+"""Interface graphique de grinrip, entièrement en GTK : question, progression, erreur.
+
+Le scénario du rip ne l'appelle que par GtkInterface (interface UserInterface de services.py)."""
 
 import subprocess
 import sys
@@ -113,3 +115,16 @@ class ProgressWindow:
             self._process.stdin.flush()
         except BrokenPipeError:
             pass  # fenêtre fermée entre-temps
+
+
+class GtkInterface:
+    """Les fenêtres GTK du rip (interface UserInterface de services.py)."""
+
+    def ask_rip(self, disc_name: str, timeout: int, episodes: int) -> bool:
+        return ask_rip(disc_name, timeout, episodes)
+
+    def show_error(self, message: str, config_path: Path | None = None) -> None:
+        show_error(message, config_path)
+
+    def progress(self, text: str) -> ProgressWindow:
+        return ProgressWindow(text)
