@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # VNC windows on the grinrip test VMs (libvirt session of the test host, SSH alias grinrip-test).
-#   vnc.sh start [VM…]  one window per running VM (or per VM named), reopened 10 s after a loss
-#   vnc.sh stop    close every window and tunnel
-#   vnc.sh status  what runs
+#   vnc.sh connect [VM…]     one window per running VM (or per VM named), reopened 10 s after a loss
+#   vnc.sh disconnect [VM…]  closes the windows and tunnels of these VMs (all by default)
+#   vnc.sh select-sessions   ticks, in a window, the running VMs to stay connected to
+#   vnc.sh status            what runs
 set -u
 
 HOST=${GRINRIP_TEST_HOST:-grinrip-test}
@@ -69,7 +70,7 @@ supervise() {
     done
 }
 
-start() {
+connect() {
     mkdir -p "$STATE"
     if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         echo "No graphical session (DISPLAY empty)." >&2; exit 1
@@ -115,17 +116,49 @@ free_port() {
     done
 }
 
-stop() {
-    local pidfile found=0
+# Closes the connections of the VMs named, or of all: each supervisor is killed with
+# its process group (tunnel and viewer).
+disconnect() {
+    local pidfile found=0 pid vm
     for pidfile in "$STATE"/*.pid; do
         [ -f "$pidfile" ] || continue
-        local pid vm
-        pid=$(cat "$pidfile"); vm=$(basename "$pidfile" .pid)
-        # The supervisor leads its own process group: tunnel and viewer go with it
+        vm=$(basename "$pidfile" .pid)
+        if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$vm"; then continue; fi
+        pid=$(cat "$pidfile")
         if kill -TERM -- "-$pid" 2>/dev/null; then echo "$vm: closed"; found=1; fi
         rm -f "$pidfile" "$STATE/$vm.port" "$STATE/$vm.status"
     done
-    [ "$found" = 1 ] || echo "No connection open."
+    [ "$found" = 1 ] || echo "No connection closed."
+}
+
+# VMs whose connection is supervised.
+supervised() {
+    local pidfile
+    for pidfile in "$STATE"/*.pid; do
+        [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null && basename "$pidfile" .pid
+    done
+}
+
+# Window listing the running VMs (select.py), the connected ones ticked; on "Apply",
+# connects the ones ticked and closes the others, killing their supervisor.
+select_sessions() {
+    local running connected chosen vm to_close=() to_open=()
+    running=$(ssh "${SSH_OPTS[@]}" "$HOST" "$VIRSH list --name" | sed '/^$/d') || {
+        echo "Cannot list the VMs on $HOST." >&2; exit 1; }
+    connected=$(supervised)
+    [ -n "$running$connected" ] || { echo "No VM running on $HOST, no connection open."; return; }
+    chosen=$(python3 "$SKILL_DIR/select.py" "$(echo $running)" "$(echo $connected)") || {
+        echo "Selection cancelled: nothing changed."; return; }
+    for vm in $connected; do
+        echo "$chosen" | grep -qx "$vm" || to_close+=("$vm")
+    done
+    for vm in $chosen; do
+        echo "$connected" | grep -qx "$vm" || to_open+=("$vm")
+    done
+    [ ${#to_close[@]} -gt 0 ] && disconnect "${to_close[@]}"
+    [ ${#to_open[@]} -gt 0 ] && connect "${to_open[@]}"
+    [ ${#to_close[@]} -eq 0 ] && [ ${#to_open[@]} -eq 0 ] && echo "No change."
+    return 0
 }
 
 status() {
@@ -141,9 +174,10 @@ status() {
 }
 
 case ${1:-} in
-    start) shift; start "$@" ;;
-    stop) stop ;;
+    connect) shift; connect "$@" ;;
+    disconnect) shift; disconnect "$@" ;;
+    select-sessions) select_sessions ;;
     status) status ;;
     _supervise) supervise "$2" "$3" ;;
-    *) echo "Usage: $0 start|stop|status" >&2; exit 2 ;;
+    *) echo "Usage: $0 connect [VM…] | disconnect [VM…] | select-sessions | status" >&2; exit 2 ;;
 esac
