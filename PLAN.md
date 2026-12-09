@@ -440,9 +440,9 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 - `tracks/tmdb.py`: the search asks for the titles in the dubbing language (`language=fr`) and keeps the year (release, or first broadcast of a series).
 - `encoding/naming.py` (pure): proposed name "Title (year)", the volume name without a TMDb match; cleaning of the name (":" → " - ", "/", "\\" and "|" → "-", `* ? " < >` removed, no final dot or space, 200 characters at most); episodes "Name - E01".
 - `rip.py`: TMDb before the question (it took place after); the name chosen names the files, the progress window and its texts.
-- `ui/question.py` (split from `ui/dialogs.py`): "File name:" field filled with the proposed name; typing stops the countdown; Enter answers "Yes"; an emptied field keeps the proposed name.
+- `ui/question.py` (split from `ui/dialogs.py`): "File name:" editable drop-down list: the proposed name, then the volume name, or a name typed by the user; choosing or typing stops the countdown; Enter answers "Yes"; an emptied field keeps the proposed name.
 - **Test (unit):** year and language of the TMDb search, proposed and cleaned names, episodes, scenario with a TMDb match and with a name typed by the user, answers of the question.
-- **Test (manual):** "Affreux, sales et méchants (1976)" proposed for Affreux_DVD; name changed in the question: countdown stopped, file named as typed.
+- **Test (manual):** "Affreux, sales et méchants (1976)" proposed for Affreux_DVD; volume name chosen in the list, then a name typed: countdown stopped, file named as chosen.
 
 ## Package and tests
 

@@ -16,11 +16,11 @@ from grinrip.ui.remaining_time import remaining_text
 
 def answering(answer: Answer, typed: str | None = None):
     """Fake rip question window: records what it shows and returns `answer`, with `typed` in the field."""
-    calls: list[tuple[str, str, int, str, str]] = []
+    calls: list[tuple[str, str, int, str, tuple[str, ...]]] = []
 
-    def ask(title: str, text: str, timeout: int, field_label: str, field_text: str) -> Reply:
-        calls.append((title, text, timeout, field_label, field_text))
-        return Reply(answer, field_text if typed is None else typed)
+    def ask(title: str, text: str, timeout: int, field_label: str, choices: tuple[str, ...]) -> Reply:
+        calls.append((title, text, timeout, field_label, choices))
+        return Reply(answer, choices[0] if typed is None else typed)
 
     ask.calls = calls  # type: ignore[attr-defined]
     return ask
@@ -79,10 +79,17 @@ class AskRipTest(unittest.TestCase):
     def test_text_and_timeout(self) -> None:
         ask = answering(Answer.YES)
         interaction.ask_rip("FILM <&>", "Film (2000)", 12, ask=ask)
-        title, text, timeout, field_label, field_text = ask.calls[0]
+        title, text, timeout, field_label, choices = ask.calls[0]
         self.assertEqual((title, timeout), ("Grinrip", 12))
         self.assertEqual(text, "A video DVD was inserted: FILM <&>\n\nDo you want to rip it?")
-        self.assertEqual((field_label, field_text), ("File name:", "Film (2000)"))
+        # The name from TMDb first, then the volume name.
+        self.assertEqual((field_label, choices), ("File name:", ("Film (2000)", "FILM <&>")))
+
+    def test_volume_name_offered_once(self) -> None:
+        ask = answering(Answer.YES)
+        interaction.ask_rip("FILM", "FILM", 12, ask=ask)  # no TMDb match
+        self.assertEqual(ask.calls[0][4], ("FILM",))
+        self.assertEqual(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.YES, "FILM")), "FILM")
 
     def test_series_mentions_episodes(self) -> None:
         ask = answering(Answer.YES)

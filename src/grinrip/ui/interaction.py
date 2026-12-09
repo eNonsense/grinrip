@@ -22,7 +22,8 @@ def ask_rip(disc_name: str, film_name: str, timeout: int, episodes: int = 1,
             ask: Callable[..., Reply] = ask_with_countdown) -> str | None:
     """Asks whether to rip the DVD, with a countdown (and the number of episodes of a series).
 
-    The question shows the proposed name of the file (`film_name`), which the user can change.
+    The question shows the proposed name of the file (`film_name`, from TMDb) in a drop-down
+    list that also offers the volume name; the user can also type another one.
     Return the name to give to the file, or None if refused. Only an explicit "No" (or
     closing the window) refuses: without an answer within the timeout, or if the window
     cannot be shown, the rip starts under the proposed name; an emptied field also keeps it.
@@ -33,7 +34,8 @@ def ask_rip(disc_name: str, film_name: str, timeout: int, episodes: int = 1,
                         episodes).format(disc=disc_name, count=episodes)
     else:
         text = _("A video DVD was inserted: {disc}\n\nDo you want to rip it?").format(disc=disc_name)
-    reply = ask(TITLE, text, timeout, _("File name:"), film_name)
+    choices = tuple(dict.fromkeys((film_name, disc_name)))  # once if they are the same
+    reply = ask(TITLE, text, timeout, _("File name:"), choices)
     if reply.answer == Answer.NO:
         return None
     return reply.text.strip() or film_name

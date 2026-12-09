@@ -28,16 +28,18 @@ def countdown_text(remaining: int) -> str:
                     "Without an answer, the rip starts in {count} seconds.", remaining).format(count=remaining)
 
 
-def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "", field_text: str = "") -> Reply:
+def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "",
+                       choices: tuple[str, ...] = ()) -> Reply:
     """Question with Yes and No buttons and a countdown of `timeout` seconds; closing counts as "No".
 
-    With `field_label`, a text field filled with `field_text` goes with it: typing in it
-    stops the countdown, so that the rip does not start while the user is writing.
+    With `field_label`, an editable drop-down list goes with it, showing the first of `choices`:
+    the user picks another one or types a text. Touching it stops the countdown, so that
+    the rip does not start while the user is choosing.
     Under Wayland, a desktop notification goes with it (notification.py): its buttons answer too.
     """
     gtk = load_gtk()
     if gtk is None:
-        return Reply(Answer.UNAVAILABLE, field_text)
+        return Reply(Answer.UNAVAILABLE, choices[0] if choices else "")
     Gtk, GLib = gtk
     dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.QUESTION, text=text)
     add_header(Gtk, GLib, dialog, title)
@@ -48,13 +50,13 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
     dialog.add_buttons(_("No"), Gtk.ResponseType.NO, _("Yes"), Gtk.ResponseType.YES)
     dialog.set_default_response(Gtk.ResponseType.YES)
     dialog.set_keep_above(True)
-    entry = _add_field(Gtk, dialog, field_label, field_text) if field_label else None
+    entry = _add_field(Gtk, dialog, field_label, choices) if field_label else None
     countdown = Gtk.Label(label=countdown_text(timeout))
     bar = Gtk.ProgressBar(fraction=1.0)
     dialog.get_message_area().pack_start(countdown, False, False, 0)
     dialog.get_message_area().pack_start(bar, False, False, 6)
 
-    state = {"remaining": timeout, "timed_out": False, "counting": True, "text": field_text}
+    state = {"remaining": timeout, "timed_out": False, "counting": True, "text": choices[0] if choices else ""}
 
     def tick() -> bool:
         state["remaining"] -= 1
@@ -92,11 +94,17 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
     return Reply(Answer.YES if response == Gtk.ResponseType.YES else Answer.NO, state["text"])
 
 
-def _add_field(Gtk: Any, dialog: Any, label: str, text: str) -> Any:
-    """Text field under the question; Enter answers "Yes"."""
-    entry = Gtk.Entry(text=text, activates_default=True, width_chars=40)
+def _add_field(Gtk: Any, dialog: Any, label: str, choices: tuple[str, ...]) -> Any:
+    """Editable drop-down list under the question; return its text field. Enter answers "Yes"."""
+    combo = Gtk.ComboBoxText.new_with_entry()
+    for choice in choices:
+        combo.append_text(choice)
+    combo.set_active(0)
+    entry = combo.get_child()
+    entry.set_activates_default(True)
+    entry.set_width_chars(40)
     row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
     row.pack_start(Gtk.Label(label=label), False, False, 0)
-    row.pack_start(entry, True, True, 0)
+    row.pack_start(combo, True, True, 0)
     dialog.get_message_area().pack_start(row, False, False, 6)
     return entry
