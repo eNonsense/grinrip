@@ -11,7 +11,7 @@ Automatic DVD ripping on Linux. Version 0 (proof of concept) runs on Linux Mint 
 - All source code is in `src/`: entry point `src/grinrip.py`, modules in the `src/grinrip/` package, grouped into subpackages by domain: `config`, `disc`, `tracks`, `encoding`, `delivery`, `system`, `ui` (see step 20 of PLAN.md). `rip.py` (the scenario) and `cli.py` stay at the root of the package.
 - Short files: one module per responsibility, about 150 lines at most. Beyond that, split.
 - Python 3.12, standard library only (no pip dependency). External tools (HandBrakeCLI, xfconf-query, eject, rsync, scp) are called with `subprocess`.
-- Only exception: the whole graphical interface is in GTK 3 through PyGObject (apt packages `python3-gi` and `gir1.2-gtk-3.0`, installed by default on Linux Mint, package dependencies elsewhere). GTK 3 only: neither GTK 4 nor Qt (see package.md). No zenity. The whole interface is in the `ui` subpackage: the windows grinrip shows itself are in `ui/dialogs.py`; the progress window runs in a separate process (`ui/progress_window.py`) to stay responsive during encoding.
+- Only exception: the whole graphical interface is in GTK 3 through PyGObject (apt packages `python3-gi` and `gir1.2-gtk-3.0`, installed by default on Linux Mint, package dependencies elsewhere). GTK 3 only: neither GTK 4 nor Qt (see package.md). No zenity. The whole interface is in the `ui` subpackage: the windows grinrip shows itself are in `ui/dialogs.py`, except the rip question, in `ui/question.py`; the progress window runs in a separate process (`ui/progress_window.py`) to stay responsive during encoding.
 - Code readable by a human above all: explicit names, type annotations, short functions.
 - Languages of the code:
   - identifiers in English;

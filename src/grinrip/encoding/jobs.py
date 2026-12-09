@@ -17,10 +17,10 @@ class RipJob:
     original_language: str
     selection: TrackSelection
     output: Path
-    label: str  # "PATH_OF_THE_DRAGON" or "PATH_OF_THE_DRAGON, episode 2/3", in the user's language
+    label: str  # "Shang-Chi (2021)" or "Path of the Dragon (2009), episode 2/3", in the user's language
 
 
-def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, config: Config) -> list[RipJob]:
+def plan_jobs(titles: list[Title], film_name: str, tmdb_language: str | None, config: Config) -> list[RipJob]:
     """One encoding per title; the episodes of a series DVD are numbered from 1."""
     series = len(titles) > 1
     jobs = []
@@ -30,9 +30,9 @@ def plan_jobs(titles: list[Title], disc_name: str, tmdb_language: str | None, co
             title=title,
             original_language=language,
             selection=select_tracks(title, language, config),
-            output=output_path(config.destination, disc_name, number if series else None),
-            label=_("{name}, episode {number}/{count}").format(name=disc_name, number=number, count=len(titles))
-            if series else disc_name,
+            output=output_path(config.destination, film_name, number if series else None),
+            label=_("{name}, episode {number}/{count}").format(name=film_name, number=number, count=len(titles))
+            if series else film_name,
         ))
     return jobs
 

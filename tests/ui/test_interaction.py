@@ -9,17 +9,18 @@ from grinrip.ui import dialogs
 from grinrip.ui import interaction
 from grinrip.ui import progress_window
 from grinrip.ui import title_bar
-from grinrip.ui.dialogs import Answer, ErrorChoice, countdown_text
+from grinrip.ui.dialogs import ErrorChoice
+from grinrip.ui.question import Answer, Reply, countdown_text
 from grinrip.ui.remaining_time import remaining_text
 
 
-def answering(answer: Answer):
-    """Fake rip question window: records what it shows and returns `answer`."""
-    calls: list[tuple[str, str, int]] = []
+def answering(answer: Answer, typed: str | None = None):
+    """Fake rip question window: records what it shows and returns `answer`, with `typed` in the field."""
+    calls: list[tuple[str, str, int, str, str]] = []
 
-    def ask(title: str, text: str, timeout: int) -> Answer:
-        calls.append((title, text, timeout))
-        return answer
+    def ask(title: str, text: str, timeout: int, field_label: str, field_text: str) -> Reply:
+        calls.append((title, text, timeout, field_label, field_text))
+        return Reply(answer, field_text if typed is None else typed)
 
     ask.calls = calls  # type: ignore[attr-defined]
     return ask
@@ -63,24 +64,29 @@ class FakeProgress:
 
 class AskRipTest(unittest.TestCase):
     def test_answers(self) -> None:
-        self.assertTrue(interaction.ask_rip("FILM", 30, ask=answering(Answer.YES)))
-        self.assertFalse(interaction.ask_rip("FILM", 30, ask=answering(Answer.NO)))
-        self.assertTrue(interaction.ask_rip("FILM", 30, ask=answering(Answer.TIMEOUT)))
+        self.assertEqual(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.YES)), "Film (2000)")
+        self.assertIsNone(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.NO)))
+        self.assertEqual(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.TIMEOUT)), "Film (2000)")
+
+    def test_name_changed_by_the_user(self) -> None:
+        self.assertEqual(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.YES, " Autre ")), "Autre")
+        self.assertEqual(interaction.ask_rip("FILM", "Film (2000)", 30, ask=answering(Answer.YES, "  ")),
+                         "Film (2000)")  # emptied field: the proposed name
 
     def test_display_failure_starts_rip(self) -> None:
-        self.assertTrue(interaction.ask_rip("FILM", 30, ask=answering(Answer.UNAVAILABLE)))
+        self.assertEqual(interaction.ask_rip("FILM", "Film", 30, ask=answering(Answer.UNAVAILABLE)), "Film")
 
     def test_text_and_timeout(self) -> None:
         ask = answering(Answer.YES)
-        interaction.ask_rip("FILM <&>", 12, ask=ask)
-        title, text, timeout = ask.calls[0]
+        interaction.ask_rip("FILM <&>", "Film (2000)", 12, ask=ask)
+        title, text, timeout, field_label, field_text = ask.calls[0]
         self.assertEqual((title, timeout), ("Grinrip", 12))
-        self.assertIn("FILM <&>", text)
         self.assertEqual(text, "A video DVD was inserted: FILM <&>\n\nDo you want to rip it?")
+        self.assertEqual((field_label, field_text), ("File name:", "Film (2000)"))
 
     def test_series_mentions_episodes(self) -> None:
         ask = answering(Answer.YES)
-        interaction.ask_rip("SERIE", 30, episodes=3, ask=ask)
+        interaction.ask_rip("SERIE", "Série", 30, episodes=3, ask=ask)
         self.assertEqual(ask.calls[0][1],
                          "A video DVD was inserted: SERIE\nSeries DVD: 3 episodes.\n\nDo you want to rip it?")
 

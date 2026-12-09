@@ -11,11 +11,12 @@ from pathlib import Path
 from grinrip import rip
 from grinrip.delivery.transfer import TransferError
 from grinrip.disc.scan import ScanError, parse_scan_output
+from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.services import Services
 from grinrip.system.logs import single_instance
-from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.tracks.subtitles import ForcedTrack
+from grinrip.tracks.tmdb import TmdbMatch
 from tests import FIXTURES
 from tests.fakes import (FakeClock, FakeDrive, FakeDvdReader, FakeFileManager, FakeHandBrake, FakeMovieDatabase,
                          FakeMuxer, FakeNetworkCopy, FakeUi, subtitle_unit)
@@ -69,14 +70,15 @@ class RipTest(unittest.TestCase):
 
     def test_series_dvd_is_fully_ripped_then_ejected(self) -> None:
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
-        self.assertEqual(self.ui.questions, [("PATH_OFTHE_DRAGON_SCN", 30, 2)])
+        # Without a TMDb match, the proposed name is the volume name.
+        self.assertEqual(self.ui.questions, [("PATH_OFTHE_DRAGON_SCN", "PATH_OFTHE_DRAGON_SCN", 30, 2)])
         films = Path(self._tmp.name) / "films"
         self.assertEqual(sorted(p.name for p in films.iterdir()),
-                         ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])  # no work file left
+                         ["PATH_OFTHE_DRAGON_SCN - E01.mkv", "PATH_OFTHE_DRAGON_SCN - E02.mkv"])  # no work file left
         self.assertEqual([p.name for p in self.handbrake.encoded],
-                         [".PATH_OFTHE_DRAGON_SCN_E01.video.mkv", ".PATH_OFTHE_DRAGON_SCN_E02.video.mkv"])
+                         [".PATH_OFTHE_DRAGON_SCN - E01.video.mkv", ".PATH_OFTHE_DRAGON_SCN - E02.video.mkv"])
         self.assertEqual([option(c, "--output") for c in self.muxer.commands],
-                         [str(films / "PATH_OFTHE_DRAGON_SCN_E01.mkv.part"), str(films / "PATH_OFTHE_DRAGON_SCN_E02.mkv.part")])
+                         [str(films / "PATH_OFTHE_DRAGON_SCN - E01.mkv.part"), str(films / "PATH_OFTHE_DRAGON_SCN - E02.mkv.part")])
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         self.assertEqual(self.ui.errors, [])
 
@@ -116,6 +118,21 @@ class RipTest(unittest.TestCase):
         self.assertEqual(track_names(self.muxer.commands[0]), ["French", "French (forced)"])
         self.assertIn("Subtitles French: 2 read from the DVD", self.journal())
         self.assertIn("Subtitles French (forced): 1 read from the DVD", self.journal())
+
+    def test_file_named_after_tmdb(self) -> None:
+        self.movie_database.match = TmdbMatch("Path of the Dragon", "en", 2009)
+        self.run_rip()
+        self.assertEqual(self.ui.questions[0][1], "Path of the Dragon (2009)")
+        self.assertEqual(sorted(p.name for p in (Path(self._tmp.name) / "films").iterdir()),
+                         ["Path of the Dragon (2009) - E01.mkv", "Path of the Dragon (2009) - E02.mkv"])
+        self.assertEqual(self.ui.windows[0].text, "Encoding Path of the Dragon (2009)")
+        self.assertIn("TMDb: Path of the Dragon, 2009 (original language en)", self.journal())
+
+    def test_name_typed_in_the_question_is_cleaned(self) -> None:
+        self.ui.film_name = "La Voie : du dragon / 2"
+        self.run_rip()
+        films = sorted(p.name for p in (Path(self._tmp.name) / "films").iterdir())
+        self.assertEqual(films, ["La Voie - du dragon - 2 - E01.mkv", "La Voie - du dragon - 2 - E02.mkv"])
 
     def test_subtitle_read_failure_removes_the_work_file(self) -> None:
         self.dvd.read_error = EncodeError("Read error on the DVD (sector 12).")
@@ -164,7 +181,6 @@ class RipTest(unittest.TestCase):
         self.ui.answer = False
         self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)
         self.assertEqual(self.handbrake.encoded, [])
-        self.assertEqual(self.movie_database.searches, [])
         self.assertEqual(self.drive.ejected, [])
 
     def test_refused_disc_remounted_soon_after_is_not_asked_again(self) -> None:
@@ -302,9 +318,9 @@ class RipTest(unittest.TestCase):
         self.network_copy.before_copy = lambda: self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
         self.assertEqual([path.name for path in self.network_copy.copied],
-                         ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
+                         ["PATH_OFTHE_DRAGON_SCN - E01.mkv", "PATH_OFTHE_DRAGON_SCN - E02.mkv"])
         self.assertEqual(self.ui.windows[1].updates[-1], (100, "Copy finished."))
-        self.assertIn("Copied to myserver: PATH_OFTHE_DRAGON_SCN_E02.mkv", self.journal())
+        self.assertIn("Copied to myserver: PATH_OFTHE_DRAGON_SCN - E02.mkv", self.journal())
 
     def test_copy_failure_keeps_the_local_file(self) -> None:
         self.enable_transfer()
@@ -314,7 +330,7 @@ class RipTest(unittest.TestCase):
         self.assertEqual(len(self.network_copy.copied), 1)  # no other attempt after a failure
         message = self.error_message()
         self.assertIn("copy to myserver failed: sftp to myserver failed (code 1)", message)
-        self.assertIn("PATH_OFTHE_DRAGON_SCN_E01.mkv", message)
+        self.assertIn("PATH_OFTHE_DRAGON_SCN - E01.mkv", message)
         self.assertIn("transfer.log", message)
 
     def test_second_rip_while_one_is_running(self) -> None:

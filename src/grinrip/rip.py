@@ -1,8 +1,8 @@
 """Rip command: the complete scenario, from DVD insertion to its ejection.
 
-Video DVD? → scan → rip question → original language → encoding of each title
-→ ejection → copy to the network disk → opening of the films folder (these
-last two steps if enabled). If the copy is enabled, the network disk is
+Video DVD? → scan → TMDb (title, year, original language) → rip question, with
+the file name → encoding of each title → ejection → copy to the network disk →
+opening of the films folder (these last two steps if enabled). If the copy is enabled, the network disk is
 checked first of all. On failure: ejection and error message; a copy failure
 leaves the film on the local disk. On "No", or cancellation during encoding:
 stop without ejection or message. A DVD that the drive reloads (unmounted then
@@ -25,6 +25,7 @@ from grinrip.disc.scan import ScanError
 from grinrip.disc.titles import select_titles
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.encoding.jobs import RipJob, describe_job, plan_jobs
+from grinrip.encoding.naming import clean_name, proposed_name
 from grinrip.encoding.run_jobs import encode_jobs
 from grinrip.i18n import _
 from grinrip.services import Services
@@ -98,18 +99,20 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     logger.info("DVD \"%s\": titles %s chosen.", name, [t.index for t in titles])
     if config.transfer.enabled:
         _check_remote(config, config_path, services)
-    if not services.ui.ask_rip(name, config.dialog_timeout, len(titles)):
+    match = services.movie_database.find_original_language(name, config.tmdb_api_key,
+                                                          candidate_languages(titles[0].audio), config.dub_language)
+    logger.info("TMDb: %s", f"{match.title}, {match.year} (original language {match.original_language})"
+                if match else "no result")
+    answer = services.ui.ask_rip(name, proposed_name(match, name), config.dialog_timeout, len(titles))
+    if answer is None:
         logger.info("Rip refused by the user.")
         remember_refusal(log_dir, name, services.clock())
         return EXIT_CANCELLED
-    languages = candidate_languages(titles[0].audio)
-    match = services.movie_database.find_original_language(name, config.tmdb_api_key, languages,
-                                                          config.dub_language)
-    logger.info("TMDb: %s", f"{match.title} (original language {match.original_language})" if match else "no result")
-    jobs = plan_jobs(titles, name, match.original_language if match else None, config)
+    film_name = clean_name(answer) or clean_name(name) or "DVD"
+    jobs = plan_jobs(titles, film_name, match.original_language if match else None, config)
     for job in jobs:
         logger.info("Planned encoding: %s", describe_job(job))
-    encode_jobs(mount_point, name, jobs, config, excerpt_seconds, log_dir, services)
+    encode_jobs(mount_point, film_name, jobs, config, excerpt_seconds, log_dir, services)
     if device is not None:
         _eject(services, device)
     outputs = [job.output for job in jobs]

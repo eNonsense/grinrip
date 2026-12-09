@@ -79,6 +79,27 @@ class FindOriginalLanguageTest(unittest.TestCase):
         french_only = find_original_language("Affreux_DVD", V3_KEY, ["fr"], "fr", FakeTmdb(results))
         self.assertEqual(french_only, TmdbMatch("The Dreadful", "fr"))  # French film: the dubbing language is on the disc
 
+    def test_title_in_the_dubbing_language_and_year(self) -> None:
+        tmdb = FakeTmdb({"affreux": [
+            {"media_type": "movie", "title": "Affreux, sales et méchants", "original_title": "Brutti, sporchi e cattivi",
+             "original_language": "it", "release_date": "1976-09-23"},
+        ]})
+        match = find_original_language("Affreux_DVD", V3_KEY, ["it", "fr"], "fr", tmdb)
+        self.assertEqual(match, TmdbMatch("Affreux, sales et méchants", "it", 1976))
+        self.assertEqual(tmdb.requests[0][0]["language"], ["fr"])
+
+    def test_series_year_and_unknown_date(self) -> None:
+        tmdb = FakeTmdb({"la casa": [
+            {"media_type": "tv", "name": "La casa de papel", "original_language": "es", "first_air_date": "2017-05-02"},
+            {"media_type": "movie", "title": "La casa", "original_language": "es", "release_date": ""},
+        ]})
+        first, second = (find_original_language("LA_CASA", V3_KEY, ["es"], "fr", tmdb),
+                         find_original_language("LA_CASA", V3_KEY, ["xx"], "fr", tmdb))
+        self.assertEqual(first.year, 2017)
+        self.assertEqual(second.year, 2017)  # none on the disc: the first one
+        undated = FakeTmdb({"la casa": [{"media_type": "movie", "title": "La casa", "original_language": "es"}]})
+        self.assertIsNone(find_original_language("LA_CASA", V3_KEY, ["es"], "fr", undated).year)
+
     def test_series(self) -> None:
         tmdb = FakeTmdb({"la casa de papel": [{"media_type": "tv", "name": "La casa de papel", "original_language": "es"}]})
         self.assertEqual(find_original_language("LA_CASA_DE_PAPEL", V3_KEY, ["es"], "fr", tmdb).original_language, "es")

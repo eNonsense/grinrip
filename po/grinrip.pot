@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 13:38+0100\n"
+"POT-Creation-Date: 2026-12-09 17:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -626,16 +626,16 @@ msgstr ""
 msgid "Time left: estimating…"
 msgstr ""
 
-#: src/grinrip/rip.py:81
+#: src/grinrip/rip.py:82
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr ""
 
-#: src/grinrip/rip.py:85
+#: src/grinrip/rip.py:86
 msgid "The rip failed: unexpected error."
 msgstr ""
 
-#: src/grinrip/rip.py:128
+#: src/grinrip/rip.py:132
 #, python-brace-format
 msgid ""
 "The DVD was not ripped: the copy to the network disk is enabled, but "
@@ -648,7 +648,7 @@ msgid ""
 "Then insert the DVD again."
 msgstr ""
 
-#: src/grinrip/rip.py:142
+#: src/grinrip/rip.py:146
 #, python-brace-format
 msgid ""
 "{message}\n"
@@ -657,7 +657,7 @@ msgid ""
 "Details: {log}"
 msgstr ""
 
-#: src/grinrip/rip.py:143
+#: src/grinrip/rip.py:147
 #, python-brace-format
 msgid ""
 "{message}\n"
@@ -990,7 +990,7 @@ msgid "Save"
 msgstr ""
 
 #: src/grinrip/ui/config_window.py:42 src/grinrip/ui/config_window.py:139
-#: src/grinrip/ui/dialogs.py:109
+#: src/grinrip/ui/dialogs.py:47
 msgid "Close"
 msgstr ""
 
@@ -1028,8 +1028,13 @@ msgstr ""
 msgid "1/3 Question (answer Yes, No, or wait {timeout} s)…"
 msgstr ""
 
+#: src/grinrip/ui/demo.py:11
+msgid "Demonstration film (2024)"
+msgstr ""
+
 #: src/grinrip/ui/demo.py:12
-msgid "    → rip accepted"
+#, python-brace-format
+msgid "    → rip accepted: {name}"
 msgstr ""
 
 #: src/grinrip/ui/demo.py:12
@@ -1071,22 +1076,7 @@ msgstr ""
 msgid "    → closed"
 msgstr ""
 
-#: src/grinrip/ui/dialogs.py:30
-#, python-brace-format
-msgid "Without an answer, the rip starts in {count} second."
-msgid_plural "Without an answer, the rip starts in {count} seconds."
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/grinrip/ui/dialogs.py:65
-msgid "No"
-msgstr ""
-
-#: src/grinrip/ui/dialogs.py:65
-msgid "Yes"
-msgstr ""
-
-#: src/grinrip/ui/interaction.py:28
+#: src/grinrip/ui/interaction.py:31
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1101,7 +1091,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/grinrip/ui/interaction.py:32
+#: src/grinrip/ui/interaction.py:35
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1110,6 +1100,10 @@ msgid ""
 msgstr ""
 
 #: src/grinrip/ui/interaction.py:36
+msgid "File name:"
+msgstr ""
+
+#: src/grinrip/ui/interaction.py:42
 msgid "Edit configuration"
 msgstr ""
 
@@ -1140,6 +1134,25 @@ msgstr ""
 
 #: src/grinrip/ui/progress_window.py:109
 msgid "Continue the encoding"
+msgstr ""
+
+#: src/grinrip/ui/question.py:27
+#, python-brace-format
+msgid "Without an answer, the rip starts in {count} second."
+msgid_plural "Without an answer, the rip starts in {count} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/grinrip/ui/question.py:48
+msgid "No"
+msgstr ""
+
+#: src/grinrip/ui/question.py:48
+msgid "Yes"
+msgstr ""
+
+#: src/grinrip/ui/question.py:75
+msgid "Countdown stopped: the rip starts when you answer."
 msgstr ""
 
 #: src/grinrip/ui/remaining_time.py:20

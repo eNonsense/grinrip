@@ -41,13 +41,16 @@ class FakeWindow:
 class FakeUi:
     def __init__(self) -> None:
         self.answer = True
-        self.questions: list[tuple[str, int, int]] = []
+        self.film_name: str | None = None  # name typed by the user; None: the proposed one is kept
+        self.questions: list[tuple[str, str, int, int]] = []
         self.errors: list[tuple[str, Path | None]] = []
         self.windows: list[FakeWindow] = []
 
-    def ask_rip(self, disc_name: str, timeout: int, episodes: int) -> bool:
-        self.questions.append((disc_name, timeout, episodes))
-        return self.answer
+    def ask_rip(self, disc_name: str, film_name: str, timeout: int, episodes: int) -> str | None:
+        self.questions.append((disc_name, film_name, timeout, episodes))
+        if not self.answer:
+            return None
+        return self.film_name or film_name
 
     def show_error(self, message: str, config_path: Path | None = None) -> None:
         self.errors.append((message, config_path))

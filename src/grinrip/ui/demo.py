@@ -8,8 +8,8 @@ from grinrip.ui import interaction
 
 def run_demo(timeout: int = 30) -> int:
     print(_("1/3 Question (answer Yes, No, or wait {timeout} s)…").format(timeout=timeout))
-    accepted = interaction.ask_rip("DVD_DE_DEMONSTRATION", timeout, episodes=2)
-    print(_("    → rip accepted") if accepted else _("    → rip refused"))
+    name = interaction.ask_rip("DVD_DE_DEMONSTRATION", _("Demonstration film (2024)"), timeout, episodes=2)
+    print(_("    → rip accepted: {name}").format(name=name) if name else _("    → rip refused"))
 
     print(_("2/3 Progress over 10 s (the Cancel button must interrupt it)…"))
     with interaction.ProgressWindow(_("Encoding <DVD & DEMO>")) as window:

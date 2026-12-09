@@ -11,17 +11,18 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
 2. **Vérification du disque.** Grinrip vérifie qu'il s'agit d'un DVD vidéo, et non d'un CD audio ou d'un disque de données. Sinon, il s'arrête sans rien afficher.
 3. **Analyse.** Grinrip lit la liste des titres du DVD et choisit ceux à ripper (voir « Choix des titres »).
 4. **Vérification du disque réseau.** Si la copie vers un disque réseau est activée, grinrip vérifie que le dossier distant est joignable (voir « Copie vers un disque réseau »).
-5. **Question.** Une fenêtre propose de ripper le DVD, avec les boutons « Oui » et « Non » et un décompte des secondes restantes. Pour un DVD de série, elle indique le nombre d'épisodes trouvés.
-   - Sans réponse au bout de 30 secondes (durée réglable), le rip démarre.
+5. **Recherche du film.** Grinrip cherche le film sur TMDb : son titre en français, son année et sa langue d'origine (VO). Il en déduit le nom du fichier et la VO (voir « Format du fichier et destination » et « Pistes audio »).
+6. **Question.** Une fenêtre propose de ripper le DVD, avec les boutons « Oui » et « Non » et un décompte des secondes restantes. Pour un DVD de série, elle indique le nombre d'épisodes trouvés.
+   - Un champ « Nom du fichier » montre le nom proposé, que l'utilisateur peut corriger : TMDb se trompe parfois (pour le volume « STAR_WARS_EPISODE_VI », son premier résultat est le film de 1977). Dès qu'on écrit dans le champ, le décompte s'arrête : le rip attend la réponse. Un champ vidé garde le nom proposé.
+   - Sans réponse au bout de 30 secondes (durée réglable), le rip démarre sous le nom proposé.
    - Sur « Non », ou si la fenêtre est fermée, grinrip s'arrête sans éjecter le DVD.
    - Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre, comme en l'absence de réponse.
-6. **Langue d'origine.** Grinrip détermine la langue d'origine (VO) du film (voir « Pistes audio »).
 7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode la vidéo et l'audio du titre, enfin lit ses sous-titres sur le DVD et les ajoute au film (voir « Sous-titres forcés » et « Sous-titres lus sur le DVD »).
 8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté.
 9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
 10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
 
-En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si la copie est activée) → question → langue d'origine → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
+En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si la copie est activée) → recherche du film (nom, langue d'origine) → question → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
 
 ### Échecs et cas particuliers
 
@@ -94,7 +95,10 @@ Dépendances : HandBrakeCLI, libdvdcss (paquet `libdvd-pkg`, pour les DVD proté
 - Le film est enregistré au format MKV, encodé en H.264, avec un son stéréo.
 - La résolution est limitée à 1080p et la cadence à 30 images par seconde, sans agrandissement : une source plus petite ou plus lente garde sa résolution et sa cadence.
 - Le dossier de destination par défaut est `~/Vidéos/grinrip`.
-- Le fichier porte le nom du volume du DVD. Pour un DVD de série, le numéro de l'épisode sur le disque est ajouté (`NOM_DU_VOLUME_E01.mkv`, `NOM_DU_VOLUME_E02.mkv`…). Si un fichier du même nom existe déjà, un numéro est ajouté (par exemple `NOM_DU_VOLUME-2.mkv`).
+- Le fichier porte le titre du film en français et son année, trouvés sur TMDb : `Affreux, sales et méchants (1976).mkv`. Le nom du volume du DVD peut être trompeur (« Affreux_DVD », « SHANG-CHI_AND_TLO T T R ») ; l'année départage les homonymes et les remakes, et les médiathèques (Jellyfin, Kodi, Plex) reconnaissent ce format. TMDb donne le titre original quand il n'a pas de traduction.
+- Sans résultat TMDb (pas de clé, pas de réseau, film introuvable), le fichier porte le nom du volume du DVD. Dans les deux cas, le nom proposé peut être corrigé dans la question.
+- Les caractères interdits dans un nom de fichier, ici ou sur un partage Windows, sont remplacés : « : » devient « - » (`Star Wars - Épisode VI…`), « / », « \ » et « | » deviennent « - », et `* ? " < >` disparaissent.
+- Pour un DVD de série, le numéro de l'épisode sur le disque est ajouté (`Titre (année) - E01.mkv`, `Titre (année) - E02.mkv`…) : ce sont les épisodes du disque, pas de la saison, que le DVD n'indique pas. Si un fichier du même nom existe déjà, un numéro est ajouté (par exemple `Titre (année)-2.mkv`).
 - La rapidité de l'encodage prime sur le taux de compression. Le preset HandBrake (« Fast 1080p30 » par défaut) et la vitesse de l'encodeur (`fast` par défaut ; `veryfast`, `ultrafast`…) sont des réglages.
 
 ### Pistes audio
@@ -103,7 +107,7 @@ Dépendances : HandBrakeCLI, libdvdcss (paquet `libdvd-pkg`, pour les DVD proté
 
 Grinrip détermine la langue d'origine (VO) du film :
 
-1. Il cherche le film dans une base de données en ligne, TMDb, à partir du nom du volume du DVD, et en récupère la langue d'origine. La clé d'accès à TMDb est un réglage. Si la recherche renvoie plusieurs films ou séries (un film et son remake, par exemple), il retient le premier dont la langue d'origine est présente sur le DVD, ceux dans la langue de doublage ne venant qu'ensuite : presque tous les DVD vendus en France ont une piste française, ce qui ne dit rien du film (pour le volume « Affreux_DVD », « Les Affreux », film français, venait avant « Affreux, sales et méchants », film italien).
+1. Il cherche le film dans une base de données en ligne, TMDb, à partir du nom du volume du DVD, et en récupère la langue d'origine (avec le titre et l'année qui nomment le fichier). La clé d'accès à TMDb est un réglage. Si la recherche renvoie plusieurs films ou séries (un film et son remake, par exemple), il retient le premier dont la langue d'origine est présente sur le DVD, ceux dans la langue de doublage ne venant qu'ensuite : presque tous les DVD vendus en France ont une piste française, ce qui ne dit rien du film (pour le volume « Affreux_DVD », « Les Affreux », film français, venait avant « Affreux, sales et méchants », film italien).
 2. Si la recherche échoue (pas de réseau, film introuvable) ou si la langue trouvée n'est pas sur le DVD, il la déduit des pistes audio du disque :
    - si une langue autre que le français et l'anglais est présente, c'est la VO (la première dans l'ordre du disque, s'il y en a plusieurs) ;
    - sinon, si l'anglais est présent, c'est la VO ;

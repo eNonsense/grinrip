@@ -1,4 +1,5 @@
-"""Search for the original language of a film or a series on TMDb (themoviedb.org).
+"""Search for a film or a series on TMDb (themoviedb.org): its original language, its title
+in the user's language and its year, which name the file (naming.py).
 
 Any error (network, key refused, film not found) gives None: the search
 must never interrupt the rip.
@@ -29,8 +30,9 @@ Fetcher = Callable[[str, dict[str, str]], Any]
 
 @dataclass(frozen=True)
 class TmdbMatch:
-    title: str
+    title: str  # in the dubbing language when TMDb has a translation
     original_language: str  # two-letter code
+    year: int | None = None  # of release, or of the first broadcast of a series
 
 
 def fetch_json(url: str, headers: dict[str, str]) -> Any:
@@ -61,7 +63,7 @@ def find_original_language(
     words = search_query(volume_name).split()
     while words:
         try:
-            response = fetch(search_url(" ".join(words), api_key), request_headers(api_key))
+            response = fetch(search_url(" ".join(words), api_key, dub_language), request_headers(api_key))
             match = best_match(response, disc_languages, dub_language)
         except Exception:  # network, key refused, unreadable response: give up
             return None
@@ -73,8 +75,11 @@ def find_original_language(
     return None
 
 
-def search_url(query: str, api_key: str) -> str:
+def search_url(query: str, api_key: str, language: str = "") -> str:
+    """`language`: two-letter code of the titles wanted ("fr"); TMDb gives the original title without a translation."""
     params = {"query": query, "include_adult": "false"}
+    if language:
+        params["language"] = language
     if not _is_bearer_token(api_key):
         params["api_key"] = api_key
     return f"{API_URL}?{urllib.parse.urlencode(params)}"
@@ -96,13 +101,19 @@ def best_match(response: Any, disc_languages: list[str], dub_language: str) -> T
     """First film or series whose original language is on the disc, other than the dubbing language;
     otherwise, in the dubbing language if it is on the disc; otherwise, the first film or series."""
     matches = [
-        TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower())
+        TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower(),
+                  year=_year(r.get("release_date") or r.get("first_air_date") or ""))
         for r in response.get("results", [])[:MAX_RESULTS]
         if r.get("media_type") in ("movie", "tv") and r.get("original_language")
     ]
     on_disc = [m for m in matches if m.original_language in disc_languages]
     not_dubbed = [m for m in on_disc if m.original_language != dub_language]
     return (not_dubbed or on_disc or matches or [None])[0]
+
+
+def _year(date: str) -> int | None:
+    """"1976-09-23" → 1976; TMDb leaves the date empty when it does not know it."""
+    return int(date[:4]) if re.match(r"\d{4}", date) else None
 
 
 class Tmdb:

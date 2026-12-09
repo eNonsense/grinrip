@@ -10,19 +10,22 @@ from typing import IO, Protocol
 
 from grinrip.i18n import N_, _, ngettext
 from grinrip.system.desktop import open_config_editor
-from grinrip.ui.dialogs import Answer, ErrorChoice, ask_with_countdown, show_error_dialog
+from grinrip.ui.dialogs import ErrorChoice, show_error_dialog
+from grinrip.ui.question import Answer, Reply, ask_with_countdown
 
 TITLE = "Grinrip"
 PROGRESS_SCRIPT = Path(__file__).with_name("progress_window.py")
 PROGRESS_CANCELLED = 3  # exit code of progress_window.py after "Cancel"
 
 
-def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
-            ask: Callable[[str, str, int], Answer] = ask_with_countdown) -> bool:
+def ask_rip(disc_name: str, film_name: str, timeout: int, episodes: int = 1,
+            ask: Callable[..., Reply] = ask_with_countdown) -> str | None:
     """Asks whether to rip the DVD, with a countdown (and the number of episodes of a series).
 
-    Only an explicit "No" (or closing the window) refuses: without an answer
-    within the timeout, or if the window cannot be shown, the rip starts.
+    The question shows the proposed name of the file (`film_name`), which the user can change.
+    Return the name to give to the file, or None if refused. Only an explicit "No" (or
+    closing the window) refuses: without an answer within the timeout, or if the window
+    cannot be shown, the rip starts under the proposed name; an emptied field also keeps it.
     """
     if episodes > 1:
         text = ngettext("A video DVD was inserted: {disc}\nSeries DVD: {count} episode.\n\nDo you want to rip it?",
@@ -30,7 +33,10 @@ def ask_rip(disc_name: str, timeout: int, episodes: int = 1,
                         episodes).format(disc=disc_name, count=episodes)
     else:
         text = _("A video DVD was inserted: {disc}\n\nDo you want to rip it?").format(disc=disc_name)
-    return ask(TITLE, text, timeout) != Answer.NO
+    reply = ask(TITLE, text, timeout, _("File name:"), film_name)
+    if reply.answer == Answer.NO:
+        return None
+    return reply.text.strip() or film_name
 
 
 EDIT_CONFIG = N_("Edit configuration")  # button of the error message
@@ -121,8 +127,8 @@ class ProgressWindow:
 class GtkInterface:
     """The GTK windows of the rip (UserInterface interface of services.py)."""
 
-    def ask_rip(self, disc_name: str, timeout: int, episodes: int) -> bool:
-        return ask_rip(disc_name, timeout, episodes)
+    def ask_rip(self, disc_name: str, film_name: str, timeout: int, episodes: int) -> str | None:
+        return ask_rip(disc_name, film_name, timeout, episodes)
 
     def show_error(self, message: str, config_path: Path | None = None) -> None:
         show_error(message, config_path)
