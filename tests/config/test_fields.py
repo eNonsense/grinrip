@@ -9,6 +9,7 @@ from grinrip.config.fields import (
     FIELDS, SECTIONS, Field, Kind, changes_between, current_texts, fields_of, transfer_settings,
 )
 from grinrip.config.template import default_config_text
+from tests.config.test_template import french_home
 from grinrip.tracks.langcodes import known_languages
 
 
@@ -88,7 +89,8 @@ class CurrentTextsTest(unittest.TestCase):
             self.assertEqual(len(texts), len(FIELDS))
 
     def test_missing_file_gives_defaults(self) -> None:
-        texts = current_texts(Path("/fichier/absent"))
+        with french_home():
+            texts = current_texts(Path("/fichier/absent"))
         self.assertEqual(texts[("general", "destination")], "~/Vidéos/grinrip")
 
     def test_transfer_settings_from_typed_texts(self) -> None:

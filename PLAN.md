@@ -446,19 +446,25 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 
 ## Package and tests
 
-### Step 27: test environment in containers (`tests/containers/`)
+### Step 27: test environment in containers (`tests/containers/`) ✅ 🕐 2026-12-09 17:38
 
 - One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13), with the dependencies planned for the package installed through `apt`, and a script that, in each one, runs the unit tests and `grinrip.py check` from the sources.
 - The containers run on a remote test host, reached through the SSH alias `grinrip-test`, never named in the repository: the script copies the working tree there with `rsync` and launches Docker through `ssh`, from any development PC or from the test host itself (`GRINRIP_TEST_HOST=local`). Setup of the host and of the client PCs: [docs/testing.md](docs/testing.md). ✅ Test host ready (account `grinrip-test`, Docker), reachable from this development PC.
-- The test host's Docker also runs other services: only images and containers labelled `grinrip` are created or removed.
+- The test host's system Docker runs other services and stores in a small `/var`, which the first builds filled: the tests use the rootless Docker of the `grinrip-test` account instead, whose images live in its home folder, apart from the host's services. Images built two at a time.
 - Linux Mint has no official image: community image `linuxmintd/mint22-amd64` (updated in September 2026), or Ubuntu 24.04 with the Mint repository, to be decided.
-- Choices proposed: `libdvd-pkg` (recommended dependency, downloads libdvdcss) is not installed, and the script accepts it as the only missing dependency in `check`; `xvfb`, so that the GTK tests run; `gettext`, for the `msgfmt` comparison of `test_i18n`.
+- Choices: `libdvd-pkg` (recommended dependency, downloads libdvdcss) is not installed, and the script accepts it as the only missing dependency in `check`; `xvfb`, so that the GTK tests run; `gettext`, for the `msgfmt` comparison of `test_i18n`.
 - Purpose: check on each distribution, before the package (step 28), that the tests pass and that every dependency exists under the expected name (`handbrake-cli`, `mkvtoolnix`, `libdvdread8` or its later version…), so that `debian/control` lists names already confirmed.
 - **Test:** the script succeeds in the four containers.
 
+Done:
+- `tests/containers/`: a single `Containerfile`, parameterized by the base image listed in `distributions` (Mint: `linuxmintd/mint22.3-amd64`); its apt packages are read from `system/deps.py` by `apt_packages.py` (test: same list as `deps.py`), so a dependency added there is installed and checked in every image. `run.sh` on the client, `host.sh` on the test host (rootless Docker, two builds at a time), `in_container.sh` in each container (unit tests under `xvfb-run`, then `check`, where only libdvdcss may be missing).
+- Result on 2026-12-09: 396 tests pass and `check` finds everything but libdvdcss on Ubuntu 24.04 (Python 3.12), Ubuntu 26.04 (3.14), Linux Mint 22.3 (3.12) and Debian 13 (3.13).
+- Found: two tests of the default videos folder depended on the French `user-dirs.dirs` of the development PC (now a temporary home, plus tests of `videos_folder()`); the SVG loader of GdkPixbuf (`librsvg2-common`) is missing from minimal systems (icon); the real package of libdvdread is `libdvdread8t64` everywhere (`deps.py` changed).
+- First build of the four images: about 30 minutes (downloads); then cached: a complete run takes about 15 seconds. A 404 of the Ubuntu security mirror can make a build fail: run it again later.
+
 ### Step 28: Debian package (`debian/`)
 
-- `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `mkvtoolnix`, `libdvdread8` (or its later version), `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
+- `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `librsvg2-common` (SVG loader of GdkPixbuf, for the icon; found missing at step 27), `handbrake-cli`, `mkvtoolnix`, `libdvdread8t64` (real name on the four distributions, found at step 27: `libdvdread8` is only a virtual name), `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
 - Installation: program in `/usr/share/grinrip`, command `/usr/bin/grinrip`, menu entry and icon in `/usr/share`, service in `/usr/lib/systemd/user`, translations in `/usr/share/locale`.
 - The package enables the service for every user (`systemctl --global enable`) and disables it when it is uninstalled.
 - Removal of the `setup` command and of what only served it (`install.py`, `xfconf.py`, `volman.py`); grinrip creates the configuration file and the films folder on first use; `grinrip check` explains how to enable `libdvd-pkg`.

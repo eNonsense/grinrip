@@ -1,0 +1,6 @@
+# Targeted distributions: name, then base image (docs/package.md).
+# Linux Mint has no official image: community image of its latest 22.x release.
+ubuntu-24.04  ubuntu:24.04
+ubuntu-26.04  ubuntu:26.04
+mint-22       linuxmintd/mint22.3-amd64
+debian-13     debian:13

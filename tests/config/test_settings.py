@@ -6,6 +6,7 @@ from pathlib import Path
 
 from grinrip.config.settings import ConfigError, ensure_config_file, load_config
 from grinrip.config.template import default_config_text
+from tests.config.test_template import french_home
 
 
 class ConfigTest(unittest.TestCase):
@@ -29,8 +30,9 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(self.path.read_text(encoding="utf-8"), "[general]\ndialog_timeout = 5\n")
 
     def test_defaults_match_brief(self) -> None:
-        config = load_config(self.path)  # missing file: default values
-        self.assertEqual(config.destination, Path.home() / "Vidéos" / "grinrip")
+        with french_home() as home:
+            config = load_config(self.path)  # missing file: default values
+        self.assertEqual(config.destination, home / "Vidéos" / "grinrip")
         self.assertEqual(config.dialog_timeout, 30)
         self.assertEqual(config.episode_min_minutes, 20)
         self.assertEqual(config.preset, "Fast 1080p30")

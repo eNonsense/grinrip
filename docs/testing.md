@@ -19,13 +19,13 @@ The container tests run on a remote Linux PC, the *test host*, so that any PC ca
 
 ### Requirements
 
-- Linux x86_64 with an SSH server (`openssh-server`), Docker (or podman) and `rsync`.
-- A few GB of free disk for the images (one per distribution).
+- Linux x86_64 with an SSH server (`openssh-server`), Docker with its rootless extras (`docker-ce-rootless-extras`), `uidmap`, `fuse-overlayfs` and `rsync`.
+- About 10 GB of free disk in `/home` for the images (one per distribution, about 5 GB in all) and their build cache.
 - The distribution of the test host does not matter: each container brings its own system and only shares the kernel.
 
 ### Test account
 
-A dedicated account, `grinrip-test`, logs in with SSH keys only (password locked), has passwordless `sudo` (to install what the tests need) and belongs to the `docker` group. Its home directory holds only test files.
+A dedicated account, `grinrip-test`, logs in with SSH keys only (password locked), has passwordless `sudo` (to install what the tests need) and its own rootless Docker, whose images live in its home folder. Its home directory holds only test files.
 
 Created once, by an administrator of the test host; replace `<public key>` with the content of the first client's `~/.ssh/grinrip_test.pub` (see below):
 
@@ -44,21 +44,29 @@ echo '<public key>' | sudo tee /home/grinrip-test/.ssh/authorized_keys >/dev/nul
 sudo chown grinrip-test:grinrip-test /home/grinrip-test/.ssh/authorized_keys
 sudo chmod 600 /home/grinrip-test/.ssh/authorized_keys
 
-# Docker without sudo
-sudo usermod -aG docker grinrip-test
+# The account's services (its rootless Docker) run without an open session
+sudo loginctl enable-linger grinrip-test
+sudo apt install uidmap fuse-overlayfs
+```
+
+Then, logged in as `grinrip-test` (`ssh grinrip-test` from a client), install its rootless Docker; the account must not be in the `docker` group, otherwise the setup tool refuses:
+
+```bash
+dockerd-rootless-setuptool.sh install
+docker context show   # rootless
+docker info --format '{{.DockerRootDir}}'   # /home/grinrip-test/.local/share/docker
 ```
 
 If the SSH server restricts logins (`AllowUsers` or `AllowGroups` in `/etc/ssh/sshd_config` or `sshd_config.d/`), add `grinrip-test` there and reload it (`sudo systemctl reload ssh`).
 
-Passwordless `sudo`, like the `docker` group, gives root rights on the test host to every client that holds a key: hence one key per client, removable on its own, and an account that holds nothing else.
+Passwordless `sudo` gives root rights on the test host to every client that holds a key: hence one key per client, removable on its own, and an account that holds nothing else.
 
-### A shared Docker
+### Apart from the host's own Docker
 
-The test host's Docker may also run other services. The tests only ever touch what belongs to them:
+The test host's system Docker may run other services, and its storage (usually in `/var`) may be small: the first builds of the four images once filled it. The tests therefore never use it: `host.sh` talks to the rootless Docker of the `grinrip-test` account (socket in `$XDG_RUNTIME_DIR`), which stores everything under `/home/grinrip-test` and sees none of the host's containers. In it:
 
-- images named `grinrip-test/<distribution>` and labelled `grinrip`;
-- containers started with `--rm`, labelled `grinrip`;
-- cleaning filtered on that label; never `docker system prune` or any other global command.
+- images named `grinrip-test/<distribution>` and labelled `grinrip`; containers started with `--rm`;
+- after each run, the untagged former images and the build cache older than a week are removed.
 
 ## Client PCs
 
@@ -85,15 +93,22 @@ Each PC that launches the container tests has its own key and the `grinrip-test`
 4. Check, and record the host key on the first connection:
 
    ```bash
-   ssh -o StrictHostKeyChecking=accept-new grinrip-test 'sudo -n true && docker version --format "{{.Server.Version}}"'
+   ssh -o StrictHostKeyChecking=accept-new grinrip-test 'sudo -n true && docker info --format "{{.DockerRootDir}}"'
    ```
 
-On the test host itself, no SSH is needed: the tests run against the local Docker.
+On the test host itself, run the tests from the `grinrip-test` account with `GRINRIP_TEST_HOST=local`, or give the alias `HostName localhost`.
 
 ## Running the container tests
 
-To be completed at step 27, with `tests/containers/run.sh`. Planned behaviour:
+```bash
+tests/containers/run.sh                 # the four distributions
+tests/containers/run.sh debian-13       # some of them (names in tests/containers/distributions)
+```
 
 - The working tree, uncommitted changes included, is copied with `rsync` to `~/src/<client host name>/` on the test host: each client has its own folder, so two clients can run the tests at the same time; the images are shared.
 - The images are built and the tests run there through `ssh grinrip-test`. The client only needs `ssh` and `rsync`.
-- `GRINRIP_TEST_HOST` names another SSH host; `GRINRIP_TEST_HOST=local` runs against the local Docker (on the test host itself).
+- The images are built two at a time (`GRINRIP_TEST_BUILDS` changes it), then the tests run in each, one after the other; a summary ends the output.
+- In each container: the unit tests (the GTK ones on a virtual display, `xvfb-run`), then `grinrip.py check`, where only libdvdcss may be missing (`libdvd-pkg` is not installed in the images).
+- The apt packages of the images are read from `src/grinrip/system/deps.py`: a dependency added there is installed in every image, and a package name missing from a distribution makes its build fail.
+- The first build of the four images takes about half an hour (downloads); later runs reuse the cache and take about fifteen seconds. A `404 Not Found` from the Ubuntu security mirror means it is syncing: the build tries twice more, two minutes apart, otherwise run it again later.
+- `GRINRIP_TEST_HOST` names another SSH host; `GRINRIP_TEST_HOST=local` runs on this machine (on the test host itself, from the `grinrip-test` account).

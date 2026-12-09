@@ -1,0 +1,30 @@
+# Test image of grinrip for one distribution (see distributions and docs/testing.md).
+# Build context: a folder holding deps.py and apt_packages.py (prepared by host.sh).
+# The apt dependencies are those of src/grinrip/system/deps.py: a package missing
+# from the distribution makes the build fail, which is what this image checks.
+ARG BASE=debian:13
+FROM ${BASE}
+LABEL grinrip=test
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 \
+ && rm -rf /var/lib/apt/lists/*
+
+# libdvd-pkg (recommended) downloads and builds libdvdcss: left out, the test
+# script accepts it as the only dependency missing from "grinrip check".
+# xvfb and xauth: GTK tests on a virtual display; gettext: msgfmt for test_i18n.
+# librsvg2-common: SVG loader of GdkPixbuf, for grinrip's icon; present on every
+# desktop, not checked by "grinrip check", to declare in debian/control (step 28).
+# Canonical's mirror servers are sometimes out of sync (404 on a package the index
+# lists): up to three tries, two minutes apart, each with a new index download.
+COPY deps.py apt_packages.py /opt/grinrip-test/
+RUN packages="$(python3 /opt/grinrip-test/apt_packages.py /opt/grinrip-test/deps.py --exclude libdvd-pkg) \
+      librsvg2-common xvfb xauth gettext" \
+ && install() { apt-get update && apt-get install -y --no-install-recommends $packages; } \
+ && { install || { sleep 120 && install; } || { sleep 120 && install; }; } \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home tester
+USER tester
+WORKDIR /src
