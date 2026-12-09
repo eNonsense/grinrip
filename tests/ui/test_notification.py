@@ -4,7 +4,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from grinrip.ui.notification import NotificationError, QuestionNotification
+from grinrip.ui.notification import NotificationError, QuestionNotification, is_wanted
 
 ICON = Path("/usr/share/grinrip/grinrip.svg")
 
@@ -12,8 +12,10 @@ ICON = Path("/usr/share/grinrip/grinrip.svg")
 class FakeNotificationServer:
     """Records the notifications; `emit` plays a signal of the server."""
 
-    def __init__(self, capabilities: tuple[str, ...] = ("actions", "body", "body-markup")) -> None:
+    def __init__(self, capabilities: tuple[str, ...] = ("actions", "body", "body-markup"),
+                 name: str = "gnome-shell") -> None:
         self._capabilities = list(capabilities)
+        self._name = name
         self.sent: list[dict] = []
         self.closed: list[int] = []
         self.handlers: list[Callable[[str, tuple], None]] = []
@@ -26,6 +28,10 @@ class FakeNotificationServer:
     def capabilities(self) -> list[str]:
         self._check("capabilities")
         return self._capabilities
+
+    def server_name(self) -> str:
+        self._check("server_name")
+        return self._name
 
     def notify(self, summary: str, body: str, icon: str, actions: list[str], urgency: int) -> int:
         self._check("notify")
@@ -44,6 +50,13 @@ class FakeNotificationServer:
             handler(name, arguments)
 
 
+class WantedTest(unittest.TestCase):
+    def test_only_under_wayland(self) -> None:
+        """Under X11 the window stays above the others: no notification."""
+        self.assertTrue(is_wanted("GdkWaylandDisplay"))
+        self.assertFalse(is_wanted("GdkX11Display"))
+
+
 class QuestionNotificationTest(unittest.TestCase):
     def setUp(self) -> None:
         self.server = FakeNotificationServer()
@@ -60,6 +73,14 @@ class QuestionNotificationTest(unittest.TestCase):
         self.assertEqual(self.server.sent, [{
             "summary": "Grinrip", "body": "A video DVD was inserted: FILM &amp; co", "icon": str(ICON),
             "actions": ["default", "", "ignore", "Ignore", "rip", "Rip"], "urgency": 2}])
+
+    def test_xfce_server_without_body_action(self) -> None:
+        """xfce4-notifyd sends the body action instead of the button clicked: it is left out."""
+        self.server = FakeNotificationServer(name="Xfce Notify Daemon")
+        self.show()
+        self.assertEqual(self.server.sent[0]["actions"], ["ignore", "Ignore", "rip", "Rip"])
+        self.server.emit("ActionInvoked", 7, "rip")
+        self.assertEqual(self.answers, [True])
 
     def test_rip_and_ignore_buttons_answer(self) -> None:
         for action, answer in (("rip", True), ("ignore", False)):
@@ -109,7 +130,7 @@ class QuestionNotificationTest(unittest.TestCase):
             raise NotificationError("no session bus")
 
         QuestionNotification(no_server).show("Grinrip", "text", ICON, self.answers.append, self.shown.append)
-        for method in ("capabilities", "notify"):
+        for method in ("capabilities", "server_name", "notify"):
             with self.subTest(method):
                 self.server.fail_on = method
                 self.show()

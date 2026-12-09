@@ -1,12 +1,18 @@
 """Desktop notification that goes with the rip question, with "Rip" and "Ignore" buttons.
 
 Under Wayland, no application can keep its window above the others: the rip
-question may open behind another window. The notification shows that a DVD
+question may open behind another window. Only there is the notification sent
+(is_wanted): under X11 the window stays above, a notification would repeat it.
+The notification shows that a DVD
 waits for an answer, and answers without the window: its buttons answer, a
 click on its body brings the window forward (with the activation token that
 the server sends just before, without which Wayland may refuse to raise the
 window). When the window is answered,
 the notification is closed, and the other way round.
+
+xfce4-notifyd takes a click on a button for a click on the body when the
+notification has a body action: it sends only that one. With it, the body
+action is left out; under Xfce (X11), the window already stays above the others.
 
 The notification server is reached over the session D-Bus
 (org.freedesktop.Notifications) through a NotificationBus; the tests give
@@ -24,6 +30,13 @@ ACTION_RIP = "rip"
 ACTION_IGNORE = "ignore"
 ACTION_SHOW = "default"  # click on the body of the notification (standard name)
 URGENCY_CRITICAL = 2  # stays on screen until answered, instead of going to the notification list
+# Servers that send the body action instead of the button clicked (see above), by name.
+SERVERS_WITHOUT_BODY_ACTION = ("Xfce Notify Daemon",)
+
+
+def is_wanted(display_type: str) -> bool:
+    """True if GTK draws under Wayland; `display_type` is the GType name of the display ("GdkX11Display"…)."""
+    return display_type.startswith("GdkWayland")
 
 
 class NotificationError(Exception):
@@ -32,6 +45,7 @@ class NotificationError(Exception):
 
 class NotificationBus(Protocol):
     def capabilities(self) -> list[str]: ...
+    def server_name(self) -> str: ...
     def notify(self, summary: str, body: str, icon: str, actions: list[str], urgency: int) -> int: ...
     def close(self, notification_id: int) -> None: ...
     def on_signal(self, handler: Callable[[str, tuple], None]) -> None: ...
@@ -58,13 +72,22 @@ class QuestionNotification:
         try:
             self._bus = self._bus_factory()
             capabilities = self._bus.capabilities()
-            actions = ([ACTION_SHOW, "", ACTION_IGNORE, _("Ignore"), ACTION_RIP, _("Rip")]
-                       if "actions" in capabilities else [])
+            actions = self._actions(capabilities, self._bus.server_name())
             body = escape(text) if "body-markup" in capabilities else text
             self._bus.on_signal(self._signal)
             self._id = self._bus.notify(title, body, str(icon), actions, URGENCY_CRITICAL)
         except NotificationError:
             self._bus = self._id = None
+
+    @staticmethod
+    def _actions(capabilities: list[str], server_name: str) -> list[str]:
+        """Buttons of the notification (key, text), and the click on its body when the server allows it."""
+        if "actions" not in capabilities:
+            return []
+        buttons = [ACTION_IGNORE, _("Ignore"), ACTION_RIP, _("Rip")]
+        if server_name in SERVERS_WITHOUT_BODY_ACTION:
+            return buttons
+        return [ACTION_SHOW, "", *buttons]
 
     def close(self) -> None:
         """Remove the notification, if it is still there."""
@@ -108,6 +131,9 @@ class SessionNotifications:
 
     def capabilities(self) -> list[str]:
         return self._call("GetCapabilities", None)[0]
+
+    def server_name(self) -> str:
+        return self._call("GetServerInformation", None)[0]
 
     def notify(self, summary: str, body: str, icon: str, actions: list[str], urgency: int) -> int:
         hints = {"urgency": self._GLib.Variant("y", urgency)}

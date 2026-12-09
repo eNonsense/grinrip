@@ -258,7 +258,7 @@ Manual checks of finished code that could not be run yet. Remove an entry once i
 - **Step 26, notification of the rip question and title bars**:
   - Checked on 2026-12-09 under GNOME (this development PC, Wayland), by a script without clicks: the notification is sent with "Ignorer" and "Ripper" and the "critical" urgency, and it is closed when the window is answered ("Oui", "Non") and when the countdown ends; the rip question has the GTK title bar with the Grinrip icon under GNOME, and none drawn by grinrip with `XDG_CURRENT_DESKTOP=XFCE`; the progress window opens and closes normally with both.
   - Left, under GNOME, by hand: `python3 src/grinrip.py demo-ui`, then "Ripper" and "Ignorer" in the notification answer and close the window; a click on the notification body brings the window forward (activation token); the notification stays on screen until answered. This also covers the GNOME check planned at step 30.
-  - Left, under Xfce (X11): the same with the rip question hidden behind another window; the windows have the Xfce title bar, with the Grinrip icon.
+  - Under Xfce (X11), 2026-12-09: "Ripper" in the notification was lost (xfce4-notifyd sent the body action instead), fixed; then the notification was limited to Wayland. Left: no notification under Xfce, and the windows have the Xfce title bar, with the Grinrip icon.
 
 ## Priority tasks (before step 19)
 
@@ -403,14 +403,15 @@ Done:
 ### Step 26: windows according to the desktop
 
 - Title bar drawn by GTK under GNOME only; system title bar elsewhere.
-- Rip question accompanied by a desktop notification (D-Bus `org.freedesktop.Notifications`) with the "Ripper" ("Rip") and "Ignorer" ("Ignore") buttons, for Wayland; answering through the notification closes the window, and the other way round; the countdown still applies.
+- Rip question accompanied, under Wayland only (GTK display `GdkWaylandDisplay`), by a desktop notification (D-Bus `org.freedesktop.Notifications`) with the "Ripper" ("Rip") and "Ignorer" ("Ignore") buttons; answering through the notification closes the window, and the other way round; the countdown still applies.
 - **Test (unit):** notification sent and answers received, with a fake bus; choice of the title bar according to the desktop.
-- **Test (manual):** under Xfce (X11), rip question hidden by another window: the notification makes it possible to answer. The same check under GNOME (Wayland) is done at step 30.
+- **Test (manual):** under GNOME (Wayland), rip question hidden by another window: the notification makes it possible to answer (step 30). Under Xfce (X11): no notification.
+- Found under Xfce: xfce4-notifyd sends the body action ("default") instead of the button clicked when the notification has one; with this server (`GetServerInformation`), the body action is left out. Checked: "Ripper" in the notification answers "Yes".
 
 Done, except the manual tests (see "Manual tests left to do"):
 - `ui/title_bar.py`: title bar drawn by GTK when `XDG_CURRENT_DESKTOP` contains GNOME, system title bar otherwise; also holds the Grinrip icon (formerly in `dialogs.py` and duplicated in `progress_window.py`).
 - `ui/notification.py`: `QuestionNotification` sends the notification with the "Ignore" and "Rip" buttons, plus a click on its body that brings the window forward; urgency "critical", so that GNOME keeps it on screen instead of moving it to the notification list. Without a notification server, or without buttons (capability `actions`), the window stays alone. `SessionNotifications`: the real server, over the session D-Bus (Gio).
-- `ui/dialogs.py`: the rip question sends the notification and closes it once answered, from either side; the countdown is unchanged.
+- `ui/dialogs.py`: the rip question sends the notification (under Wayland only, `is_wanted`) and closes it once answered, from either side; the countdown is unchanged.
 
 ## Package and tests
 

@@ -9,7 +9,7 @@ from enum import Enum
 from typing import Any
 
 from grinrip.i18n import _, ngettext
-from grinrip.ui.notification import QuestionNotification, SessionNotifications
+from grinrip.ui.notification import QuestionNotification, SessionNotifications, is_wanted
 from grinrip.ui.title_bar import ICON_PATH, add_header, icon_pixbuf, set_default_icon
 
 
@@ -50,7 +50,7 @@ def load_gtk() -> tuple[Any, Any] | None:
 def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
     """Question with Yes and No buttons and a countdown of `timeout` seconds; closing counts as "No".
 
-    A desktop notification goes with it (notification.py): its buttons answer too.
+    Under Wayland, a desktop notification goes with it (notification.py): its buttons answer too.
     """
     gtk = load_gtk()
     if gtk is None:
@@ -84,9 +84,10 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
 
     timer = GLib.timeout_add_seconds(1, tick)
     notification = QuestionNotification(SessionNotifications)
-    notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
-                      on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO),
-                      on_show=lambda token: _bring_forward(dialog, token))
+    if is_wanted(type(dialog.get_display()).__gtype__.name):
+        notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
+                          on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO),
+                          on_show=lambda token: _bring_forward(dialog, token))
     response = _run(Gtk, dialog)
     notification.close()
     if not state["timed_out"]:
