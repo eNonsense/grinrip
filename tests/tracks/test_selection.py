@@ -115,6 +115,19 @@ class RealDvdTest(unittest.TestCase):
             [(3, "fr", False, False), (1, "en", False, False), (1, "en", True, True), (3, "fr", True, False)],
         )
 
+    def test_shang_chi(self) -> None:
+        """No audio description; the only full English track is for the deaf and hard of hearing: kept;
+        forced tracks flagged on the DVD, kept whole."""
+        scan = parse_scan_output((FIXTURES / "scan_shang_chi.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(1, "en"), (3, "fr")])
+        self.assertEqual(
+            [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
+            [(2, "fr", False, False), (1, "en", False, False), (9, "en", False, True), (10, "fr", False, False)],
+        )
+
     def test_title_without_tracks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             config = load_config(Path(tmp) / "absent")

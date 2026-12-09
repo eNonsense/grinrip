@@ -97,6 +97,28 @@ class DeadpoolDvdTest(unittest.TestCase):
         self.assertFalse(any(s.forced or s.hearing_impaired or s.commentary for s in self.title.subtitles))
 
 
+class ShangChiDvdTest(unittest.TestCase):
+    """Output recorded on a real DVD: main title 31, audio description track, English subtitles only
+    for the deaf and hard of hearing (Closed Caption), forced tracks flagged on the DVD."""
+
+    def setUp(self) -> None:
+        self.scan = parse_scan_output((FIXTURES / "scan_shang_chi.txt").read_text(encoding="utf-8"))
+        self.title = self.scan.main_title()
+
+    def test_titles(self) -> None:
+        self.assertEqual([t.index for t in self.scan.titles], [31, 32, 33])
+        self.assertEqual((self.title.index, self.title.duration_seconds), (31, 2 * 3600 + 6 * 60 + 55))
+
+    def test_audio_description(self) -> None:
+        self.assertEqual([(a.number, a.language, a.channels, a.audio_description) for a in self.title.audio],
+                         [(1, "en", 6, False), (2, "en", 2, True), (3, "fr", 6, False), (4, "es", 6, False)])
+
+    def test_subtitles(self) -> None:
+        self.assertEqual([s.number for s in self.title.subtitles if s.hearing_impaired], [1])
+        self.assertEqual([(s.number, s.language) for s in self.title.subtitles if s.forced],
+                         [(9, "en"), (10, "fr"), (11, "es")])
+
+
 class ParseTest(unittest.TestCase):
     def test_attributes(self) -> None:
         audio = [
