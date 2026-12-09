@@ -24,6 +24,14 @@ class ParseTest(unittest.TestCase):
         text = (FIXTURES / "handbrake_search_star_wars.log").read_text(encoding="utf-8")
         self.assertIsNone(parse_search_log(text))
 
+    def test_star_wars_episode_vi(self) -> None:
+        """Dedicated forced tracks flagged on the DVD: HandBrake picks "Letterbox" in English and, in French,
+        the full track for a single flagged image. grinrip therefore does not search these languages."""
+        text = (FIXTURES / "handbrake_search_star_wars_vi.log").read_text(encoding="utf-8")
+        english, french = text.split("[08:39:10]  * Foreign Audio Search", 1)
+        self.assertEqual(parse_search_log(english), ForcedTrack(number=16, flagged_only=False))
+        self.assertEqual(parse_search_log(french), ForcedTrack(number=3, flagged_only=True))
+
     def test_flagged_images(self) -> None:
         text = ("Subtitle track 2 (id 0x22bd) 'Francais [VOBSUB]': 1200 hits (14 forced)\n"
                 "Found a subtitle candidate with id 0x22BD\n")

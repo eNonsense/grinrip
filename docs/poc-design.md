@@ -16,7 +16,7 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
    - Sur « Non », ou si la fenêtre est fermée, grinrip s'arrête sans éjecter le DVD.
    - Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre, comme en l'absence de réponse.
 6. **Langue d'origine.** Grinrip détermine la langue d'origine (VO) du film (voir « Pistes audio »).
-7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée, puis encode le titre (voir « Sous-titres forcés »).
+7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode le titre (voir « Sous-titres forcés »).
 8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté.
 9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
 10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
@@ -125,12 +125,15 @@ Grinrip détermine la langue d'origine (VO) du film :
 
 #### Sous-titres forcés
 
-Quand un personnage parle une autre langue que celle de la piste audio, le DVD affiche automatiquement la traduction, même si les sous-titres sont désactivés : ce sont les sous-titres forcés. Ils se présentent sous trois formes :
+Quand un personnage parle une autre langue que celle de la piste audio, le DVD affiche automatiquement la traduction, même si les sous-titres sont désactivés : ce sont les sous-titres forcés. Ils se présentent sous quatre formes :
 - incrustés dans l'image : ils font partie de la vidéo et sont donc conservés d'office ;
 - dans la piste de sous-titres complète de la langue audio, sous forme d'images marquées « forcées », que le lecteur DVD affiche seules ;
+- dans une piste dédiée, presque vide et marquée « forcée » dans son ensemble, que l'analyse du DVD repère (constaté sur Star Wars VI : pistes « English Forced » et « Francais Forced », chacune en version « Wide Screen » et « Letterbox ») ;
 - dans une piste dédiée, presque vide et non marquée, que le lecteur DVD active avec la piste audio (constaté sur Deadpool : une seconde série de pistes en anglais, français, allemand et italien).
 
-**Recherche.** Ces deux dernières formes ne se repèrent pas à l'analyse du DVD. Avant l'encodage, grinrip lance donc la recherche de HandBrake (« Foreign Audio Search ») :
+**Piste marquée.** Quand le DVD a une piste marquée « forcée » dans la langue, grinrip la prend telle quelle, entière (ses images ne sont pas marquées une à une : n'en garder que les images forcées la viderait), et ne lance pas de recherche pour cette langue. Sur Star Wars VI, la recherche de HandBrake retenait en français la piste complète, pour une seule image marquée « forcée », au lieu de la piste dédiée (27 images).
+
+**Recherche.** Les deux autres formes ne se repèrent pas à l'analyse du DVD. Pour les langues sans piste marquée, grinrip lance donc avant l'encodage la recherche de HandBrake (« Foreign Audio Search ») :
 - HandBrake lit toutes les pistes de sous-titres de la langue cherchée et retient soit des images marquées « forcées », soit une piste utilisée 10 % du temps ou moins.
 - HandBrake ne cherche que dans la langue de la première piste audio. Grinrip fait donc une recherche par langue audio gardée, en plaçant chaque fois cette langue en première piste, et arrête HandBrake dès la recherche terminée, avant tout encodage.
 - La piste retenue est notée dans le journal de grinrip.
@@ -138,7 +141,7 @@ Quand un personnage parle une autre langue que celle de la piste audio, le DVD a
 - Les presets de HandBrake lancent d'eux-mêmes cette recherche, pour la VO seulement, et ajoutent la piste trouvée sans nom, activée par défaut, en plus de celles demandées. Grinrip désactive cette recherche automatique : il exporte le preset, la désactive dans la copie exportée et réimporte cette copie à chaque appel de HandBrakeCLI. Les presets enregistrés de HandBrake ne sont pas modifiés.
 
 **Résultat dans le film :**
-- Pour chaque langue audio gardée, une piste de sous-titres forcés est ajoutée, nommée par exemple « Coréen (forcés) ». Elle contient, selon ce qu'a trouvé HandBrake, soit les images marquées « forcées » de la piste complète, soit la piste dédiée entière.
+- Pour chaque langue audio gardée, une piste de sous-titres forcés est ajoutée, nommée par exemple « Coréen (forcés) ». Elle contient la piste marquée du DVD, ou, selon ce qu'a trouvé HandBrake, soit les images marquées « forcées » de la piste complète, soit la piste dédiée entière.
 - Si la recherche ne trouve rien pour une langue, il n'y a pas de piste « (forcés) » pour cette langue : elle serait vide.
 - La piste « (forcés) » de la VO est la seule piste de sous-titres activée par défaut. Elle s'affiche donc d'elle-même avec la piste audio par défaut, uniquement pendant les passages concernés.
 - Les sous-titres forcés ne sont pas incrustés dans l'image : ceux de la VO s'afficheraient aussi pendant l'écoute en français. Avec l'audio en français, il faut choisir la piste « Français (forcés) » dans le lecteur.

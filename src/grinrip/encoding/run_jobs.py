@@ -1,7 +1,8 @@
 """Encoding of all the chosen titles, in a single progress window.
 
 For each title: search for the forced subtitles of each audio language kept
-(forced_search.py), then encoding with the tracks thus set.
+that has no track flagged as forced on the DVD (forced_search.py), then
+encoding with the tracks thus set.
 """
 
 import logging
@@ -18,7 +19,7 @@ from grinrip.i18n import N_, _
 from grinrip.services import HandBrake, UserInterface
 from grinrip.tracks.langcodes import language_name
 from grinrip.tracks.selection import TrackSelection
-from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search
+from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search, needs_search
 
 logger = logging.getLogger("grinrip")
 
@@ -68,13 +69,17 @@ def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config
 
 def forced_languages(selection: TrackSelection) -> list[str]:
     """Languages whose forced subtitles are to be searched for, in the order of the audio tracks."""
-    return [output.source.language for output in selection.subtitles if output.forced]
+    return [output.source.language for output in selection.subtitles if needs_search(output)]
 
 
 def find_forced_subtitles(mount_point: Path, job: RipJob, preset_options: list[str],
                           excerpt_seconds: int | None, log_dir: Path, show: TitleProgress,
                           handbrake: HandBrake) -> TrackSelection:
     """Search for the forced subtitles of each audio language kept; return the tracks to encode."""
+    for output in job.selection.subtitles:
+        if output.forced and not needs_search(output):
+            logger.info("Forced subtitles (%s): DVD track %d (flagged as forced on the DVD, kept whole)",
+                        output.source.language, output.source.number)
     found: dict[str, ForcedTrack | None] = {}
     for position, language in enumerate(forced_languages(job.selection)):
         audio = next(track for track in job.selection.audio if track.language == language)

@@ -90,6 +90,19 @@ class RealDvdTest(unittest.TestCase):
             [(3, "fr", False, False), (1, "en", False, False), (1, "en", True, True), (3, "fr", True, False)],
         )
 
+    def test_star_wars_episode_vi(self) -> None:
+        """Dedicated forced tracks flagged on the DVD (15 to 18, "Wide Screen" then "Letterbox"):
+        the first one of each audio language is kept whole."""
+        scan = parse_scan_output((FIXTURES / "scan_star_wars_episode_vi.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(1, "en"), (2, "fr")])
+        self.assertEqual(
+            [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
+            [(3, "fr", False, False), (1, "en", False, False), (15, "en", False, True), (17, "fr", False, False)],
+        )
+
     def test_deadpool(self) -> None:
         """Four languages in 5.1: English original language then French. Subtitles: the first of each language."""
         scan = parse_scan_output((FIXTURES / "scan_deadpool.txt").read_text(encoding="utf-8"))

@@ -3,7 +3,8 @@
 import unittest
 
 from grinrip.disc.scan import SubtitleTrack
-from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search, forced_source, select_subtitles
+from grinrip.tracks.subtitles import (ForcedTrack, SubtitleOutput, apply_forced_search, forced_source,
+                                      needs_search, select_subtitles)
 
 
 def s(number: int, language: str, sdh: bool = False, forced: bool = False, commentary: bool = False) -> SubtitleTrack:
@@ -47,9 +48,15 @@ class ForcedSubtitlesTest(unittest.TestCase):
     def test_audio_language_without_subtitles(self) -> None:
         self.assertEqual(outputs((s(1, "fr"),), ["en", "fr"]), [(1, False, False), (1, True, False)])
 
-    def test_dedicated_forced_track_is_preferred(self) -> None:
+    def test_flagged_dedicated_track_is_preferred_and_kept_whole(self) -> None:
+        """Star Wars VI: the track is flagged as forced, not its images: filtering them would empty it."""
         subtitles = (s(1, "en"), s(2, "en", forced=True))
-        self.assertEqual(outputs(subtitles, ["en"]), [(1, False, False), (2, True, True)])
+        self.assertEqual(outputs(subtitles, ["en"]), [(1, False, False), (2, False, True)])
+
+    def test_only_assumed_tracks_need_a_search(self) -> None:
+        self.assertTrue(needs_search(SubtitleOutput(s(1, "en"), forced=True, forced_only=True)))
+        self.assertFalse(needs_search(SubtitleOutput(s(2, "en", forced=True), forced=True)))
+        self.assertFalse(needs_search(SubtitleOutput(s(1, "en"))))
 
     def test_forced_disabled(self) -> None:
         self.assertEqual(outputs((s(1, "en"),), ["en"], forced=False), [(1, False, False)])
@@ -82,6 +89,13 @@ class ForcedSearchTest(unittest.TestCase):
     def test_nothing_found_removes_the_forced_track(self) -> None:
         self.assertEqual(self.result({"en": None, "fr": ForcedTrack(17, False)}),
                          [(3, False, False, False), (1, False, False, False), (17, True, False, False)])
+
+    def test_track_flagged_on_the_dvd_is_not_replaced(self) -> None:
+        """Star Wars VI: HandBrake picks the full French track (a single flagged image) over track 17."""
+        subtitles = (s(1, "en"), s(3, "fr"), s(15, "en", forced=True), s(17, "fr", forced=True))
+        planned = select_subtitles(subtitles, ("fr", "en"), False, True, ["en", "fr"])
+        result = apply_forced_search(planned, subtitles, {"fr": ForcedTrack(3, flagged_only=True)})
+        self.assertEqual(result, planned)
 
     def test_language_not_searched_keeps_the_planned_track(self) -> None:
         self.assertEqual(self.result({}), [(o.source.number, o.forced, o.forced_only, o.default) for o in self.planned])

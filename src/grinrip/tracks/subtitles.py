@@ -3,12 +3,15 @@
 Forced subtitles: when a character speaks a language other than that of the
 audio track, the DVD shows the translation automatically, even with subtitles
 turned off. On the DVD, they are either images flagged as forced in the subtitle
-track of the audio language, or a dedicated track, almost empty and not flagged.
+track of the audio language, or a dedicated track, almost empty, flagged as
+forced as a whole (Star Wars VI) or not flagged at all (Deadpool).
 To keep this behaviour, a "(forced)" track is added for each audio language
 kept; the one of the original language is enabled by default, so that it shows
-by itself with the default audio track. The track that carries them is first
-assumed (select_subtitles), then set by HandBrake's search
-(apply_forced_search; see forced_search.py).
+by itself with the default audio track. A dedicated track flagged on the DVD is
+taken as is, kept whole. Otherwise the track that carries them is first assumed
+(select_subtitles), then set by HandBrake's search (apply_forced_search; see
+forced_search.py): its choice is not trusted when the DVD flags a track, since
+it may prefer a full track holding a single flagged image.
 
 Pure logic: no external call.
 """
@@ -55,8 +58,15 @@ def select_subtitles(
         for position, language in enumerate(audio_languages):
             source = forced_source(usable, language)
             if source:
-                outputs.append(SubtitleOutput(source, forced=True, forced_only=True, default=position == 0))
+                # A track flagged as forced as a whole has no flagged image: filtering them would empty it.
+                outputs.append(SubtitleOutput(source, forced=True, forced_only=not source.forced,
+                                              default=position == 0))
     return outputs
+
+
+def needs_search(output: SubtitleOutput) -> bool:
+    """True for a forced track whose source is only assumed: no track of its language is flagged on the DVD."""
+    return output.forced and not output.source.forced
 
 
 def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[SubtitleTrack, ...],
@@ -69,7 +79,7 @@ def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[Subtitle
     result = []
     for output in outputs:
         language = output.source.language
-        if not output.forced or language not in found:
+        if not needs_search(output) or language not in found:
             result.append(output)
             continue
         track = found[language]

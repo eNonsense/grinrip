@@ -94,6 +94,18 @@ class RipTest(unittest.TestCase):
         self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))  # whole dedicated track
         self.assertIn("Forced subtitles (fr): DVD track 1 (dedicated track, kept whole)", self.journal())
 
+    def test_forced_tracks_flagged_on_the_dvd_are_not_searched(self) -> None:
+        self.handbrake.scan_result = parse_scan_output(
+            (FIXTURES / "scan_star_wars_episode_vi.txt").read_text(encoding="utf-8"))
+        self.run_rip()
+        self.assertEqual(self.handbrake.searches, [])
+        command = self.handbrake.commands[0]
+        self.assertEqual(option(command, "--subtitle"), "3,1,15,17")
+        self.assertEqual(option(command, "--subname"), "French,English,English (forced),French (forced)")
+        self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))
+        self.assertIn("Forced subtitles (fr): DVD track 17 (flagged as forced on the DVD, kept whole)",
+                      self.journal())
+
     def test_no_forced_track_when_the_search_finds_nothing(self) -> None:
         self.run_rip()
         self.assertNotIn("(forced)", option(self.handbrake.commands[0], "--subname"))
