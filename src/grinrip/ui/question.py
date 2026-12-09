@@ -50,7 +50,7 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
     dialog.add_buttons(_("No"), Gtk.ResponseType.NO, _("Yes"), Gtk.ResponseType.YES)
     dialog.set_default_response(Gtk.ResponseType.YES)
     dialog.set_keep_above(True)
-    entry = _add_field(Gtk, dialog, field_label, choices) if field_label else None
+    combo = _add_field(Gtk, dialog, field_label, choices) if field_label else None
     countdown = Gtk.Label(label=countdown_text(timeout))
     bar = Gtk.ProgressBar(fraction=1.0)
     dialog.get_message_area().pack_start(countdown, False, False, 0)
@@ -70,16 +70,17 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
 
     timer = GLib.timeout_add_seconds(1, tick)
 
-    def stop_countdown(_entry: Any) -> None:
+    def stop_countdown(*_args: Any) -> None:
         if state["counting"]:
             state["counting"] = False
             GLib.source_remove(timer)
             countdown.set_text(_("Countdown stopped: the rip starts when you answer."))
             bar.hide()
 
-    if entry is not None:
-        entry.connect("changed", stop_countdown)
-        dialog.connect("response", lambda _dialog, _response: state.update(text=entry.get_text()))
+    if combo is not None:  # opening the list, choosing in it or typing stops the countdown
+        combo.connect("notify::popup-shown", stop_countdown)
+        combo.connect("changed", stop_countdown)
+        dialog.connect("response", lambda _dialog, _response: state.update(text=combo.get_child().get_text()))
     notification = QuestionNotification(SessionNotifications)
     if is_wanted(type(dialog.get_display()).__gtype__.name):
         notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
@@ -95,7 +96,7 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
 
 
 def _add_field(Gtk: Any, dialog: Any, label: str, choices: tuple[str, ...]) -> Any:
-    """Editable drop-down list under the question; return its text field. Enter answers "Yes"."""
+    """Editable drop-down list under the question; Enter in its text field answers "Yes"."""
     combo = Gtk.ComboBoxText.new_with_entry()
     for choice in choices:
         combo.append_text(choice)
@@ -107,4 +108,4 @@ def _add_field(Gtk: Any, dialog: Any, label: str, choices: tuple[str, ...]) -> A
     row.pack_start(Gtk.Label(label=label), False, False, 0)
     row.pack_start(combo, True, True, 0)
     dialog.get_message_area().pack_start(row, False, False, 6)
-    return entry
+    return combo
