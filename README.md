@@ -7,13 +7,13 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 ## How it works
 
 1. **DVD insertion.** A user service (`grinrip watch`), started with the desktop session, sees the disc through udisks, mounts it if the desktop does not, and starts grinrip. An audio CD or a data disc is ignored, and so is a disc already in the drive when the session opens.
-2. **Rip question.** A window asks "Do you want to rip it?", with a countdown. Under Wayland, a desktop notification goes with it, with "Rip" and "Ignore" buttons, in case the window opens behind another one. With no answer after 30 seconds, the rip starts; "No" (or "Ignore") stops everything.
+2. **Rip question.** A window asks "Do you want to rip it?", with a countdown and the proposed file name, which can be changed (typing stops the countdown). Under Wayland, a desktop notification goes with it, with "Rip" and "Ignore" buttons, in case the window opens behind another one. With no answer after 30 seconds, the rip starts; "No" (or "Ignore") stops everything.
 3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
-4. **Original language.** It is looked up on TMDb from the DVD name, or worked out from the disc's tracks if there is no TMDb key.
+4. **Film and original language.** Before the question, the film is looked up on TMDb from the DVD name: its title in your language and its year name the file, its original language chooses the tracks. Without a TMDb key or a match, the file takes the DVD name and the original language is worked out from the disc's tracks.
 5. **Tracks kept.**
    - Audio: the original language first (default track), then the dubbing language (French by default). Audio description is excluded.
    - Subtitles: the chosen languages, subtitles for the deaf and hard of hearing (SDH), and one forced subtitles track for each audio language. The original-language one is shown automatically for passages in a foreign language.
-6. **Encoding.** A window shows the progress and the time remaining; "Cancel" stops the encoding and deletes the file in progress. The file is named `DVD_NAME.mkv`, or `DVD_NAME_E01.mkv`, `_E02`… for a series.
+6. **Encoding.** A window shows the progress and the time remaining; "Cancel" stops the encoding and deletes the file in progress. The file is named `Title (year).mkv`, or `Title (year) - E01.mkv`, `- E02`… for a series.
 7. **End.** The DVD is ejected, then the film is copied to the network disk if copying is enabled. The local file is always kept. The films folder then opens in the desktop's file manager (setting `open_destination`): the network disk's folder after a successful copy, otherwise the local folder.
 
 When copying is enabled, grinrip checks, once the video DVD has been recognised and analysed, that the network disk's folder can be reached. If not, it stops before the rip question, ejects the DVD and explains how to disable copying or fix its settings.
