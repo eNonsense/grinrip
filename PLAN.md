@@ -387,7 +387,7 @@ Done, except the manual test (the development PC has no DVD drive at the moment)
 - `disc/udisks.py`: reading of the udisks objects (Gio `DBusObjectManagerClient`, system bus) and mount request; `disc/watch.py`: `watch` command, GLib main loop, launch of the rip (`RipProcess`). Interfaces `DiscMonitor` and `RipLauncher` in `services.py`, fakes in `tests/fakes.py`.
 - `data/grinrip.service`: user service (`ExecStart=/usr/bin/grinrip watch`, `WantedBy=graphical-session.target`, `KillMode=process` so that a rip survives a restart of the watcher). On the development PC, `tools/install-user-service.sh` installs it with the path of the sources (`--remove` to remove it). Log: `journalctl --user -u grinrip`.
 - `setup` no longer configures thunar-volman; `setup --undo` still restores it. Dependencies: `udisks2` replaces `xfconf` and `thunar-volman`.
-- To check at step 30 (Xfce): Xfce may not start `graphical-session.target`, which GNOME and KDE start; if so, the package also needs an autostart entry that starts the service.
+- Checked at step 31: Cinnamon (X11) does not start `graphical-session.target`, which GNOME and KDE start; the package therefore also installs an XDG autostart entry that starts the service (`data/autostart/grinrip.desktop`).
 
 ### Step 25: desktop file manager (`file_manager.py`) ✅ 🕐 2026-12-09 01:17
 
@@ -527,7 +527,9 @@ Done:
 Done so far (2026-12-09):
 - `tests/vms/`: VMs on the test host, libvirt session mode, disks on a large disk of the test host; unattended installations (Debian preseed, Ubuntu autoinstall, Mint ubiquity preseed), snapshot `clean`; test DVD built in a container (`make_test_dvd.sh`); test scenario driven through the QEMU guest agent (`scenario.sh`, `guest.py`); `status` command. See testing.md, "Running the desktop VM tests"; checklist in `docs/vm-checklist.md`.
 - Ubuntu 24.04 GNOME and Debian 13 KDE: installed without a click; the scenario passes (package installed by apt, service active, grinrip started by the DVD, rip with no answer, film with both audio tracks and both subtitle tracks, DVD ejected, folder opened). The preparation window is too brief on the unprotected test DVD to appear in the screenshots: checked by hand.
-- Left: the Mint VMs, Debian GNOME, LMDE (installed by hand), and the checks by hand of the checklist.
+- Mint: ubiquity ignores `ubiquity/success_command`; the guest agent is added to the disk after the installation with `virt-customize` (`finish_mint`; `run.sh finish` after an installation by hand, for LMDE).
+- Found on Mint 22.3 Cinnamon: the X11 session does not start `graphical-session.target`, so grinrip's service would not have started at the next login after the installation. Fixed with an XDG autostart entry in the package; the scenario now restarts the VM after the installation, to test the next login.
+- Left: Mint Xfce and MATE, Debian GNOME, LMDE (installed by hand), and the checks by hand of the checklist.
 
 ### Step 32: release
 

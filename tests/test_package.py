@@ -41,6 +41,13 @@ class PackageTest(unittest.TestCase):
         self.assertEqual((DEBIAN / "grinrip.user.service").resolve(),
                          (DEBIAN.parent / "data" / "grinrip.service").resolve())
 
+    def test_session_autostart_starts_the_service(self) -> None:
+        """X11 desktops (Cinnamon, Xfce, MATE) do not start graphical-session.target: XDG autostart does it."""
+        entry = DEBIAN.parent / "data" / "autostart" / "grinrip.desktop"
+        self.assertIn("Exec=systemctl --user start grinrip.service\n", entry.read_text(encoding="utf-8"))
+        self.assertIn("data/autostart/grinrip.desktop etc/xdg/autostart",
+                      (DEBIAN / "grinrip.install").read_text(encoding="utf-8").splitlines())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,8 +16,9 @@ DISK_GB=25
 serve_answers() {
     http_port=$(( 18000 + RANDOM % 1000 ))
     mkdir -p "$vms/logs"
-    # The requests show whether the installer did fetch its answers.
-    python3 -m http.server --bind 127.0.0.1 --directory "$1" "$http_port" >"$vms/logs/$name-answers.log" 2>&1 &
+    # The requests show whether the installer did fetch its answers (-u: written as they come,
+    # not lost in a buffer when the server is stopped).
+    python3 -u -m http.server --bind 127.0.0.1 --directory "$1" "$http_port" >"$vms/logs/$name-answers.log" 2>&1 &
     http_pid=$!
 }
 
@@ -41,8 +42,8 @@ install_options() {
                           --extra-args "autoinstall ds=nocloud-net;s=http://10.0.2.2:$http_port/ ---")
             ;;
         mint)
-            cp "$here/unattended/mint.preseed" "$answers/mint.preseed"
             serve_answers "$answers"
+            cp "$here/unattended/mint.preseed" "$answers/"
             install_args=(--location "$iso,kernel=casper/vmlinuz,initrd=casper/initrd.lz" --os-variant ubuntu20.04
                           --disk "path=$iso,device=cdrom,bus=sata,readonly=on"
                           --extra-args "boot=casper automatic-ubiquity noprompt url=http://10.0.2.2:$http_port/mint.preseed locale=fr_FR keyboard-configuration/layoutcode=fr ---")
@@ -78,7 +79,20 @@ install_vm() {
     rm -rf "$answers"
     [ "$status" -eq 0 ] || { echo "installation of $name failed (code $status)" >&2; return 1; }
     eject_installer "$name"
+    [ "$family" = mint ] && { finish_mint "$name" || return 1; }
     virsh snapshot-create-as "$name" clean "fresh installation" >/dev/null && echo "$name installed, snapshot \"clean\""
+}
+
+# End of a Mint installation, on the disk of the VM switched off (virt-customize,
+# package libguestfs-tools): Mint's ubiquity ignores ubiquity/success_command.
+# - QEMU guest agent: the tests drive the VM through it (guest.py);
+# - no welcome screen, which would hide the windows in the screenshots.
+# Also usable after an installation by hand (LMDE): host.sh finish VM.
+finish_mint() {
+    echo "--- guest agent and setup added to the disk of $1"
+    virt-customize -q -a "$vms/disks/$1.qcow2" --install qemu-guest-agent,spice-vdagent \
+        --mkdir /home/tester/.linuxmint/mintwelcome --touch /home/tester/.linuxmint/mintwelcome/norun.flag \
+        --run-command "chown -R tester:tester /home/tester/.linuxmint"
 }
 
 # Removes the installer image from the VM (live installers: second CD drive), keeping the empty test drive.

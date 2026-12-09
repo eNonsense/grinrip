@@ -139,14 +139,14 @@ tests/vms/run.sh remove debian-13-kde
 
 ### On the test host
 
-- Packages, installed once without their recommendations (no system libvirt daemon, no bridged network): `sudo apt-get install --no-install-recommends qemu-kvm qemu-utils libvirt-daemon libvirt-clients virtinst xorriso`, then `sudo usermod -aG kvm grinrip-test` (log in again).
+- Packages, installed once without their recommendations (no system libvirt daemon, no bridged network): `sudo apt-get install --no-install-recommends qemu-kvm qemu-utils libvirt-daemon libvirt-clients virtinst xorriso libguestfs-tools`, then `sudo usermod -aG kvm grinrip-test` (log in again). `virt-customize` (libguestfs-tools) boots the host's kernel, which Ubuntu keeps readable by root only: `sudo dpkg-statoverride --update --add root root 0644 /boot/vmlinuz-$(uname -r)` (again after a new kernel).
 - The VMs run in libvirt's session mode (`qemu:///session`): they belong to the test account, use the user-mode network (outgoing only) and show their screen over VNC on `127.0.0.1` only.
 - Disk: about 10 GB per installed VM (25 GB at most), plus the installer images (1 to 6 GB each). They go to `~/grinrip-vms` (`GRINRIP_VMS` changes it), which can be a link to a larger disk; on btrfs, create the folder with `chattr +C` (no copy-on-write for the VM disks).
 - Memory: 4 GB per running VM; the tests run one VM at a time.
 
 ### Installation
 
-`install.sh` boots the installer of the image directly on its kernel (`virt-install --location`), with the answers of `tests/vms/unattended/`: a preseed for Debian (injected into the initrd), autoinstall for Ubuntu and a ubiquity preseed for Linux Mint (served over HTTP to the live installer). The images and their SHA-256 come from the official sites (`iso.sh`); the newest point release is taken. The systems are installed in French, with the account `tester` (password `grinrip`: a disposable VM reachable only from the test host), logged in automatically, and the QEMU guest agent, through which the tests drive the VM without network access to it (`guest.py`). LMDE has no unattended installation: it is left out for now.
+`install.sh` boots the installer of the image directly on its kernel (`virt-install --location`), with the answers of `tests/vms/unattended/`: a preseed for Debian (injected into the initrd), autoinstall for Ubuntu and a ubiquity preseed for Linux Mint (served over HTTP to the live installer). The images and their SHA-256 come from the official sites (`iso.sh`); the newest point release is taken. The systems are installed in French, with the account `tester` (password `grinrip`: a disposable VM reachable only from the test host), logged in automatically, and the QEMU guest agent, through which the tests drive the VM without network access to it (`guest.py`). Mint's installer reads the preseed but ignores `ubiquity/success_command`: the guest agent is added afterwards to the disk of the VM switched off, with `virt-customize`, which also turns off Mint's welcome screen (`finish_mint`, before the snapshot). LMDE has no unattended installation: install it by hand (account `tester`, password `grinrip`, automatic login), switch it off, then `tests/vms/run.sh finish <VM>` adds the guest agent the same way and takes the snapshot `clean`.
 
 ### Test
 

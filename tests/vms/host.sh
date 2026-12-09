@@ -8,6 +8,7 @@
 #   status          what each VM is doing, and the downloads (watch -n 10 run.sh status)
 #   install VM...   unattended installation, then snapshot "clean"
 #   remove VM...    removes the VM and its disk
+#   finish VM...    after an installation by hand (LMDE): guest agent, then snapshot "clean"
 #   dvd             builds the test DVD image, test-dvd.iso (make_test_dvd.sh)
 #   package         builds the package (container tests of Debian 13), kept for the VMs
 #   test VM...      the package in the VM, from its "clean" snapshot (scenario.sh)
@@ -59,6 +60,16 @@ status_vms() {
     printf 'host: %s, memory free %s\n' "$(uptime | sed 's/.*load/load/')" "$(free -h | awk '/^Mem/ {print $7}')"
 }
 
+# After an installation by hand (LMDE), VM switched off: guest agent and setup of
+# finish_mint, then the snapshot "clean" (replaced if there is one).
+finish_vm() {
+    [ "$(virsh domstate "$1" 2>/dev/null | head -n 1)" = "shut off" ] || {
+        echo "$1 must exist and be switched off" >&2; return 1; }
+    finish_mint "$1" || return 1
+    virsh snapshot-delete "$1" clean >/dev/null 2>&1
+    virsh snapshot-create-as "$1" clean "fresh installation" >/dev/null && echo "$1 finished, snapshot \"clean\""
+}
+
 # Builds $vms/test-dvd.iso in a Debian container (make_test_dvd.sh), with the
 # test account's rootless Docker, like the container tests.
 make_test_dvd() {
@@ -86,6 +97,7 @@ case "$command" in
     status) status_vms ;;
     install) for vm in "$@"; do install_vm "$vm" || status=1; done ;;
     remove) for vm in "$@"; do remove_vm "$vm" || status=1; done ;;
+    finish) for vm in "$@"; do finish_vm "$vm" || status=1; done ;;
     dvd) make_test_dvd || status=1 ;;
     package) build_package || status=1 ;;
     test) for vm in "$@"; do test_vm "$vm" || status=1; done ;;
