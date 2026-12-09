@@ -187,9 +187,9 @@ To do once all the steps are developed. For each DVD: `grinrip.py scan <mount po
 - Film with forced subtitles (passages in a foreign language, for example a scene in Elvish): check that the "(forcés)" track of the original language does contain these subtitles and is shown automatically in VLC and on the TV, and that the French one is shown when selected.
 - Film with an audio description track: check the `VisuallyImpaired` attribute. ✅ Shang-Chi: track 2 flagged, not kept.
 - Film with a 5.1 track: check the number of channels and the conversion to stereo.
-- Film whose original language is not English (Spanish, Korean…) and French film: check the original language (TMDb and deduction).
+- Film whose original language is not English (Spanish, Korean…) and French film: check the original language (TMDb and deduction). ✅ Affreux, sales et méchants (Italian): Italian first after the TMDb fix (dubbing language counted last); French film not tested yet.
 - Series DVD: check the episode detection; protected DVD with fake titles: check the duplicates.
-- Forced subtitles in a dedicated, unflagged track (Deadpool, tracks 15 to 22): HandBrake search run by grinrip for each audio language, before the encoding; check the "(forcés)" tracks while watching.
+- Forced subtitles in a dedicated, unflagged track (Deadpool, tracks 15 to 22): HandBrake search run by grinrip for each audio language, before the encoding; check the "(forcés)" tracks while watching. ✅ Affreux, sales et méchants: the search found track 3 (dedicated, unflagged), a single subtitle: the French title card over the Italian credits.
 - Forced subtitles in dedicated tracks flagged as forced (Star Wars VI, tracks 15 to 18): taken directly, kept whole, without HandBrake search (which picked the full French track for a single flagged image); check the "(forced)" tracks while watching. ✅ Star Wars VI: subtitles read from the DVD (step 26 bis), forced English and French tracks right in Jabba's palace. ✅ Shang-Chi (tracks 9 to 11): forced English and French tracks right on the Mandarin passages, English one shown by default.
 - DVD reloaded by the drive during the scan (Deadpool: unmounted then remounted, grinrip launched again): no second rip question after "Non", truncated scan discarded.
 - Film with a making-of longer than 20 min: check that it is not taken for an episode.
@@ -442,7 +442,7 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 - `rip.py`: TMDb before the question (it took place after); the name chosen names the files, the progress window and its texts.
 - `ui/question.py` (split from `ui/dialogs.py`): "File name:" editable drop-down list: the proposed name, then the volume name, or a name typed by the user; choosing or typing stops the countdown; Enter answers "Yes"; an emptied field keeps the proposed name.
 - **Test (unit):** year and language of the TMDb search, proposed and cleaned names, episodes, scenario with a TMDb match and with a name typed by the user, answers of the question.
-- **Test (manual):** "Affreux, sales et méchants (1976)" proposed for Affreux_DVD; volume name chosen in the list, then a name typed: countdown stopped, file named as chosen.
+- **Test (manual):** "Affreux, sales et méchants (1976)" proposed for Affreux_DVD (✅ file named so); volume name chosen in the list, then a name typed: countdown stopped, file named as chosen.
 
 ## Package and tests
 
