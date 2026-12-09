@@ -433,7 +433,7 @@ Distribution builds of HandBrake place DVD subtitles at wrong times (see "Sous-t
 - **Test (unit):** IFO of Star Wars VI as fixtures (cells, angles, palette, streams of the 18 HandBrake tracks); synthetic sectors for the units (navigation, packets spread over several sectors, other angle skipped); empty and forced units; `.idx`/`.sub` written; `mkvmerge` command; estimate in each step; scenario with fake reader and muxer.
 - **Test (manual):** 4-minute excerpt of Star Wars VI: the subtitles match the lines (Death Star scene, from 2:26); Jabba's palace (9:15 to 24:00, trial with the same chain): forced subtitles in English and French, at the right times, like the full tracks.
 
-### Step 26 ter: file named after TMDb, name editable in the question
+### Step 26 ter: file named after TMDb, name editable in the question ✅ 🕐 2026-12-09 21:00
 
 The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchants", "SHANG-CHI_AND_TLO T T R"). See "Format du fichier et destination" and "Question" in the brief.
 
