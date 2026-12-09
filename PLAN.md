@@ -183,14 +183,14 @@ Running the tests: `python3 -m unittest discover -s tests -t .` from the project
 To do once all the steps are developed. For each DVD: `grinrip.py scan <mount point>`, save the raw HandBrakeCLI output in `tests/fixtures/`, add a test, then do a complete rip.
 
 - Film with a commentary track: check that HandBrake flags it (`Commentary` attribute).
-- Film with subtitles for the deaf and hard of hearing: check the `ClosedCaption` attribute.
+- Film with subtitles for the deaf and hard of hearing: check the `ClosedCaption` attribute. ✅ Shang-Chi: track 1 "English Closed Caption" flagged; left out of the rip by `hearing_impaired = no`.
 - Film with forced subtitles (passages in a foreign language, for example a scene in Elvish): check that the "(forcés)" track of the original language does contain these subtitles and is shown automatically in VLC and on the TV, and that the French one is shown when selected.
-- Film with an audio description track: check the `VisuallyImpaired` attribute.
+- Film with an audio description track: check the `VisuallyImpaired` attribute. ✅ Shang-Chi: track 2 flagged, not kept.
 - Film with a 5.1 track: check the number of channels and the conversion to stereo.
 - Film whose original language is not English (Spanish, Korean…) and French film: check the original language (TMDb and deduction).
 - Series DVD: check the episode detection; protected DVD with fake titles: check the duplicates.
 - Forced subtitles in a dedicated, unflagged track (Deadpool, tracks 15 to 22): HandBrake search run by grinrip for each audio language, before the encoding; check the "(forcés)" tracks while watching.
-- Forced subtitles in dedicated tracks flagged as forced (Star Wars VI, tracks 15 to 18): taken directly, kept whole, without HandBrake search (which picked the full French track for a single flagged image); check the "(forced)" tracks while watching. ✅ Star Wars VI: subtitles read from the DVD (step 26 bis), forced English and French tracks right in Jabba's palace.
+- Forced subtitles in dedicated tracks flagged as forced (Star Wars VI, tracks 15 to 18): taken directly, kept whole, without HandBrake search (which picked the full French track for a single flagged image); check the "(forced)" tracks while watching. ✅ Star Wars VI: subtitles read from the DVD (step 26 bis), forced English and French tracks right in Jabba's palace. ✅ Shang-Chi (tracks 9 to 11): forced English and French tracks right on the Mandarin passages, English one shown by default.
 - DVD reloaded by the drive during the scan (Deadpool: unmounted then remounted, grinrip launched again): no second rip question after "Non", truncated scan discarded.
 - Film with a making-of longer than 20 min: check that it is not taken for an episode.
 - Audio CD and data disc: check that grinrip stops without asking anything. ✅ audio CD and blank CD-R: no filesystem, ignored by `watch` without a question; data disc not tested (none at hand).
