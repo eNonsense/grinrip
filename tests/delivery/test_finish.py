@@ -1,4 +1,4 @@
-"""Tests of the end of the rip (delivery/finish.py): folder to open; Thunar (system/file_manager.py)."""
+"""Tests of the end of the rip (delivery/finish.py): folder to open."""
 
 import unittest
 from dataclasses import replace
@@ -6,7 +6,6 @@ from pathlib import Path
 
 from grinrip.config.settings import TransferSettings, load_config
 from grinrip.delivery.finish import destination_location, open_destination
-from grinrip.system.file_manager import Thunar
 from tests.fakes import FakeFileManager
 
 
@@ -35,14 +34,9 @@ class DestinationTest(unittest.TestCase):
 
     def test_missing_file_manager_is_not_fatal(self) -> None:
         file_manager = FakeFileManager()
-        file_manager.error = FileNotFoundError("thunar")
+        file_manager.error = FileNotFoundError("nautilus")
         with self.assertLogs("grinrip", "WARNING"):
             open_destination(config(), False, file_manager)
-
-    def test_thunar_is_started(self) -> None:
-        commands: list[list[str]] = []
-        Thunar(commands.append).open_folder("sftp://moi@nas/films")
-        self.assertEqual(commands, [["thunar", "sftp://moi@nas/films"]])
 
 
 if __name__ == "__main__":

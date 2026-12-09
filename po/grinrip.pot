@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 01:09+0100\n"
+"POT-Creation-Date: 2026-12-09 01:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -414,19 +414,24 @@ msgstr ""
 msgid "Copy finished."
 msgstr ""
 
-#: src/grinrip/delivery/network_places.py:17
+#: src/grinrip/delivery/network_places.py:23
 #, python-brace-format
 msgid "Bookmark: {place}"
 msgstr ""
 
-#: src/grinrip/delivery/network_places.py:18
+#: src/grinrip/delivery/network_places.py:24
 #, python-brace-format
 msgid "Mounted: {place}"
 msgstr ""
 
-#: src/grinrip/delivery/network_places.py:19
+#: src/grinrip/delivery/network_places.py:25
 #, python-brace-format
 msgid "Mounted and bookmarked: {place}"
+msgstr ""
+
+#: src/grinrip/delivery/network_places.py:26
+#, python-brace-format
+msgid "SSH host: {place}"
 msgstr ""
 
 #: src/grinrip/delivery/transfer.py:89
@@ -691,10 +696,6 @@ msgstr ""
 msgid "network disk check"
 msgstr ""
 
-#: src/grinrip/system/deps.py:56
-msgid "opening the films folder"
-msgstr ""
-
 #: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:21
 msgid "Grinrip – Configuration"
 msgstr ""
@@ -910,7 +911,7 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
-#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:123
+#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:127
 #: src/grinrip/ui/progress_window.py:73
 msgid "Cancel"
 msgstr ""
@@ -929,42 +930,42 @@ msgstr ""
 
 #: src/grinrip/ui/config_widgets.py:116
 msgid ""
-"SFTP disks mounted or bookmarked in Thunar: choosing one fills in the "
-"server, the port and the folder (to complete if needed), and sets the method "
-"to sftp."
+"SFTP disks mounted or bookmarked in the file manager, and hosts of ~/.ssh/"
+"config: choosing one fills in the server, the port and the folder (to "
+"complete if needed), and sets the method to sftp."
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:124
+#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:128
 msgid "Save"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:134
+#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:138
 #: src/grinrip/ui/dialogs.py:130
 msgid "Close"
 msgstr ""
 
 #: src/grinrip/ui/config_window.py:61
-msgid "Thunar network disk"
+msgid "Known network disk"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:110
+#: src/grinrip/ui/config_window.py:114
 msgid "Configuration not saved"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:122
+#: src/grinrip/ui/config_window.py:126
 msgid "Save the changes?"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:123
+#: src/grinrip/ui/config_window.py:127
 msgid "Don't save"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:143
+#: src/grinrip/ui/config_window.py:147
 #, python-brace-format
 msgid "No graphical display: edit the file by hand: {path}"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:149
+#: src/grinrip/ui/config_window.py:153
 #, python-brace-format
 msgid ""
 "The file {path} is unreadable: {error}\n"

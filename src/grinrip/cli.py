@@ -20,7 +20,7 @@ from grinrip.rip import run_rip as rip_command
 from grinrip.services import Services
 from grinrip.system.check import run_check as check_command
 from grinrip.system.install import run_setup as setup_command
-from grinrip.system.file_manager import Thunar
+from grinrip.system.file_manager import DesktopFileManager
 from grinrip.system.install import run_undo as undo_command
 from grinrip.tracks.tmdb import Tmdb
 from grinrip.ui.config_window import run_config_editor
@@ -29,9 +29,9 @@ from grinrip.ui.interaction import GtkInterface
 
 
 def real_services() -> Services:
-    """The real tools: GTK windows, drive, HandBrakeCLI, ssh, Thunar, TMDb, system clock."""
+    """The real tools: GTK windows, drive, HandBrakeCLI, ssh, file manager of the desktop, TMDb, system clock."""
     return Services(ui=GtkInterface(), drive=SystemDrive(), handbrake=HandBrakeCli(), network_copy=SshCopy(),
-                    file_manager=Thunar(), movie_database=Tmdb(), clock=time.time)
+                    file_manager=DesktopFileManager(), movie_database=Tmdb(), clock=time.time)
 
 
 def build_parser() -> argparse.ArgumentParser:

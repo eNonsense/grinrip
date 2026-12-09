@@ -103,7 +103,7 @@ def home_relative(path: str) -> str:
 
 
 class PlaceChooser:
-    """Chooser of the network disks known to Thunar; choosing one calls `on_choose`."""
+    """Chooser of the network disks known to the desktop; choosing one calls `on_choose`."""
 
     def __init__(self, Gtk: Any, places: list[NetworkPlace], on_choose: Callable[[NetworkPlace], None]) -> None:
         self.places = places
@@ -113,8 +113,9 @@ class PlaceChooser:
             self.widget.append(str(index), place.label)
         self.widget.set_active_id("")
         self.widget.connect("changed", lambda combo: combo.get_active_id() and on_choose(self.chosen()))
-        text = _("SFTP disks mounted or bookmarked in Thunar: choosing one fills in the server, the port "
-                 "and the folder (to complete if needed), and sets the method to sftp.")
+        text = _("SFTP disks mounted or bookmarked in the file manager, and hosts of ~/.ssh/config: choosing "
+                 "one fills in the server, the port and the folder (to complete if needed), and sets the "
+                 "method to sftp.")
         self.help = Gtk.Label(xalign=0, wrap=True, max_width_chars=60, margin_bottom=8)
         self.help.set_markup(f"<small>{escape(text)}</small>")
         self.help.get_style_context().add_class("dim-label")

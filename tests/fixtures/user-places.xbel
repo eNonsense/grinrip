@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xbel>
+<xbel xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks" xmlns:kdepriv="http://www.kde.org/kdepriv" xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">
+ <info>
+  <metadata owner="http://freedesktop.org">
+   <bookmark:icon name="folder"/>
+  </metadata>
+ </info>
+ <bookmark href="file:///home/moi">
+  <title>Home</title>
+  <info>
+   <metadata owner="http://freedesktop.org">
+    <bookmark:icon name="user-home"/>
+   </metadata>
+   <metadata owner="http://www.kde.org">
+    <ID>1700000000/0</ID>
+    <isSystemItem>true</isSystemItem>
+   </metadata>
+  </info>
+ </bookmark>
+ <bookmark href="remote:/">
+  <title>Network</title>
+ </bookmark>
+ <bookmark href="sftp://moi@nas:2222/films%20HD">
+  <title>Films on the NAS</title>
+  <info>
+   <metadata owner="http://freedesktop.org">
+    <bookmark:icon name="folder-network"/>
+   </metadata>
+  </info>
+ </bookmark>
+ <bookmark href="sftp://myserver/srv/video/grinrip/">
+  <title>myserver</title>
+ </bookmark>
+ <bookmark href="trash:/">
+  <title>Trash</title>
+ </bookmark>
+</xbel>

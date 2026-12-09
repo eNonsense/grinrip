@@ -71,9 +71,10 @@ GNOME, KDE Plasma and COSMIC run on Wayland by default. Some window behaviours d
 
 ### File manager integration
 
-Two features currently depend on Thunar, the Xfce file manager:
+Two features depended on Thunar, the Xfce file manager, in the proof of concept; step 25 made them follow the desktop:
 - **Network disk chooser** (configuration editor, network copy tab): it offers the SFTP disks that are mounted or bookmarked, to pre-fill the copy settings. It reads the GTK bookmarks (`~/.config/gtk-3.0/bookmarks`) and the GVFS mounts. These are shared by the file managers of GNOME (Files), Cinnamon (Nemo), MATE (Caja) and Xfce (Thunar), so only the wording ("Thunar") is too narrow there. KDE's Dolphin keeps its own places (`~/.local/share/user-places.xbel`) and mounts remote folders through KIO, which GVFS does not see: these must be read too. The chooser also offers the hosts declared in `~/.ssh/config`: this source is the same on every desktop, and these hosts are exactly the ones set up for a key-based copy (the folder is left to fill in).
-- **Opening the films folder** at the end of a rip: grinrip starts Thunar directly. It must open the file manager of the current desktop instead. `xdg-open` cannot be trusted blindly: on the development PC, it hands folders to the disk usage analyzer.
+- **Opening the films folder** at the end of a rip: grinrip started Thunar directly. It now opens the file manager of the current desktop (`XDG_CURRENT_DESKTOP`), or else the default application for folders if it is a file manager (`FileManager` category of its .desktop file). `xdg-open` cannot be trusted blindly: on the development PC, it handed folders to the disk usage analyzer, and code editors also declare that they open folders.
+- Not done: the remote folders mounted by KIO (Dolphin), which only KDE tools see; Dolphin's places and the SSH hosts already cover the servers a KDE user has set up.
 
 | File manager | Desktop | Bookmarks | Mounted remote folders |
 |---|---|---|---|

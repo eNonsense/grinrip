@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 01:09+0100\n"
+"POT-Creation-Date: 2026-12-09 01:16+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -61,7 +61,9 @@ msgstr "n'encoder que le début de chaque titre (pour tester)"
 
 #: src/grinrip/cli.py:67
 msgid "start the rip when a video DVD is inserted (run by the user service)"
-msgstr "lancer le rip à l'insertion d'un DVD vidéo (utilisé par le service utilisateur)"
+msgstr ""
+"lancer le rip à l'insertion d'un DVD vidéo (utilisé par le service "
+"utilisateur)"
 
 #: src/grinrip/cli.py:69
 msgid "scan the DVD and show its tracks (diagnosis)"
@@ -445,20 +447,25 @@ msgstr ""
 msgid "Copy finished."
 msgstr "Copie terminée."
 
-#: src/grinrip/delivery/network_places.py:17
+#: src/grinrip/delivery/network_places.py:23
 #, python-brace-format
 msgid "Bookmark: {place}"
 msgstr "Favori : {place}"
 
-#: src/grinrip/delivery/network_places.py:18
+#: src/grinrip/delivery/network_places.py:24
 #, python-brace-format
 msgid "Mounted: {place}"
 msgstr "Monté : {place}"
 
-#: src/grinrip/delivery/network_places.py:19
+#: src/grinrip/delivery/network_places.py:25
 #, python-brace-format
 msgid "Mounted and bookmarked: {place}"
 msgstr "Monté et favori : {place}"
+
+#: src/grinrip/delivery/network_places.py:26
+#, python-brace-format
+msgid "SSH host: {place}"
+msgstr "Hôte SSH : {place}"
 
 #: src/grinrip/delivery/transfer.py:89
 #, python-brace-format
@@ -742,10 +749,6 @@ msgstr "connexion au disque réseau"
 msgid "network disk check"
 msgstr "vérification du disque réseau"
 
-#: src/grinrip/system/deps.py:56
-msgid "opening the films folder"
-msgstr "ouverture du dossier des films"
-
 #: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:21
 msgid "Grinrip – Configuration"
 msgstr "Grinrip – Configuration"
@@ -963,7 +966,7 @@ msgstr "Afficher ou masquer"
 msgid "Choose…"
 msgstr "Choisir…"
 
-#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:123
+#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:127
 #: src/grinrip/ui/progress_window.py:73
 msgid "Cancel"
 msgstr "Annuler"
@@ -982,45 +985,45 @@ msgstr "Aucun disque réseau SFTP"
 
 #: src/grinrip/ui/config_widgets.py:116
 msgid ""
-"SFTP disks mounted or bookmarked in Thunar: choosing one fills in the "
-"server, the port and the folder (to complete if needed), and sets the method "
-"to sftp."
+"SFTP disks mounted or bookmarked in the file manager, and hosts of ~/.ssh/"
+"config: choosing one fills in the server, the port and the folder (to "
+"complete if needed), and sets the method to sftp."
 msgstr ""
-"Disques SFTP montés ou en favori dans Thunar : en choisir un remplit le "
-"serveur et le port et le dossier (à compléter si besoin), et passe la "
-"méthode à sftp."
+"Disques SFTP montés ou en favori dans le gestionnaire de fichiers, et hôtes "
+"de ~/.ssh/config : en choisir un remplit le serveur, le port et le dossier "
+"(à compléter si besoin), et passe la méthode à sftp."
 
-#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:124
+#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:128
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:134
+#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:138
 #: src/grinrip/ui/dialogs.py:130
 msgid "Close"
 msgstr "Fermer"
 
 #: src/grinrip/ui/config_window.py:61
-msgid "Thunar network disk"
-msgstr "Disque réseau de Thunar"
+msgid "Known network disk"
+msgstr "Disque réseau connu"
 
-#: src/grinrip/ui/config_window.py:110
+#: src/grinrip/ui/config_window.py:114
 msgid "Configuration not saved"
 msgstr "Configuration non enregistrée"
 
-#: src/grinrip/ui/config_window.py:122
+#: src/grinrip/ui/config_window.py:126
 msgid "Save the changes?"
 msgstr "Enregistrer les modifications ?"
 
-#: src/grinrip/ui/config_window.py:123
+#: src/grinrip/ui/config_window.py:127
 msgid "Don't save"
 msgstr "Ne pas enregistrer"
 
-#: src/grinrip/ui/config_window.py:143
+#: src/grinrip/ui/config_window.py:147
 #, python-brace-format
 msgid "No graphical display: edit the file by hand: {path}"
 msgstr "Pas d'affichage graphique : modifier le fichier à la main : {path}"
 
-#: src/grinrip/ui/config_window.py:149
+#: src/grinrip/ui/config_window.py:153
 #, python-brace-format
 msgid ""
 "The file {path} is unreadable: {error}\n"

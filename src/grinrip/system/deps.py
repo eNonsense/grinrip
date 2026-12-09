@@ -53,16 +53,11 @@ TRANSFER_DEPENDENCIES = {
     "sftp": (Dependency("sftp", N_("copy to the network disk"), "openssh-client", command="sftp"),),
 }
 
-FILE_MANAGER = Dependency("thunar", N_("opening the films folder"), "thunar", command="thunar")
-
-
 def required_dependencies(config: Config) -> list[Dependency]:
     """List the dependencies needed with this configuration."""
     dependencies = list(BASE_DEPENDENCIES)
     if config.transfer.enabled:
         dependencies.extend(TRANSFER_DEPENDENCIES[config.transfer.method])
-    if config.open_destination:
-        dependencies.append(FILE_MANAGER)
     return dependencies
 
 

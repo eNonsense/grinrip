@@ -1,0 +1,21 @@
+# Sample ~/.ssh/config for the tests (delivery/ssh_hosts.py).
+Include config.d/*.conf
+
+Host myserver
+    HostName 192.0.2.30
+    User moi
+    IdentityFile ~/.ssh/id_ed25519
+
+Host nas nas-backup
+    Port 2222
+
+Host=quoted "with space"
+
+Host *.example.org web?? !forbidden
+    User deploy
+
+Match host gitlab.example.org
+    IdentitiesOnly yes
+
+Host *
+    ServerAliveInterval 30

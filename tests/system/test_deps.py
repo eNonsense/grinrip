@@ -69,9 +69,7 @@ class DependencyTest(unittest.TestCase):
         self.assertEqual(missing, [HANDBRAKE])
 
     def test_transfer_tools_only_when_enabled(self) -> None:
-        self.assertEqual(required_dependencies(self.config("[general]\nopen_destination = no\n")),
-                         list(BASE_DEPENDENCIES))
-        self.assertIn("thunar", [d.name for d in required_dependencies(self.config())])
+        self.assertEqual(required_dependencies(self.config()), list(BASE_DEPENDENCIES))
         enabled = "[transfer]\nenabled = yes\nhost = moi@nas\nremote_path = /films\n"
         rsync_names = [d.name for d in required_dependencies(self.config(enabled))]
         self.assertIn("rsync", rsync_names)

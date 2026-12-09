@@ -58,7 +58,7 @@ class ConfigWindow:
         first_row = 0
         if section == "transfer":
             self.place_chooser = PlaceChooser(Gtk, known_places(), self.fill_from_place)
-            grid.attach(Gtk.Label(label=_("Thunar network disk"), xalign=0), 0, 0, 1, 1)
+            grid.attach(Gtk.Label(label=_("Known network disk"), xalign=0), 0, 0, 1, 1)
             grid.attach(self.place_chooser.widget, 1, 0, 1, 1)
             grid.attach(self.place_chooser.help, 1, 1, 1, 1)
             first_row = 2
@@ -81,10 +81,14 @@ class ConfigWindow:
         return grid
 
     def fill_from_place(self, place: NetworkPlace) -> None:
-        """Prefills the network copy with a disk known to Thunar (reachable over SFTP)."""
+        """Prefills the network copy with a disk known to the desktop (reachable over SFTP).
+
+        An SSH host has no folder: the one already entered is kept.
+        """
         for key, text in (("enabled", "yes"), ("method", "sftp"), ("host", place.host),
                           ("port", str(place.port or "")), ("remote_path", place.remote_path)):
-            self.widgets[("transfer", key)].set_text(text)
+            if text or key != "remote_path":
+                self.widgets[("transfer", key)].set_text(text)
 
     def edited_texts(self) -> dict[tuple[str, str], str]:
         return {key: widget.get_text() for key, widget in self.widgets.items()}

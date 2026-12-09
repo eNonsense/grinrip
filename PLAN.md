@@ -249,6 +249,12 @@ The proof of concept is conclusive: grinrip rips, chooses the tracks, copies to 
 
 Order of the steps: first the foundation (conventions, reorganization, dependency injection), which changes no behaviour; then the language (English, translation); then compatibility (launch, file manager, windows); finally the package and its tests. The remote test environment (desktop VMs on another PC) is set up as late as possible, just before the release (step 30): until then, everything is tested on the development PC (unit tests, containers, Xfce and real DVDs), and the manual checks under the other desktops are grouped in step 30. Step 13 (validation on other DVDs) stays open and continues with version 1 (step 29).
 
+## Manual tests left to do
+
+Manual checks of finished code that could not be run yet. Remove an entry once it passes; the step is then marked done.
+
+- **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` if setup was used there before, then `tools/install-user-service.sh`, then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
+
 ## Priority tasks (before step 19)
 
 - **GitHub repository:** ✅ 🕐 2026-12-09 00:57 — public repository [eNonsense/grinrip](https://github.com/eNonsense/grinrip) (default branch `develop`), with the `main`, `develop`, `v0` branches and the `v0.9.0` tag, pushed over HTTPS with `gh`. The history was rewritten before the first push so that every commit and the tag use the GitHub noreply address instead of the work address, and rewritten again to replace the internal network details (server name, account, address, folder) with example values; this repository's git configuration uses that address for new commits.
@@ -378,11 +384,16 @@ Done, except the manual test (the development PC has no DVD drive at the moment)
 - `setup` no longer configures thunar-volman; `setup --undo` still restores it. Dependencies: `udisks2` replaces `xfconf` and `thunar-volman`.
 - To check at step 29 (Xfce): Xfce may not start `graphical-session.target`, which GNOME and KDE start; if so, the package also needs an autostart entry that starts the service.
 
-### Step 25: desktop file manager (`file_manager.py`)
+### Step 25: desktop file manager (`file_manager.py`) ✅ 🕐 2026-12-09 01:17
 
 - Opening of the films folder with the file manager of the current desktop (`XDG_CURRENT_DESKTOP`: Nautilus, Nemo, Caja, Thunar, Dolphin), `sftp://` addresses included; failing that, the default application for folders, unless it is not a file manager (disk usage analyzer).
 - Network disk chooser: in addition to the GTK bookmarks and the GVFS mounts, the Dolphin places (`~/.local/share/user-places.xbel`) and the hosts of `~/.ssh/config`; texts without "Thunar".
 - **Test (unit):** choice of the file manager according to the desktop; reading of a sample `user-places.xbel` file and of a sample `~/.ssh/config` (aliases, `Include`, `Host *` discarded).
+
+Done:
+- `system/file_manager.py`: `DesktopFileManager` (replaces `Thunar`). Also LXQt (`pcmanfm-qt`), Budgie (`nemo`, else `nautilus`), Pantheon and COSMIC, best effort. The default application for folders is accepted only with the `FileManager` category: on the development PC, the disk usage analyzer, IntelliJ and Codium also declare folders. The `thunar` dependency is dropped: each desktop brings its file manager, and a missing one only leaves a warning in the log.
+- `delivery/ssh_hosts.py`: hosts of `~/.ssh/config` and of its `Include` files, exact names only. `delivery/network_places.py`: Dolphin places, then SSH hosts, the latter without a folder (the folder already entered is kept) and left out when the host is already offered with a folder. Wording without "Thunar": "Known network disk".
+- The remote folders mounted by KIO are not read (see package.md).
 
 ### Step 26: windows according to the desktop
 
