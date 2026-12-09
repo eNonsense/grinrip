@@ -1,35 +1,35 @@
 ---
 name: grinrip-vm-vnc
-description: Ouvre ou ferme les fenêtres VNC des VM de test grinrip (libvirt session de l'hôte de test, alias SSH grinrip-test), avec reconnexion automatique toutes les 10 s si une connexion est perdue. Déclencheurs : "open x-session vm test grinrip", "open x-session vm test vnc", "ouvre les VM de test", "VNC des VM grinrip", "Fermer les connexions vm test grinrip", "ferme les VNC des VM".
+description: Opens or closes the VNC windows of the grinrip test VMs (libvirt session of the test host, SSH alias grinrip-test), reconnected automatically every 10 s when a connection is lost. Triggers: "open-x-sessions", "close-x-sessions", "open the test VMs", "VNC of the grinrip VMs", "close the VNC windows of the VMs"; in French: "ouvre les VM de test", "ferme les VNC des VM".
 ---
 
-# VNC des VM de test grinrip
+# VNC of the grinrip test VMs
 
-Le script `vnc.sh` (dans le dossier de cette skill) fait tout. Lance-le avec le chemin absolu de ce dossier.
+The script `vnc.sh` (in the folder of this skill) does everything. Run it with the absolute path of this folder.
 
-## Ouvrir ("open-x-sessions")
-
-```bash
-<dossier de la skill>/vnc.sh start            # les VM allumées
-<dossier de la skill>/vnc.sh start <VM>…      # celles-là, même éteintes
-```
-
-- Une fenêtre TigerVNC par VM allumée dans `qemu:///session` sur l'hôte de test (ou par VM nommée), chacune dans un tunnel SSH vers `127.0.0.1` de l'hôte, sur le premier port local libre à partir de `15900`.
-- Un superviseur par VM, détaché de Claude Code (`setsid`) : quand le tunnel ou la fenêtre se ferme (connexion perdue, VM redémarrée, fenêtre fermée à la main), il relance l'ensemble 10 s plus tard, puis toutes les 10 s tant que la connexion échoue (VM éteinte, hôte injoignable). Pendant ce temps, une petite fenêtre « <VM> — VNC déconnecté » (`waiting.py`, GTK 3) reste à l'écran avec le résultat du dernier essai et le décompte du suivant ; elle disparaît dès que la fenêtre VNC est rouverte. La VM n'est jamais démarrée : ne jamais faire `virsh start` sans que l'utilisateur le demande (un test peut être en cours).
-- Relancer `start` ne double pas une VM déjà supervisée.
-- Rends compte avec la sortie du script, puis `vnc.sh status` quelques secondes plus tard pour dire quelles fenêtres sont ouvertes et quelles VM sont éteintes.
-
-## Fermer ("close-x-sessions")
+## Open ("open-x-sessions")
 
 ```bash
-<dossier de la skill>/vnc.sh stop
+<skill folder>/vnc.sh start            # the running VMs
+<skill folder>/vnc.sh start <VM>…      # these ones, even switched off
 ```
 
-Tue chaque superviseur avec son groupe de processus (tunnel et fenêtre compris). Les VM continuent de tourner.
+- One TigerVNC window per VM running in `qemu:///session` on the test host (or per VM named), each through an SSH tunnel to `127.0.0.1` of the host, on the first free local port from `15900`.
+- One supervisor per VM, detached from Claude Code (`setsid`): when the tunnel or the window closes (connection lost, VM restarted, window closed by hand), it starts them again 10 s later, then every 10 s while the connection fails (VM switched off, host unreachable). Meanwhile, a small window "<VM> — VNC disconnected" (`waiting.py`, GTK 3) stays on screen with the result of the last attempt and the countdown to the next one; it goes away as soon as the VNC window is open again. The VM is never started: never run `virsh start` unless the user asks for it (a test may be running).
+- Running `start` again does not duplicate a VM already supervised.
+- Report with the output of the script, then `vnc.sh status` a few seconds later to say which windows are open and which VMs are switched off.
 
-## État et dépannage
+## Close ("close-x-sessions")
 
-- `vnc.sh status` : superviseurs actifs et dernière ligne de leur log.
-- Logs : `$XDG_RUNTIME_DIR/grinrip-vm-vnc/<VM>.log`.
-- Il faut une session graphique (`DISPLAY`) et `vncviewer` (TigerVNC). `GRINRIP_TEST_HOST` change l'alias SSH.
-- Ne jamais écrire le nom, l'adresse ou le compte de l'hôte de test dans le dépôt : seulement l'alias `grinrip-test`.
+```bash
+<skill folder>/vnc.sh stop
+```
+
+Kills each supervisor with its process group (tunnel and window included). The VMs keep running.
+
+## Status and troubleshooting
+
+- `vnc.sh status`: supervisors running and the last line of their log.
+- Logs: `$XDG_RUNTIME_DIR/grinrip-vm-vnc/<VM>.log`.
+- Needs a graphical session (`DISPLAY`) and `vncviewer` (TigerVNC). `GRINRIP_TEST_HOST` changes the SSH alias.
+- Never write the name, address or account of the test host in the repository: only the alias `grinrip-test`.

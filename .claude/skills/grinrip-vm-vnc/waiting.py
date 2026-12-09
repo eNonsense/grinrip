@@ -16,7 +16,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 def main() -> None:
     vm, period, status_file = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-    window = Gtk.Window(title=f"{vm} — VNC déconnecté")
+    window = Gtk.Window(title=f"{vm} — VNC disconnected")
     window.set_default_size(460, 140)
     window.connect("destroy", Gtk.main_quit)
     label = Gtk.Label()
@@ -33,9 +33,9 @@ def main() -> None:
             last, elapsed = "", 0
         remaining = max(0, period - elapsed)
         label.set_markup(
-            f"<b>{GLib.markup_escape_text(vm)}</b> : connexion perdue\n\n"
+            f"<b>{GLib.markup_escape_text(vm)}</b>: connection lost\n\n"
             f"{GLib.markup_escape_text(last)}\n"
-            f"Nouvel essai toutes les {period} s (dans {remaining} s)"
+            f"New attempt every {period} s (next in {remaining} s)"
         )
         return True
 

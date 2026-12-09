@@ -39,7 +39,7 @@ supervise() {
         display=$(ssh "${SSH_OPTS[@]}" "$HOST" "$VIRSH vncdisplay $vm" 2>/dev/null | grep -o ':[0-9]*$')
         if [ -z "$display" ]; then
             log "$vm" "VM unreachable or shut off, retry in ${RETRY}s"
-            show_waiting "$vm" "VM injoignable ou éteinte"
+            show_waiting "$vm" "VM unreachable or switched off"
             sleep "$RETRY" & wait $!
             continue
         fi
@@ -64,7 +64,7 @@ supervise() {
         kill "$tunnel" "$viewer" 2>/dev/null
         wait "$tunnel" "$viewer" 2>/dev/null
         log "$vm" "connection lost, reopened in ${RETRY}s"
-        show_waiting "$vm" "connexion perdue"
+        show_waiting "$vm" "connection lost"
         sleep "$RETRY" & wait $!
     done
 }
