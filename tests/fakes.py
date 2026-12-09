@@ -195,8 +195,8 @@ class FakeMovieDatabase:
         self.match: TmdbMatch | None = None
         self.searches: list[str] = []
 
-    def find_original_language(self, disc_name: str, api_key: str,
-                               disc_languages: list[str]) -> TmdbMatch | None:
+    def find_original_language(self, disc_name: str, api_key: str, disc_languages: list[str],
+                               dub_language: str) -> TmdbMatch | None:
         self.searches.append(disc_name)
         return self.match
 

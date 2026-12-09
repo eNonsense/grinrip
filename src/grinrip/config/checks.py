@@ -38,7 +38,7 @@ def check_tmdb_key(api_key: str, fetch: Fetcher = fetch_json) -> CheckResult:
         return CheckResult(False, _("TMDb cannot be reached: no Internet connection? ({reason})").format(reason=reason))
     except ValueError:
         return CheckResult(False, _("Unreadable answer from TMDb."))
-    match = best_match(response, ["en"]) if isinstance(response, dict) else None
+    match = best_match(response, ["en"], "") if isinstance(response, dict) else None
     if match is None:
         return CheckResult(False, _("Unexpected answer from TMDb: the test search found nothing."))
     return CheckResult(True, _("Key accepted: the test search found \"{title}\".").format(title=match.title))

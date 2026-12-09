@@ -103,7 +103,7 @@ Dépendances : HandBrakeCLI, libdvdcss (paquet `libdvd-pkg`, pour les DVD proté
 
 Grinrip détermine la langue d'origine (VO) du film :
 
-1. Il cherche le film dans une base de données en ligne, TMDb, à partir du nom du volume du DVD, et en récupère la langue d'origine. La clé d'accès à TMDb est un réglage. Si la recherche renvoie plusieurs films ou séries (un film et son remake, par exemple), il retient le premier dont la langue d'origine est présente sur le DVD.
+1. Il cherche le film dans une base de données en ligne, TMDb, à partir du nom du volume du DVD, et en récupère la langue d'origine. La clé d'accès à TMDb est un réglage. Si la recherche renvoie plusieurs films ou séries (un film et son remake, par exemple), il retient le premier dont la langue d'origine est présente sur le DVD, ceux dans la langue de doublage ne venant qu'ensuite : presque tous les DVD vendus en France ont une piste française, ce qui ne dit rien du film (pour le volume « Affreux_DVD », « Les Affreux », film français, venait avant « Affreux, sales et méchants », film italien).
 2. Si la recherche échoue (pas de réseau, film introuvable) ou si la langue trouvée n'est pas sur le DVD, il la déduit des pistes audio du disque :
    - si une langue autre que le français et l'anglais est présente, c'est la VO (la première dans l'ordre du disque, s'il y en a plusieurs) ;
    - sinon, si l'anglais est présent, c'est la VO ;

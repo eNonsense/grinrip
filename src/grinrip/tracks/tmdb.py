@@ -46,19 +46,23 @@ def search_query(volume_name: str) -> str:
 
 
 def find_original_language(
-    volume_name: str, api_key: str, disc_languages: list[str], fetch: Fetcher = fetch_json
+    volume_name: str, api_key: str, disc_languages: list[str], dub_language: str, fetch: Fetcher = fetch_json
 ) -> TmdbMatch | None:
     """Search for the film or series; when there is no result, remove the last word and try again.
 
     Among the results, the one whose original language is on the disc is
     preferred: it tells a film from its remakes (Oldboy 2003, Korean, and 2013, American).
+    The dubbing language counts last: nearly every disc sold in the country has it,
+    so it says nothing of the film ("affreux": "Les Affreux", French, comes before
+    "Brutti, sporchi e cattivi", Italian, on the disc with French and Italian tracks).
     """
     if not api_key:
         return None
     words = search_query(volume_name).split()
     while words:
         try:
-            match = best_match(fetch(search_url(" ".join(words), api_key), request_headers(api_key)), disc_languages)
+            response = fetch(search_url(" ".join(words), api_key), request_headers(api_key))
+            match = best_match(response, disc_languages, dub_language)
         except Exception:  # network, key refused, unreadable response: give up
             return None
         if match:
@@ -88,20 +92,22 @@ def _is_bearer_token(api_key: str) -> bool:
     return len(api_key) > 40
 
 
-def best_match(response: Any, disc_languages: list[str]) -> TmdbMatch | None:
-    """First film or series whose original language is on the disc; otherwise, the first film or series."""
+def best_match(response: Any, disc_languages: list[str], dub_language: str) -> TmdbMatch | None:
+    """First film or series whose original language is on the disc, other than the dubbing language;
+    otherwise, in the dubbing language if it is on the disc; otherwise, the first film or series."""
     matches = [
         TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower())
         for r in response.get("results", [])[:MAX_RESULTS]
         if r.get("media_type") in ("movie", "tv") and r.get("original_language")
     ]
     on_disc = [m for m in matches if m.original_language in disc_languages]
-    return (on_disc or matches or [None])[0]
+    not_dubbed = [m for m in on_disc if m.original_language != dub_language]
+    return (not_dubbed or on_disc or matches or [None])[0]
 
 
 class Tmdb:
     """The real TMDb, over the Internet (MovieDatabase interface of services.py)."""
 
-    def find_original_language(self, disc_name: str, api_key: str,
-                               disc_languages: list[str]) -> TmdbMatch | None:
-        return find_original_language(disc_name, api_key, disc_languages)
+    def find_original_language(self, disc_name: str, api_key: str, disc_languages: list[str],
+                               dub_language: str) -> TmdbMatch | None:
+        return find_original_language(disc_name, api_key, disc_languages, dub_language)

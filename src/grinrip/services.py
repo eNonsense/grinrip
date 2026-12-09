@@ -94,8 +94,8 @@ class FileManager(Protocol):
 class MovieDatabase(Protocol):
     """Movie database (TMDb): original language of a film or a series."""
 
-    def find_original_language(self, disc_name: str, api_key: str,
-                               disc_languages: list[str]) -> TmdbMatch | None: ...
+    def find_original_language(self, disc_name: str, api_key: str, disc_languages: list[str],
+                               dub_language: str) -> TmdbMatch | None: ...
 
 
 Clock = Callable[[], float]  # current time, in seconds (time.time)

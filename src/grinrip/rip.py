@@ -103,7 +103,8 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
         remember_refusal(log_dir, name, services.clock())
         return EXIT_CANCELLED
     languages = candidate_languages(titles[0].audio)
-    match = services.movie_database.find_original_language(name, config.tmdb_api_key, languages)
+    match = services.movie_database.find_original_language(name, config.tmdb_api_key, languages,
+                                                          config.dub_language)
     logger.info("TMDb: %s", f"{match.title} (original language {match.original_language})" if match else "no result")
     jobs = plan_jobs(titles, name, match.original_language if match else None, config)
     for job in jobs:
