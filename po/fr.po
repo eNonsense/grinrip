@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:44+0100\n"
+"POT-Creation-Date: 2026-12-09 20:56+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -1026,8 +1026,8 @@ msgid "    → finished"
 msgstr "    → terminée"
 
 #: src/grinrip/ui/demo.py:18
-msgid "    → ignored by the user"
-msgstr "    → ignoré par l'utilisateur"
+msgid "    → ignored: a real rip would stop here, without the question"
+msgstr "    → ignoré : un vrai rip s'arrêterait ici, sans la question"
 
 #: src/grinrip/ui/demo.py:20
 #, python-brace-format

@@ -15,7 +15,7 @@ def run_demo(timeout: int = 30) -> int:
                 if window.cancelled:
                     break
                 time.sleep(0.1)
-        print(_("    → ignored by the user") if window.cancelled else _("    → finished"))
+        print(_("    → ignored: a real rip would stop here, without the question") if window.cancelled else _("    → finished"))
 
     print(_("2/4 Question (answer Yes, No, or wait {timeout} s)…").format(timeout=timeout))
     name = interaction.ask_rip("DVD_DE_DEMONSTRATION", _("Demonstration film (2024)"), timeout, episodes=2)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:44+0100\n"
+"POT-Creation-Date: 2026-12-09 20:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -962,7 +962,7 @@ msgid "    → finished"
 msgstr ""
 
 #: src/grinrip/ui/demo.py:18
-msgid "    → ignored by the user"
+msgid "    → ignored: a real rip would stop here, without the question"
 msgstr ""
 
 #: src/grinrip/ui/demo.py:20
