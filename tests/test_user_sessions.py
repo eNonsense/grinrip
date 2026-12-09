@@ -5,12 +5,22 @@ answers from files describing the sessions, systemctl writes each call to a log.
 """
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "data" / "user-sessions.sh"
+FRENCH_PO = SCRIPT.parent.parent / "po" / "fr.po"
+
+
+def french_locale_installed() -> bool:
+    """gettext translates only under a real locale: C ignores LANGUAGE (the test containers)."""
+    if not shutil.which("locale"):
+        return False
+    names = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.lower().split()
+    return "fr_fr.utf8" in names
 
 FAKE_LOGINCTL = """#!/bin/sh
 if [ "$1" = list-sessions ]; then cat "$FAKE/sessions"; exit 0; fi
@@ -97,6 +107,18 @@ class UserSessionsTest(unittest.TestCase):
         self.session(2, "alice", "wayland")
         _, calls = self.run_script("stop")
         self.assertEqual(calls, ["alice stop grinrip.service"])
+
+    @unittest.skipUnless(shutil.which("msgfmt") and shutil.which("gettext.sh") and french_locale_installed(),
+                         "needs msgfmt, gettext.sh and the fr_FR.UTF-8 locale")
+    def test_messages_in_the_language_of_the_installing_user(self) -> None:
+        catalog = self.fake / "locale" / "fr" / "LC_MESSAGES"
+        catalog.mkdir(parents=True)
+        subprocess.run(["msgfmt", "-o", str(catalog / "grinrip.mo"), str(FRENCH_PO)], check=True)
+        self.environ.update(LANG="fr_FR.UTF-8", LANGUAGE="", LC_ALL="", GRINRIP_LOCALE_DIR=str(self.fake / "locale"))
+        self.session(2, "alice", "wayland")
+        self.assertEqual(self.run_script("start")[0], "grinrip est lancé pour alice : insérez un DVD vidéo.\n")
+        self.sessions.clear()
+        self.assertEqual(self.run_script("start")[0], "grinrip se lancera à la prochaine ouverture de session.\n")
 
     def test_no_session(self) -> None:
         output, calls = self.run_script("start")

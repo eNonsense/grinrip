@@ -17,6 +17,7 @@ from grinrip.po_file import compile_po, parse_po
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "grinrip"
+SHELL_SCRIPTS = sorted((ROOT / "data").glob("*.sh"))  # messages in eval_gettext "…"
 FRENCH_PO = ROOT / "po" / "fr.po"
 MARKERS = {"_": 1, "N_": 1, "ngettext": 2}  # function → number of leading literal arguments
 
@@ -38,6 +39,9 @@ def marked_messages() -> dict[str, tuple[str | None, Path]]:
                          if isinstance(argument, ast.Constant) and isinstance(argument.value, str)]
                 if texts:
                     found.setdefault(texts[0], (texts[1] if len(texts) > 1 else None, path))
+    for path in SHELL_SCRIPTS:
+        for message in re.findall(r'eval_gettext "((?:[^"\\]|\\.)*)"', path.read_text(encoding="utf-8")):
+            found.setdefault(message.replace("\\$", "$"), (None, path))
     return found
 
 
@@ -57,6 +61,9 @@ def unmarked_strings(path: Path) -> list[tuple[int, str]]:
 
 
 def placeholders(text: str) -> set[str]:
+    """Named placeholders: {name} in Python messages, $name in shell ones."""
+    if "$" in text:
+        return set(re.findall(r"\$(\w+)", text))
     return {name for _, name, _, _ in string.Formatter().parse(text) if name is not None}
 
 

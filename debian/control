@@ -22,7 +22,8 @@ Depends: ${misc:Depends},
          libdvdread8t64 | libdvdread8,
          udisks2,
          eject,
-         openssh-client
+         openssh-client,
+         gettext-base
 Recommends: libdvd-pkg, rsync
 Description: automatic ripping of video DVDs
  When a video DVD is inserted, grinrip offers to rip it, encodes the film to

@@ -10,9 +10,18 @@
 #   restart  after an upgrade: where the service is running (a rip in progress
 #            goes on: KillMode=process);
 #   stop     before the removal.
-# Messages are in English: apt shows them while installing.
+# apt shows the messages while installing, in the language of the installing
+# user (sudo keeps LANG and LANGUAGE); translated with the catalog of grinrip
+# (po/, /usr/share/locale). GRINRIP_LOCALE_DIR: other catalog folder (tests).
 
 UNIT=grinrip.service
+export TEXTDOMAIN=grinrip
+export TEXTDOMAINDIR="${GRINRIP_LOCALE_DIR:-/usr/share/locale}"
+if command -v gettext.sh >/dev/null 2>&1; then
+    . gettext.sh
+else
+    eval_gettext() { eval "echo \"$1\""; }  # without gettext-base: English
+fi
 action="${1:-}"
 
 # Users with an open graphical (x11 or wayland) session, once each.
@@ -55,12 +64,12 @@ case "$action" in
         started=0
         for user in $(graphical_users); do
             if start_for "$user"; then
-                echo "grinrip started for $user: insert a video DVD."
+                echo "$(eval_gettext "grinrip started for \$user: insert a video DVD.")"
                 started=1
             fi
         done
         if [ "$started" = 0 ]; then
-            echo "grinrip will start at the next login."
+            echo "$(eval_gettext "grinrip will start at the next login.")"
         fi
         ;;
     restart)

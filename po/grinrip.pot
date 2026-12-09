@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:54+0100\n"
+"POT-Creation-Date: 2026-12-09 18:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,16 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: data/user-sessions.sh:67
+#, sh-format
+msgid "grinrip started for $user: insert a video DVD."
+msgstr ""
+
+#: data/user-sessions.sh:72
+#, sh-format
+msgid "grinrip will start at the next login."
+msgstr ""
 
 #: src/grinrip/cli.py:43
 msgid "Automatic ripping of video DVDs with HandBrakeCLI."
