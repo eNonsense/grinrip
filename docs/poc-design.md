@@ -16,12 +16,12 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
    - Sur « Non », ou si la fenêtre est fermée, grinrip s'arrête sans éjecter le DVD.
    - Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre, comme en l'absence de réponse.
 6. **Langue d'origine.** Grinrip détermine la langue d'origine (VO) du film (voir « Pistes audio »).
-7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode le titre (voir « Sous-titres forcés »).
+7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode la vidéo et l'audio du titre, enfin lit ses sous-titres sur le DVD et les ajoute au film (voir « Sous-titres forcés » et « Sous-titres lus sur le DVD »).
 8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté.
 9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
 10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
 
-En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si la copie est activée) → question → langue d'origine → recherche des sous-titres forcés et encodage de chaque titre → éjection → copie (si activée) → ouverture du dossier (si activée).
+En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si la copie est activée) → question → langue d'origine → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
 
 ### Échecs et cas particuliers
 
@@ -41,7 +41,7 @@ En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si l
 
 ## Technique
 
-- Le rip est fait avec HandBrakeCLI (paquet `handbrake-cli`).
+- Le rip est fait avec HandBrakeCLI (paquet `handbrake-cli`) pour la vidéo et l'audio ; les sous-titres sont lus sur le DVD par grinrip avec libdvdread et ajoutés au film par `mkvmerge` (paquet `mkvtoolnix`).
 - Le programme doit être facile à lire pour un humain. Il est écrit en Python ; Bash et Perl sont à éviter.
 - Toute l'interface graphique (question, progression, erreurs, configuration) est en GTK 3, la bibliothèque graphique d'Xfce, via PyGObject.
 - Toutes les fenêtres portent l'icône de grinrip (`src/grinrip/ui/grinrip.svg`) : un DVD au large sourire, avec la faux de la Faucheuse derrière lui. Elle apparaît dans la barre des tâches, à gauche du titre de chaque fenêtre, et à la place du « ? » dans la question.
@@ -49,7 +49,11 @@ En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si l
 ### Fenêtre de progression
 
 - Elle tourne dans un processus à part, pour rester réactive pendant l'encodage. Les titres d'un DVD de série partagent une seule fenêtre.
-- Elle affiche une estimation du temps restant. Chaque recherche des sous-titres forcés, bien plus rapide que l'encodage, compte pour 10 % de la barre du titre ; l'estimation n'est donc calculée qu'à partir du début de l'encodage, sans quoi elle serait très optimiste.
+- Elle montre l'étape en cours de chaque titre : recherche des sous-titres forcés (par langue), encodage, lecture des sous-titres sur le DVD. Chaque recherche et la lecture des sous-titres comptent chacune pour 10 % de la barre du titre, l'encodage pour le reste.
+- Elle affiche une estimation du temps restant, calculée par grinrip étape par étape, car les étapes n'avancent pas au même rythme :
+  - les recherches et la lecture des sous-titres relisent le titre entier sur le DVD : leur durée est la taille du titre divisée par la vitesse de lecture du lecteur, mesurée pendant ces étapes (environ 9 Mo/s par défaut, avant toute mesure) ;
+  - l'encodage avance à la vitesse mesurée depuis son début ; pour les titres suivants d'un DVD de série, cette vitesse est rapportée à leur durée ;
+  - tant que l'encodage du premier titre n'a pas commencé, sa vitesse est inconnue : la fenêtre l'indique au lieu d'une estimation.
 - Le bouton « Annuler » demande confirmation, puis arrête l'encodage et supprime le fichier en cours.
 
 ### Installation et commandes
@@ -122,6 +126,18 @@ Grinrip détermine la langue d'origine (VO) du film :
 - Langues gardées, dans cet ordre et si elles sont disponibles : français, anglais, puis français et anglais pour sourds et malentendants. La liste des langues et la conservation des sous-titres pour sourds et malentendants sont des réglages.
 - Aucune de ces pistes n'est activée par défaut.
 - Les sous-titres de commentaires sont écartés. Quand le DVD propose plusieurs pistes du même type pour une langue (par exemple « Wide Screen » et « Letterbox »), seule la première est gardée.
+
+#### Sous-titres lus sur le DVD
+
+HandBrake, tel que les distributions le fournissent (Debian, Ubuntu, Linux Mint), place mal les sous-titres DVD dans le temps : il est compilé avec le FFmpeg du système, sans le correctif que HandBrake applique à sa propre copie de FFmpeg. Un sous-titre réparti sur plusieurs paquets du DVD (la plupart) perd son horodatage, et HandBrake le place 3 secondes après le précédent : les sous-titres prennent de l'avance, parfois de plusieurs minutes, et le premier est perdu. Constaté sur tous les rips (Star Wars V et VI, Deadpool, Path of the Dragon), présent dans toutes les versions Debian (1.6 à 1.11), signalé à Debian en janvier 2024 sans correction.
+
+Grinrip ne demande donc à HandBrake que la vidéo et l'audio, et lit lui-même les sous-titres sur le DVD :
+- après l'encodage du titre, il relit le titre sur le DVD avec libdvdread (la bibliothèque de lecture de HandBrake, qui déchiffre les DVD protégés avec libdvdcss) et en extrait les sous-titres gardés ;
+- leur instant dans le film vient de leur horodatage sur le DVD, rapporté au début du film en suivant la liste des cellules du titre (fichier IFO) ; seul le premier angle des passages multi-angles est suivi, comme HandBrake ;
+- les sous-titres vides (un point affiché 0,03 seconde au début de chaque cellule) sont écartés ; pour une piste de sous-titres forcés tirée d'une piste complète, seules les images marquées « forcées » sont gardées ;
+- chaque piste est écrite au format VobSub (`.idx` et `.sub`), avec la palette du DVD, puis ajoutée au film par `mkvmerge` (paquet `mkvtoolnix`), avec son nom, sa langue et ses attributs (par défaut, forcée) ;
+- les images des sous-titres sont celles du DVD, octet pour octet, comme celles que HandBrake recopiait ;
+- cette relecture prend environ 15 minutes pour un film (7,7 Go à 9 Mo/s) ; elle a lieu après l'encodage, pour ne pas faire lire le lecteur à deux endroits à la fois.
 
 #### Sous-titres forcés
 

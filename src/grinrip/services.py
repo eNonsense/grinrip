@@ -13,13 +13,15 @@ from pathlib import Path
 from typing import Protocol
 
 from grinrip.config.settings import TransferSettings
+from grinrip.disc.ifo import TitleLayout
 from grinrip.disc.scan import ScanResult
+from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.disc.watcher import OpticalDisc
 from grinrip.encoding.encode import ProgressCallback
 from grinrip.tracks.subtitles import ForcedTrack
 from grinrip.tracks.tmdb import TmdbMatch
 
-# Progress from 0 to 100 (search) or from 0 to 1 (copy) → False to interrupt.
+# Progress from 0 to 100 (search) or from 0 to 1 (copy, reading) → False to interrupt.
 StepProgress = Callable[[float], bool]
 
 
@@ -29,8 +31,7 @@ class Progress(Protocol):
     @property
     def cancelled(self) -> bool: ...
     def update(self, percent: float, text: str | None = None) -> None: ...
-    def pause_estimate(self, text: str) -> None: ...
-    def resume_estimate(self) -> None: ...
+    def show_remaining(self, text: str) -> None: ...
     def __enter__(self) -> "Progress": ...
     def __exit__(self, *exc_info: object) -> None: ...
 
@@ -61,6 +62,20 @@ class HandBrake(Protocol):
                       on_progress: StepProgress) -> ForcedTrack | None: ...
     def encode(self, command_for: Callable[[Path], list[str]], final_path: Path,
                on_progress: ProgressCallback, log_path: Path) -> None: ...
+
+
+class DvdReader(Protocol):
+    """Reading of the DVD by grinrip itself (libdvdread): structure of a title, its subtitles."""
+
+    def read_layout(self, mount_point: Path, title: int) -> TitleLayout: ...
+    def read_subtitles(self, mount_point: Path, layout: TitleLayout, streams: set[int],
+                       stop_after: float | None, on_progress: StepProgress) -> dict[int, list[SubtitleUnit]]: ...
+
+
+class Muxer(Protocol):
+    """mkvmerge: adds the subtitle tracks to the encoded film."""
+
+    def mux(self, command: list[str], log_path: Path) -> None: ...
 
 
 class NetworkCopy(Protocol):
@@ -107,6 +122,8 @@ class Services:
     ui: UserInterface
     drive: Drive
     handbrake: HandBrake
+    dvd: DvdReader
+    muxer: Muxer
     network_copy: NetworkCopy
     file_manager: FileManager
     movie_database: MovieDatabase

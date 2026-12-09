@@ -108,7 +108,7 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     jobs = plan_jobs(titles, name, match.original_language if match else None, config)
     for job in jobs:
         logger.info("Planned encoding: %s", describe_job(job))
-    encode_jobs(mount_point, name, jobs, config, excerpt_seconds, log_dir, services.ui, services.handbrake)
+    encode_jobs(mount_point, name, jobs, config, excerpt_seconds, log_dir, services)
     if device is not None:
         _eject(services, device)
     outputs = [job.output for job in jobs]

@@ -27,6 +27,8 @@ class Dependency:
 
 BASE_DEPENDENCIES = (
     Dependency("HandBrakeCLI", N_("DVD encoding"), "handbrake-cli", command="HandBrakeCLI"),
+    Dependency("libdvdread", N_("reading the subtitles of the DVD"), "libdvdread8", library="dvdread"),
+    Dependency("mkvmerge", N_("adding the subtitles to the film"), "mkvtoolnix", command="mkvmerge"),
     Dependency(
         "libdvdcss",
         N_("reading protected (commercial) DVDs"),

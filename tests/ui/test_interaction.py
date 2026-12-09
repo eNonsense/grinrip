@@ -146,12 +146,11 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(fake.lines(), ["# Title <1> & next", "12.8", "100.0", "0.0"])
         self.assertFalse(fake.terminated)  # closed cleanly, by the end of its input
 
-    def test_estimate_pause_and_resume(self) -> None:
+    def test_remaining_time_computed_by_grinrip(self) -> None:
         fake = FakeProgress()
         with interaction.ProgressWindow("Encoding", start=fake) as window:
-            window.pause_estimate("Time left:\nlater")
-            window.resume_estimate()
-        self.assertEqual(fake.lines(), ["~ Time left: later", "~"])
+            window.show_remaining("Time left:\n5 min")
+        self.assertEqual(fake.lines(), ["~ Time left: 5 min"])
 
     def test_cancel(self) -> None:
         fake = FakeProgress()

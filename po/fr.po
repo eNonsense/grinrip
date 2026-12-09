@@ -4,38 +4,38 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 01:22+0100\n"
+"POT-Creation-Date: 2026-12-09 13:35+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/grinrip/cli.py:41
+#: src/grinrip/cli.py:45
 msgid "Automatic ripping of video DVDs with HandBrakeCLI."
 msgstr "Rip automatique de DVD vidéo avec HandBrakeCLI."
 
-#: src/grinrip/cli.py:48
+#: src/grinrip/cli.py:52
 msgid "configuration file (default: ~/.grinrip_config)"
 msgstr "fichier de configuration (par défaut : ~/.grinrip_config)"
 
-#: src/grinrip/cli.py:50
+#: src/grinrip/cli.py:54
 msgid "command"
 msgstr "commande"
 
-#: src/grinrip/cli.py:52
+#: src/grinrip/cli.py:56
 msgid "check the dependencies"
 msgstr "vérifier les dépendances"
 
-#: src/grinrip/cli.py:53
+#: src/grinrip/cli.py:57
 msgid "edit the configuration in a window"
 msgstr "modifier la configuration dans une fenêtre"
 
-#: src/grinrip/cli.py:55
+#: src/grinrip/cli.py:59
 msgid "install and configure grinrip"
 msgstr "installer et configurer grinrip"
 
-#: src/grinrip/cli.py:59
+#: src/grinrip/cli.py:63
 msgid ""
 "remove the menu entry and restore the thunar-volman configuration from "
 "before the installation"
@@ -43,33 +43,33 @@ msgstr ""
 "retirer l'entrée de menu et restaurer la configuration de thunar-volman "
 "d'avant l'installation"
 
-#: src/grinrip/cli.py:62
+#: src/grinrip/cli.py:66
 msgid "rip the mounted DVD"
 msgstr "ripper le DVD monté"
 
-#: src/grinrip/cli.py:63 src/grinrip/cli.py:70
+#: src/grinrip/cli.py:67 src/grinrip/cli.py:74
 msgid "mount point of the DVD"
 msgstr "point de montage du DVD"
 
-#: src/grinrip/cli.py:64
+#: src/grinrip/cli.py:68
 msgid "SECONDS"
 msgstr "SECONDES"
 
-#: src/grinrip/cli.py:65
+#: src/grinrip/cli.py:69
 msgid "encode only the beginning of each title (for testing)"
 msgstr "n'encoder que le début de chaque titre (pour tester)"
 
-#: src/grinrip/cli.py:67
+#: src/grinrip/cli.py:71
 msgid "start the rip when a video DVD is inserted (run by the user service)"
 msgstr ""
 "lancer le rip à l'insertion d'un DVD vidéo (utilisé par le service "
 "utilisateur)"
 
-#: src/grinrip/cli.py:69
+#: src/grinrip/cli.py:73
 msgid "scan the DVD and show its tracks (diagnosis)"
 msgstr "analyser le DVD et afficher ses pistes (diagnostic)"
 
-#: src/grinrip/cli.py:74
+#: src/grinrip/cli.py:78
 msgid "timeout of the rip question, in seconds"
 msgstr "délai de la question, en secondes"
 
@@ -373,8 +373,8 @@ msgstr ""
 #: src/grinrip/config/template.py:72
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
-"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans "
-"~/.ssh/config."
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
+"ssh/config."
 
 #: src/grinrip/config/template.py:73
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
@@ -490,6 +490,26 @@ msgstr "copie annulée"
 msgid "{method} to {host} failed (code {code})."
 msgstr "{method} a échoué (code {code}) vers {host}."
 
+#: src/grinrip/disc/dvd_read.py:32
+#, python-brace-format
+msgid "Cannot read the structure of the DVD: {error}"
+msgstr "Impossible de lire la structure du DVD : {error}"
+
+#: src/grinrip/disc/dvd_read.py:75
+msgid "Cannot open the DVD to read its subtitles."
+msgstr "Impossible d'ouvrir le DVD pour lire ses sous-titres."
+
+#: src/grinrip/disc/dvd_read.py:88
+#, python-brace-format
+msgid "Read error on the DVD (sector {sector})."
+msgstr "Erreur de lecture du DVD (secteur {sector})."
+
+#: src/grinrip/disc/dvd_read.py:95
+msgid "libdvdread is missing: it is needed to read the subtitles of the DVD."
+msgstr ""
+"libdvdread est absente : elle est nécessaire pour lire les sous-titres du "
+"DVD."
+
 #: src/grinrip/disc/report.py:11
 msgid "main"
 msgstr "principal"
@@ -564,12 +584,12 @@ msgstr "Aucun titre vidéo trouvé sur le DVD."
 msgid "Unreadable scan result ({error})."
 msgstr "Résultat d'analyse illisible ({error})."
 
-#: src/grinrip/encoding/command.py:88
+#: src/grinrip/encoding/dvd_subtitles.py:65
 #, python-brace-format
 msgid "{language} (forced)"
 msgstr "{language} (forcés)"
 
-#: src/grinrip/encoding/command.py:90
+#: src/grinrip/encoding/dvd_subtitles.py:67
 #, python-brace-format
 msgid "{language} (SDH)"
 msgstr "{language} (malentendants)"
@@ -590,10 +610,24 @@ msgstr ""
 "HandBrakeCLI a échoué pendant la recherche des sous-titres forcés (code "
 "{code})."
 
+#: src/grinrip/encoding/forced_step.py:37
+#, python-brace-format
+msgid "{label}: searching for forced subtitles ({language}), {percent}%"
+msgstr "{label} : recherche des sous-titres forcés ({language}), {percent} %"
+
 #: src/grinrip/encoding/jobs.py:34
 #, python-brace-format
 msgid "{name}, episode {number}/{count}"
 msgstr "{name}, épisode {number}/{count}"
+
+#: src/grinrip/encoding/mux.py:52
+msgid "mkvmerge is missing (package mkvtoolnix)."
+msgstr "mkvmerge est absent (paquet mkvtoolnix)."
+
+#: src/grinrip/encoding/mux.py:54
+#, python-brace-format
+msgid "mkvmerge failed (code {code})."
+msgstr "mkvmerge a échoué (code {code})."
 
 #: src/grinrip/encoding/preset.py:46
 #, python-brace-format
@@ -601,24 +635,34 @@ msgid "HandBrake preset \"{preset}\" not found ([encoding] preset setting)."
 msgstr ""
 "Le preset HandBrake « {preset} » est introuvable (réglage [encoding] preset)."
 
-#: src/grinrip/encoding/run_jobs.py:26
-msgid "Time remaining: calculated as soon as encoding starts"
-msgstr "Temps restant : calculé dès le début de l'encodage"
-
-#: src/grinrip/encoding/run_jobs.py:41
+#: src/grinrip/encoding/run_jobs.py:39
 #, python-brace-format
 msgid "Encoding {name}"
 msgstr "Encodage de {name}"
 
-#: src/grinrip/encoding/run_jobs.py:58
+#: src/grinrip/encoding/run_jobs.py:55
 #, python-brace-format
-msgid "{label}: {percent}%"
-msgstr "{label} : {percent} %"
+msgid "{label}: encoding, {percent}%"
+msgstr "{label} : encodage, {percent} %"
 
-#: src/grinrip/encoding/run_jobs.py:85
+#: src/grinrip/encoding/run_jobs.py:69
 #, python-brace-format
-msgid "{label}: searching for forced subtitles ({language}), {percent}%"
-msgstr "{label} : recherche des sous-titres forcés ({language}), {percent} %"
+msgid "{label}: reading the subtitles on the DVD, {percent}%"
+msgstr "{label} : lecture des sous-titres sur le DVD, {percent} %"
+
+#: src/grinrip/encoding/run_jobs.py:76
+#, python-brace-format
+msgid "{label}: adding the subtitles to the film"
+msgstr "{label} : ajout des sous-titres au film"
+
+#: src/grinrip/encoding/title_progress.py:9
+msgid "Time left: calculated as soon as encoding starts"
+msgstr "Temps restant : calculé dès le début de l'encodage"
+
+#: src/grinrip/encoding/title_progress.py:10
+#: src/grinrip/ui/progress_window.py:98 src/grinrip/ui/remaining_time.py:12
+msgid "Time left: estimating…"
+msgstr "Temps restant : estimation en cours…"
 
 #: src/grinrip/rip.py:81
 #, python-brace-format
@@ -712,40 +756,48 @@ msgstr "{line} (paquet {package})"
 msgid "DVD encoding"
 msgstr "encodage des DVD"
 
-#: src/grinrip/system/deps.py:32
+#: src/grinrip/system/deps.py:30
+msgid "reading the subtitles of the DVD"
+msgstr "lecture des sous-titres du DVD"
+
+#: src/grinrip/system/deps.py:31
+msgid "adding the subtitles to the film"
+msgstr "ajout des sous-titres au film"
+
+#: src/grinrip/system/deps.py:34
 msgid "reading protected (commercial) DVDs"
 msgstr "lecture des DVD du commerce (protégés)"
 
-#: src/grinrip/system/deps.py:35
+#: src/grinrip/system/deps.py:37
 msgid "then run: sudo dpkg-reconfigure libdvd-pkg"
 msgstr "puis lancer : sudo dpkg-reconfigure libdvd-pkg"
 
-#: src/grinrip/system/deps.py:37 src/grinrip/system/deps.py:38
+#: src/grinrip/system/deps.py:39 src/grinrip/system/deps.py:40
 msgid "grinrip's GTK windows"
 msgstr "fenêtres GTK de grinrip"
 
-#: src/grinrip/system/deps.py:39
+#: src/grinrip/system/deps.py:41
 msgid "DVD volume name"
 msgstr "nom du volume du DVD"
 
-#: src/grinrip/system/deps.py:40
+#: src/grinrip/system/deps.py:42
 msgid "DVD ejection"
 msgstr "éjection du DVD"
 
-#: src/grinrip/system/deps.py:41
+#: src/grinrip/system/deps.py:43
 msgid "launch when a DVD is inserted"
 msgstr "lancement à l'insertion du DVD"
 
-#: src/grinrip/system/deps.py:46 src/grinrip/system/deps.py:50
-#: src/grinrip/system/deps.py:53
+#: src/grinrip/system/deps.py:48 src/grinrip/system/deps.py:52
+#: src/grinrip/system/deps.py:55
 msgid "copy to the network disk"
 msgstr "copie vers le disque réseau"
 
-#: src/grinrip/system/deps.py:47
+#: src/grinrip/system/deps.py:49
 msgid "connection to the network disk"
 msgstr "connexion au disque réseau"
 
-#: src/grinrip/system/deps.py:51
+#: src/grinrip/system/deps.py:53
 msgid "network disk check"
 msgstr "vérification du disque réseau"
 
@@ -998,7 +1050,7 @@ msgid "Save"
 msgstr "Enregistrer"
 
 #: src/grinrip/ui/config_window.py:42 src/grinrip/ui/config_window.py:139
-#: src/grinrip/ui/dialogs.py:107
+#: src/grinrip/ui/dialogs.py:109
 msgid "Close"
 msgstr "Fermer"
 
@@ -1137,11 +1189,11 @@ msgstr ""
 msgid "Edit configuration"
 msgstr "Modifier la configuration"
 
-#: src/grinrip/ui/notification.py:55
+#: src/grinrip/ui/notification.py:87
 msgid "Ignore"
 msgstr "Ignorer"
 
-#: src/grinrip/ui/notification.py:55
+#: src/grinrip/ui/notification.py:87
 msgid "Rip"
 msgstr "Ripper"
 
@@ -1149,10 +1201,6 @@ msgstr "Ripper"
 #, python-brace-format
 msgid "{percent}%"
 msgstr "{percent} %"
-
-#: src/grinrip/ui/progress_window.py:98 src/grinrip/ui/remaining_time.py:12
-msgid "Time left: estimating…"
-msgstr "Temps restant : estimation en cours…"
 
 #: src/grinrip/ui/progress_window.py:107
 msgid "Cancel the encoding?"
@@ -1170,16 +1218,16 @@ msgstr "Annuler l'encodage"
 msgid "Continue the encoding"
 msgstr "Continuer l'encodage"
 
-#: src/grinrip/ui/remaining_time.py:16
+#: src/grinrip/ui/remaining_time.py:20
 #, python-brace-format
 msgid "Time left: {hours} h {minutes:02d} min"
 msgstr "Temps restant : {hours} h {minutes:02d} min"
 
-#: src/grinrip/ui/remaining_time.py:18
+#: src/grinrip/ui/remaining_time.py:22
 #, python-brace-format
 msgid "Time left: {minutes} min"
 msgstr "Temps restant : {minutes} min"
 
-#: src/grinrip/ui/remaining_time.py:19
+#: src/grinrip/ui/remaining_time.py:23
 msgid "Time left: less than a minute"
 msgstr "Temps restant : moins d'une minute"

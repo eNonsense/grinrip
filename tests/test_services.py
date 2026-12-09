@@ -15,6 +15,8 @@ INTERFACES = {
     "ui": (services.UserInterface, fakes.FakeUi),
     "drive": (services.Drive, fakes.FakeDrive),
     "handbrake": (services.HandBrake, fakes.FakeHandBrake),
+    "dvd": (services.DvdReader, fakes.FakeDvdReader),
+    "muxer": (services.Muxer, fakes.FakeMuxer),
     "network_copy": (services.NetworkCopy, fakes.FakeNetworkCopy),
     "file_manager": (services.FileManager, fakes.FakeFileManager),
     "movie_database": (services.MovieDatabase, fakes.FakeMovieDatabase),

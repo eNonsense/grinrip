@@ -12,9 +12,11 @@ from grinrip import __version__
 from grinrip.config.settings import default_config_path
 from grinrip.delivery.ssh_copy import SshCopy
 from grinrip.disc.drive import SystemDrive
+from grinrip.disc.dvd_read import LibDvdRead
 from grinrip.disc.report import run_scan
 from grinrip.disc.watch import run_watch as watch_command
 from grinrip.encoding.handbrake import HandBrakeCli
+from grinrip.encoding.mux import MkvMerge
 from grinrip.i18n import _
 from grinrip.rip import run_rip as rip_command
 from grinrip.services import Services
@@ -29,9 +31,11 @@ from grinrip.ui.interaction import GtkInterface
 
 
 def real_services() -> Services:
-    """The real tools: GTK windows, drive, HandBrakeCLI, ssh, file manager of the desktop, TMDb, system clock."""
-    return Services(ui=GtkInterface(), drive=SystemDrive(), handbrake=HandBrakeCli(), network_copy=SshCopy(),
-                    file_manager=DesktopFileManager(), movie_database=Tmdb(), clock=time.time)
+    """The real tools: GTK windows, drive, HandBrakeCLI, libdvdread, mkvmerge, ssh, file manager of the desktop,
+    TMDb, system clock."""
+    return Services(ui=GtkInterface(), drive=SystemDrive(), handbrake=HandBrakeCli(), dvd=LibDvdRead(),
+                    muxer=MkvMerge(), network_copy=SshCopy(), file_manager=DesktopFileManager(), movie_database=Tmdb(),
+                    clock=time.time)
 
 
 def build_parser() -> argparse.ArgumentParser:

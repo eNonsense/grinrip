@@ -413,11 +413,31 @@ Done, except the manual tests (see "Manual tests left to do"):
 - `ui/notification.py`: `QuestionNotification` sends the notification with the "Ignore" and "Rip" buttons, plus a click on its body that brings the window forward; urgency "critical", so that GNOME keeps it on screen instead of moving it to the notification list. Without a notification server, or without buttons (capability `actions`), the window stays alone. `SessionNotifications`: the real server, over the session D-Bus (Gio).
 - `ui/dialogs.py`: the rip question sends the notification (under Wayland only, `is_wanted`) and closes it once answered, from either side; the countdown is unchanged.
 
+### Step 26 bis: subtitles read from the DVD ✅ 🕐 2026-12-09 14:24
+
+Distribution builds of HandBrake place DVD subtitles at wrong times (see "Sous-titres lus sur le DVD" in the brief and the Debian note in package.md). HandBrake now encodes video and audio only; grinrip reads the subtitles from the DVD and muxes them with `mkvmerge`.
+
+- `disc/ifo.py` (pure): from `VIDEO_TS.IFO` and the title's `VTS_xx_0.IFO`: VTS number, PGC of the title, its cells (VOB and cell identifiers, start time in the film, sectors; first angle only), palette (16 YCrCb colours → RGB), picture height (576 or 480), and the DVD subtitle stream of each HandBrake subtitle track (same order as HandBrake 1.7: per active stream, Wide Screen, then Letterbox and Pan&Scan if permitted, or 4:3; duplicates once).
+- `disc/vob_subtitles.py` (pure): sector by sector, follows the navigation packs (cell, elapsed time in the cell, VOBU start PTS) and assembles the subtitle units of the wanted streams with their time in the film.
+- `disc/spu.py` (pure): commands of a subtitle unit: empty unit (tiny area, shown 0.03 s, at the start of each cell), images flagged as forced.
+- `disc/dvd_read.py`: reading of the title's sectors through libdvdread (`ctypes`), which decrypts with libdvdcss, with progress and cancellation (`DvdReader` service).
+- `encoding/vobsub.py` (pure): `.idx` text and `.sub` data (MPEG-PS packs) of a track.
+- `encoding/mux.py`: `mkvmerge` command (pure) and run (`Muxer` service): film encoded by HandBrake, plus one VobSub track per kept subtitle track, with name, language, default and forced flags.
+- `encoding/command.py`: `--subtitle none`; the forced subtitle search (`forced_search.py`) is unchanged.
+- `encoding/dvd_subtitles.py` (pure): DVD stream of each kept track; `.idx`/`.sub` files per track, without the empty units, with only the forced images for a "(forced)" track taken from a full one; track names (moved from `command.py`).
+- `encoding/run_jobs.py`: per title: searches (`forced_step.py`), encoding to a hidden work file (`.NAME.video.mkv`), reading of the subtitles, mux into the final file; the work file and the VobSub files are removed in every case.
+- `encoding/steps.py` (pure): steps of a title, their share of the bar and their amount of work; `encoding/title_progress.py`: bar, text and remaining time of the step in progress.
+- Progress window: the step in progress is shown ("searching for forced subtitles (French)", "encoding", "reading subtitles from the DVD"); bar: 10 % per search, 10 % for the subtitles, the rest for the encoding.
+- `encoding/estimate.py` (pure): remaining time computed by grinrip, step by step: reading steps (searches, subtitles) = title size / drive read speed (measured during these steps, 9 MB/s before any measure); encoding = speed measured since its start, applied to the following titles in proportion to their duration; unknown until the first encoding has started. The window shows the text it receives (`show_remaining`, replacing `pause_estimate`/`resume_estimate`).
+- `check`: `mkvmerge` and libdvdread among the dependencies.
+- **Test (unit):** IFO of Star Wars VI as fixtures (cells, angles, palette, streams of the 18 HandBrake tracks); synthetic sectors for the units (navigation, packets spread over several sectors, other angle skipped); empty and forced units; `.idx`/`.sub` written; `mkvmerge` command; estimate in each step; scenario with fake reader and muxer.
+- **Test (manual):** 4-minute excerpt of Star Wars VI: the subtitles match the lines (Death Star scene, from 2:26); Jabba's palace (9:15 to 24:00, trial with the same chain): forced subtitles in English and French, at the right times, like the full tracks.
+
 ## Package and tests
 
 ### Step 27: Debian package (`debian/`)
 
-- `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
+- `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `mkvtoolnix`, `libdvdread8` (or its later version), `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
 - Installation: program in `/usr/share/grinrip`, command `/usr/bin/grinrip`, menu entry and icon in `/usr/share`, service in `/usr/lib/systemd/user`, translations in `/usr/share/locale`.
 - The package enables the service for every user (`systemctl --global enable`) and disables it when it is uninstalled.
 - Removal of the `setup` command and of what only served it (`install.py`, `xfconf.py`, `volman.py`); grinrip creates the configuration file and the films folder on first use; `grinrip check` explains how to enable `libdvd-pkg`.

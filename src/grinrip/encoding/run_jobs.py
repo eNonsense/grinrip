@@ -1,104 +1,101 @@
-"""Encoding of all the chosen titles, in a single progress window.
+"""Rip of all the chosen titles, in a single progress window.
 
-For each title: search for the forced subtitles of each audio language kept
-that has no track flagged as forced on the DVD (forced_search.py), then
-encoding with the tracks thus set.
+For each title (steps.py): search for the forced subtitles of each audio
+language kept that has no flagged track on the DVD (forced_step.py), encoding
+of the video and the audio by HandBrake into a work file, reading of the
+subtitles on the DVD (dvd_subtitles.py), then mkvmerge writes the final film
+from the work file and the subtitles (mux.py).
 """
 
 import logging
-from collections.abc import Callable
-from dataclasses import replace
+import shutil
 from pathlib import Path
 
 from grinrip.config.settings import Config
+from grinrip.disc.ifo import TitleLayout
 from grinrip.encoding.command import build_command
+from grinrip.encoding.dvd_subtitles import wanted_streams, write_subtitle_files
 from grinrip.encoding.encode import EncodeProgress
-from grinrip.encoding.forced_search import search_command
+from grinrip.encoding.estimate import RemainingTime
+from grinrip.encoding.forced_step import find_forced_subtitles
 from grinrip.encoding.jobs import RipJob
-from grinrip.i18n import N_, _
-from grinrip.services import HandBrake, UserInterface
-from grinrip.tracks.langcodes import language_name
-from grinrip.tracks.selection import TrackSelection
-from grinrip.tracks.subtitles import ForcedTrack, apply_forced_search, needs_search
+from grinrip.encoding.mux import SubtitleFile, mux_command
+from grinrip.encoding.naming import partial_path
+from grinrip.encoding.steps import TitlePlan, plan_title
+from grinrip.encoding.title_progress import TitleProgress
+from grinrip.i18n import _
+from grinrip.services import Services
 
 logger = logging.getLogger("grinrip")
 
-SEARCH_SHARE = 0.1  # share of a title's progress for each search (fast: nothing is encoded)
-SEARCH_REMAINING_TEXT = N_("Time remaining: calculated as soon as encoding starts")
 
-# Progress of the title (0 to 100), text, search in progress? → False to cancel.
-TitleProgress = Callable[[float, str, bool], bool]
-
-
-def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config,
-                excerpt_seconds: int | None, log_dir: Path, ui: UserInterface, handbrake: HandBrake) -> None:
-    """Encode the titles one after the other.
-
-    During the searches, much faster than encoding, the estimate of the
-    remaining time is suspended: it would be far too optimistic.
-    """
-    preset_options = handbrake.prepare_preset(config.preset, log_dir / "preset.json")
-    log_path = log_dir / "handbrake.log"
-    with ui.progress(_("Encoding {name}").format(name=name)) as window:
-        searching = [False]
-        for done, job in enumerate(jobs):
-            def show(percent: float, text: str, search: bool, done: int = done) -> bool:
-                if search and not searching[0]:
-                    window.pause_estimate(_(SEARCH_REMAINING_TEXT))
-                elif searching[0] and not search:
-                    window.resume_estimate()
-                searching[0] = search
-                window.update((done + percent / 100) / len(jobs) * 100, text)
-                return not window.cancelled
-
-            selection = find_forced_subtitles(mount_point, job, preset_options, excerpt_seconds, log_dir, show,
-                                              handbrake)
-            share = SEARCH_SHARE * len(forced_languages(job.selection))
-
-            def on_progress(progress: EncodeProgress, job: RipJob = job, share: float = share) -> bool:
-                text = _("{label}: {percent}%").format(label=job.label, percent=f"{progress.percent:.0f}")
-                return show(share * 100 + progress.percent * (1 - share), text, False)
-
-            def command_for(output: Path, job: RipJob = job, selection: TrackSelection = selection) -> list[str]:
-                return build_command(mount_point, job.title.index, selection, preset_options,
-                                     config.encoder_preset, output, excerpt_seconds)
-
-            handbrake.encode(command_for, job.output, on_progress, log_path)
-            logger.info("Done: %s", job.output)
+def encode_jobs(mount_point: Path, name: str, jobs: list[RipJob], config: Config, excerpt_seconds: int | None,
+                log_dir: Path, services: Services) -> None:
+    """Rip the titles one after the other."""
+    layouts = [services.dvd.read_layout(mount_point, job.title.index) for job in jobs]
+    plans = [plan_title(job, layout, excerpt_seconds) for job, layout in zip(jobs, layouts)]
+    estimate = RemainingTime([step for plan in plans for step in plan.steps])
+    preset_options = services.handbrake.prepare_preset(config.preset, log_dir / "preset.json")
+    with services.ui.progress(_("Encoding {name}").format(name=name)) as window:
+        first_step = 0
+        for done, (job, layout, plan) in enumerate(zip(jobs, layouts, plans)):
+            progress = TitleProgress(window, estimate, services.clock, plan, first_step, done, len(jobs))
+            _rip_title(mount_point, job, layout, plan, config, preset_options, excerpt_seconds, log_dir, progress,
+                       services)
+            first_step += len(plan.steps)
 
 
-def forced_languages(selection: TrackSelection) -> list[str]:
-    """Languages whose forced subtitles are to be searched for, in the order of the audio tracks."""
-    return [output.source.language for output in selection.subtitles if needs_search(output)]
+def _rip_title(mount_point: Path, job: RipJob, layout: TitleLayout, plan: TitlePlan, config: Config,
+               preset_options: list[str], excerpt_seconds: int | None, log_dir: Path, progress: TitleProgress,
+               services: Services) -> None:
+    selection = find_forced_subtitles(mount_point, job, preset_options, excerpt_seconds, log_dir, progress,
+                                      services.handbrake)
+
+    def on_encode(encoding: EncodeProgress) -> bool:
+        text = _("{label}: encoding, {percent}%").format(label=job.label, percent=f"{encoding.percent:.0f}")
+        return progress.show(plan.encode_step, encoding.percent / 100, text)
+
+    def command_for(output: Path) -> list[str]:
+        return build_command(mount_point, job.title.index, selection, preset_options, config.encoder_preset,
+                             output, excerpt_seconds)
+
+    video = work_path(job.output)
+    subtitle_folder = log_dir / "subtitles"
+    try:
+        services.handbrake.encode(command_for, video, on_encode, log_dir / "handbrake.log")
+        files: list[SubtitleFile] = []
+        if selection.subtitles:
+            def on_read(fraction: float) -> bool:
+                text = _("{label}: reading the subtitles on the DVD, {percent}%").format(
+                    label=job.label, percent=f"{fraction * 100:.0f}")
+                return progress.show(plan.subtitle_step, fraction, text)
+
+            units = services.dvd.read_subtitles(mount_point, layout, wanted_streams(selection, layout),
+                                                excerpt_seconds, on_read)
+            files = write_subtitle_files(selection, layout, units, subtitle_folder)
+            progress.show(plan.subtitle_step, 1.0, _("{label}: adding the subtitles to the film").format(
+                label=job.label))
+        _write_film(video, files, job.output, log_dir, services)
+    finally:
+        video.unlink(missing_ok=True)
+        shutil.rmtree(subtitle_folder, ignore_errors=True)
+    logger.info("Done: %s", job.output)
 
 
-def find_forced_subtitles(mount_point: Path, job: RipJob, preset_options: list[str],
-                          excerpt_seconds: int | None, log_dir: Path, show: TitleProgress,
-                          handbrake: HandBrake) -> TrackSelection:
-    """Search for the forced subtitles of each audio language kept; return the tracks to encode."""
-    for output in job.selection.subtitles:
-        if output.forced and not needs_search(output):
-            logger.info("Forced subtitles (%s): DVD track %d (flagged as forced on the DVD, kept whole)",
-                        output.source.language, output.source.number)
-    found: dict[str, ForcedTrack | None] = {}
-    for position, language in enumerate(forced_languages(job.selection)):
-        audio = next(track for track in job.selection.audio if track.language == language)
-        output = log_dir / "forced_subtitle_search.mkv"
-        command = search_command(mount_point, job.title.index, audio.number, preset_options, output, excerpt_seconds)
-
-        def on_search(percent: float, position: int = position, language: str = language) -> bool:
-            text = _("{label}: searching for forced subtitles ({language}), {percent}%").format(
-                label=job.label, language=language_name(language), percent=f"{percent:.0f}")
-            return show((position + percent / 100) * SEARCH_SHARE * 100, text, True)
-
-        found[language] = handbrake.search_forced(command, output, log_dir / "handbrake.log", on_search)
-        logger.info("Forced subtitles (%s): %s", language, describe_forced(found[language]))
-    subtitles = apply_forced_search(list(job.selection.subtitles), job.title.subtitles, found)
-    return replace(job.selection, subtitles=tuple(subtitles))
+def _write_film(video: Path, subtitles: list[SubtitleFile], output: Path, log_dir: Path,
+                services: Services) -> None:
+    """The final film: the work file with the subtitles added, or the work file itself without subtitles."""
+    if not subtitles:
+        video.rename(output)
+        return
+    partial = partial_path(output)
+    try:
+        services.muxer.mux(mux_command(video, subtitles, partial), log_dir / "mkvmerge.log")
+        partial.rename(output)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
-def describe_forced(track: ForcedTrack | None) -> str:
-    if track is None:
-        return "none, no forced track"
-    kind = "images flagged as forced" if track.flagged_only else "dedicated track, kept whole"
-    return f"DVD track {track.number} ({kind})"
+def work_path(output: Path) -> Path:
+    """Film encoded by HandBrake, before the subtitles are added: hidden, next to the final file."""
+    return output.with_name(f".{output.stem}.video{output.suffix}")

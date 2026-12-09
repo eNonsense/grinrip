@@ -10,7 +10,11 @@ def remaining_text(started: float, now: float, first_percent: float, percent: fl
     """Remaining time estimate, from the speed observed since the first percentage received."""
     if percent - first_percent < 1 or now - started < 10:
         return _("Time left: estimating…")
-    seconds = (now - started) * (100 - percent) / (percent - first_percent)
+    return format_remaining((now - started) * (100 - percent) / (percent - first_percent))
+
+
+def format_remaining(seconds: float) -> str:
+    """"Time left: 1 h 05 min", rounded to the minute."""
     hours, minutes = divmod(round(seconds / 60), 60)
     if hours:
         return _("Time left: {hours} h {minutes:02d} min").format(hours=hours, minutes=minutes)

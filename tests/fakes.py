@@ -8,7 +8,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from grinrip.config.settings import TransferSettings
+from grinrip.disc.ifo import Cell, TitleLayout
 from grinrip.disc.scan import ScanResult
+from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.disc.watcher import OpticalDisc
 from grinrip.encoding.encode import EncodeProgress, ProgressCallback
 from grinrip.services import StepProgress
@@ -20,7 +22,7 @@ class FakeWindow:
     def __init__(self, text: str) -> None:
         self.text = text
         self.updates: list[tuple[float, str | None]] = []
-        self.estimate: list[str] = []
+        self.remaining: list[str] = []
         self.cancelled = False
 
     def __enter__(self) -> "FakeWindow":
@@ -32,11 +34,8 @@ class FakeWindow:
     def update(self, percent: float, text: str | None = None) -> None:
         self.updates.append((percent, text))
 
-    def pause_estimate(self, text: str) -> None:
-        self.estimate.append("pause")
-
-    def resume_estimate(self) -> None:
-        self.estimate.append("resume")
+    def show_remaining(self, text: str) -> None:
+        self.remaining.append(text)
 
 
 class FakeUi:
@@ -114,7 +113,50 @@ class FakeHandBrake:
             raise self.encode_error
         for progress in self.progress:
             on_progress(progress)
+        final_path.parent.mkdir(parents=True, exist_ok=True)
+        final_path.write_bytes(b"video")
         self.encoded.append(final_path)
+
+
+def subtitle_unit(forced: bool = False) -> bytes:
+    """Smallest DVD subtitle unit: size, offset of its control sequence, then (start of display, end)."""
+    return b"\x00\x0a\x00\x04" + b"\x00\x00\x00\x04" + (b"\x00" if forced else b"\x01") + b"\xff"
+
+
+class FakeDvdReader:
+    """The DVD read by grinrip: every HandBrake track N is DVD stream N - 1; one unit per stream by default."""
+
+    def __init__(self) -> None:
+        self.layout = TitleLayout(vts=1, cells=(Cell(1, 1, 0.0, 0, 999),), duration=3600.0, palette=(0,) * 16,
+                                  height=576, subtitle_streams=tuple(range(32)))
+        self.units: dict[int, list[SubtitleUnit]] = {}
+        self.read_error: Exception | None = None
+        self.reads: list[set[int]] = []
+
+    def read_layout(self, mount_point: Path, title: int) -> TitleLayout:
+        return self.layout
+
+    def read_subtitles(self, mount_point: Path, layout: TitleLayout, streams: set[int],
+                       stop_after: float | None, on_progress: StepProgress) -> dict[int, list[SubtitleUnit]]:
+        self.reads.append(streams)
+        if self.read_error:
+            raise self.read_error
+        on_progress(0.5)
+        return {stream: self.units.get(stream, [SubtitleUnit(1.0, subtitle_unit())]) for stream in streams}
+
+
+class FakeMuxer:
+    """mkvmerge: records the commands and writes the output file."""
+
+    def __init__(self) -> None:
+        self.commands: list[list[str]] = []
+        self.error: Exception | None = None
+
+    def mux(self, command: list[str], log_path: Path) -> None:
+        self.commands.append(command)
+        if self.error:
+            raise self.error
+        Path(command[command.index("--output") + 1]).write_bytes(b"film")
 
 
 class FakeNetworkCopy:

@@ -14,16 +14,22 @@ from grinrip.disc.scan import ScanError, parse_scan_output
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.services import Services
 from grinrip.system.logs import single_instance
+from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.tracks.subtitles import ForcedTrack
 from tests import FIXTURES
-from tests.fakes import (FakeClock, FakeDrive, FakeFileManager, FakeHandBrake, FakeMovieDatabase,
-                         FakeNetworkCopy, FakeUi)
+from tests.fakes import (FakeClock, FakeDrive, FakeDvdReader, FakeFileManager, FakeHandBrake, FakeMovieDatabase,
+                         FakeMuxer, FakeNetworkCopy, FakeUi, subtitle_unit)
 
 MOUNT = Path("/media/moi/PATH_OFTHE_DRAGON_SCN")
 
 
 def option(command: list[str], name: str) -> str:
     return command[command.index(name) + 1]
+
+
+def track_names(mux_command: list[str]) -> list[str]:
+    """Names of the subtitle tracks added by mkvmerge."""
+    return [mux_command[i + 1].removeprefix("0:") for i, arg in enumerate(mux_command) if arg == "--track-name"]
 
 
 class RipTest(unittest.TestCase):
@@ -37,12 +43,14 @@ class RipTest(unittest.TestCase):
         self.ui = FakeUi()
         self.drive = FakeDrive("PATH_OFTHE_DRAGON_SCN")
         self.handbrake = FakeHandBrake(scan)
+        self.dvd = FakeDvdReader()
+        self.muxer = FakeMuxer()
         self.network_copy = FakeNetworkCopy()
         self.file_manager = FakeFileManager()
         self.movie_database = FakeMovieDatabase()
         self.clock = FakeClock()
-        self.services = Services(ui=self.ui, drive=self.drive, handbrake=self.handbrake,
-                                 network_copy=self.network_copy, file_manager=self.file_manager,
+        self.services = Services(ui=self.ui, drive=self.drive, handbrake=self.handbrake, dvd=self.dvd,
+                                 muxer=self.muxer, network_copy=self.network_copy, file_manager=self.file_manager,
                                  movie_database=self.movie_database, clock=self.clock)
 
     def tearDown(self) -> None:
@@ -62,10 +70,13 @@ class RipTest(unittest.TestCase):
     def test_series_dvd_is_fully_ripped_then_ejected(self) -> None:
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
         self.assertEqual(self.ui.questions, [("PATH_OFTHE_DRAGON_SCN", 30, 2)])
+        films = Path(self._tmp.name) / "films"
+        self.assertEqual(sorted(p.name for p in films.iterdir()),
+                         ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])  # no work file left
         self.assertEqual([p.name for p in self.handbrake.encoded],
-                         ["PATH_OFTHE_DRAGON_SCN_E01.mkv", "PATH_OFTHE_DRAGON_SCN_E02.mkv"])
-        # Overall progress: episode 1 at 50 % → 25 %, episode 2 at 50 % → 75 %.
-        self.assertEqual(self.ui.windows[0].updates[3][1], "PATH_OFTHE_DRAGON_SCN, episode 2/2: 50%")
+                         [".PATH_OFTHE_DRAGON_SCN_E01.video.mkv", ".PATH_OFTHE_DRAGON_SCN_E02.video.mkv"])
+        self.assertEqual([option(c, "--output") for c in self.muxer.commands],
+                         [str(films / "PATH_OFTHE_DRAGON_SCN_E01.mkv.part"), str(films / "PATH_OFTHE_DRAGON_SCN_E02.mkv.part")])
         self.assertEqual(self.drive.ejected, ["/dev/sr0"])
         self.assertEqual(self.ui.errors, [])
 
@@ -73,25 +84,51 @@ class RipTest(unittest.TestCase):
         self.run_rip()
         self.assertEqual(option(self.handbrake.commands[0], "--stop-at"), "seconds:30")
 
-    def test_forced_subtitle_search_pauses_the_time_estimate(self) -> None:
+    def test_progress_shows_each_step(self) -> None:
         self.run_rip()
         window = self.ui.windows[0]
         # A single audio language (French): one search per episode, on audio track 1.
         self.assertEqual([option(command, "--audio") for command in self.handbrake.searches], ["1", "1"])
-        self.assertEqual(window.estimate, ["pause", "resume", "pause", "resume"])
-        self.assertEqual(window.updates[0][1],
-                         "PATH_OFTHE_DRAGON_SCN, episode 1/2: searching for forced subtitles (French), 50%")
-        # Search = 10 % of the title, encoding = remaining 90 %; two episodes for the whole bar.
-        self.assertEqual([round(u[0], 2) for u in window.updates], [2.5, 27.5, 52.5, 77.5])
-        self.assertEqual(window.updates[1][1], "PATH_OFTHE_DRAGON_SCN, episode 1/2: 50%")
+        label = "PATH_OFTHE_DRAGON_SCN, episode 1/2: "
+        self.assertEqual([text for _, text in window.updates[:4]], [
+            label + "searching for forced subtitles (French), 50%",
+            label + "encoding, 50%",
+            label + "reading the subtitles on the DVD, 50%",
+            label + "adding the subtitles to the film",
+        ])
+        # Search and subtitles = 10 % of the title each, encoding = 80 %; two episodes for the whole bar.
+        self.assertEqual([round(u[0], 2) for u in window.updates], [2.5, 25, 47.5, 50, 52.5, 75, 97.5, 100])
+        # The clock does not move: no speed measured, no estimate.
+        self.assertEqual(window.remaining[:2], ["Time left: calculated as soon as encoding starts",
+                                                "Time left: estimating…"])
+
+    def test_subtitles_are_read_from_the_dvd_and_added_by_mkvmerge(self) -> None:
+        self.run_rip()
+        self.assertEqual(option(self.handbrake.commands[0], "--subtitle"), "none")
+        self.assertEqual(self.dvd.reads, [{0}, {0}])  # French track 1 = DVD stream 0
+        self.assertEqual(track_names(self.muxer.commands[0]), ["French"])  # search found nothing: no forced
+        self.assertIn("Subtitles French: 1 read from the DVD (stream 0)", self.journal())
+
+    def test_forced_track_keeps_only_flagged_images(self) -> None:
+        self.handbrake.forced_found = ForcedTrack(number=1, flagged_only=True)
+        self.dvd.units[0] = [SubtitleUnit(1.0, subtitle_unit()), SubtitleUnit(5.0, subtitle_unit(forced=True))]
+        self.run_rip()
+        self.assertEqual(track_names(self.muxer.commands[0]), ["French", "French (forced)"])
+        self.assertIn("Subtitles French: 2 read from the DVD", self.journal())
+        self.assertIn("Subtitles French (forced): 1 read from the DVD", self.journal())
+
+    def test_subtitle_read_failure_removes_the_work_file(self) -> None:
+        self.dvd.read_error = EncodeError("Read error on the DVD (sector 12).")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertEqual(list((Path(self._tmp.name) / "films").iterdir()), [])
+        self.assertIn("Read error on the DVD", self.error_message())
 
     def test_forced_track_found_by_the_search_is_encoded(self) -> None:
         self.handbrake.forced_found = ForcedTrack(number=1, flagged_only=False)
         self.run_rip()
-        command = self.handbrake.commands[0]
-        self.assertEqual(option(command, "--subtitle"), "1,1")
-        self.assertEqual(option(command, "--subname"), "French,French (forced)")
-        self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))  # whole dedicated track
+        command = self.muxer.commands[0]
+        self.assertEqual(track_names(command), ["French", "French (forced)"])
+        self.assertIn("Subtitles French (forced): 1 read from the DVD", self.journal())  # whole dedicated track
         self.assertIn("Forced subtitles (fr): DVD track 1 (dedicated track, kept whole)", self.journal())
 
     def test_forced_tracks_flagged_on_the_dvd_are_not_searched(self) -> None:
@@ -99,16 +136,15 @@ class RipTest(unittest.TestCase):
             (FIXTURES / "scan_star_wars_episode_vi.txt").read_text(encoding="utf-8"))
         self.run_rip()
         self.assertEqual(self.handbrake.searches, [])
-        command = self.handbrake.commands[0]
-        self.assertEqual(option(command, "--subtitle"), "3,1,15,17")
-        self.assertEqual(option(command, "--subname"), "French,English,English (forced),French (forced)")
-        self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))
+        self.assertEqual(self.dvd.reads, [{2, 0, 14, 16}])  # HandBrake tracks 3, 1, 15, 17
+        self.assertEqual(track_names(self.muxer.commands[0]),
+                         ["French", "English", "English (forced)", "French (forced)"])
         self.assertIn("Forced subtitles (fr): DVD track 17 (flagged as forced on the DVD, kept whole)",
                       self.journal())
 
     def test_no_forced_track_when_the_search_finds_nothing(self) -> None:
         self.run_rip()
-        self.assertNotIn("(forced)", option(self.handbrake.commands[0], "--subname"))
+        self.assertNotIn("French (forced)", track_names(self.muxer.commands[0]))
 
     def test_journal(self) -> None:
         self.run_rip()

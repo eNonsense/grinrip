@@ -53,20 +53,11 @@ class BuildCommandTest(unittest.TestCase):
         self.assertEqual(option(command, "--mixdown"), "stereo,stereo")
         self.assertEqual(option(command, "--aencoder"), "av_aac,av_aac")
 
-    def test_subtitles_never_burned_forced_of_vo_by_default(self) -> None:
+    def test_no_subtitles_from_handbrake(self) -> None:
+        """grinrip reads them from the DVD (dvd_subtitles.py): HandBrake would place them at wrong times."""
         command = build_command(MOUNT, 1, self.selection, PRESET, "veryfast", OUTPUT)
-        self.assertEqual(option(command, "--subtitle"), "2,4,6,9")
-        self.assertEqual(option(command, "--subname"), "French,English (SDH),Korean (forced),French (forced)")
-        self.assertIn("--subtitle-burned=none", command)
-        # Positions in the --subtitle list, not DVD track numbers; the dedicated track is kept whole.
-        self.assertIn("--subtitle-forced=3", command)
-        self.assertIn("--subtitle-default=3", command)
-
-    def test_no_default_without_forced_vo(self) -> None:
-        selection = TrackSelection(self.selection.audio, self.selection.subtitles[:2])
-        command = build_command(MOUNT, 1, selection, PRESET, "veryfast", OUTPUT)
-        self.assertIn("--subtitle-default=none", command)
-        self.assertFalse(any(arg.startswith("--subtitle-forced") for arg in command))
+        self.assertEqual(option(command, "--subtitle"), "none")
+        self.assertFalse(any(arg.startswith(("--subname", "--subtitle-")) for arg in command))
 
     def test_no_tracks(self) -> None:
         command = build_command(MOUNT, 1, TrackSelection((), ()), PRESET, "veryfast", OUTPUT)

@@ -5,7 +5,7 @@ Usage: python3 progress_window.py TITLE TEXT
 Reads its standard input, one command per line:
   "42.5"         percentage of the bar (0 to 100);
   "# some text"  text shown under the bar;
-  "~ some text"  suspends the remaining time estimate and shows this text in its place;
+  "~ some text"  shows this remaining time (computed by grinrip) instead of the window's own estimate;
   "~"            resumes the estimate, computed from the next percentage.
 End of input: the window closes (code 0). "Cancel" or closing the window,
 after confirmation: code 3 (distinct from code 1 of a Python crash).
