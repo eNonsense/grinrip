@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# VNC windows on the grinrip test VMs (libvirt session of the test host, SSH alias grinrip-test).
+# VNC windows on the grinrip test VMs (libvirt session of the test host, SSH alias grinrip-test),
+# used by the skills grinrip-vm-vnc-connect, -disconnect and -select-sessions (.claude/skills).
 #   vnc.sh connect [VM…]     one window per running VM (or per VM named), reopened 10 s after a loss
 #   vnc.sh disconnect [VM…]  closes the windows and tunnels of these VMs (all by default)
 #   vnc.sh select-sessions   ticks, in a window, the running VMs to stay connected to
@@ -11,7 +12,7 @@ VIRSH="virsh -c qemu:///session"
 RETRY=10                       # seconds between two attempts
 BASE_PORT=15900                # local ports: the first free from 15900
 STATE=${XDG_RUNTIME_DIR:-/tmp}/grinrip-vm-vnc
-SKILL_DIR=$(cd "$(dirname "$0")" && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd)
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 -o LogLevel=ERROR)
 
 log() { echo "$(date +%T) [$1] $2" >>"$STATE/$1.log"; }
@@ -22,7 +23,7 @@ show_waiting() {
     local vm=$1
     echo "$(date +%T) : $2" >"$STATE/$vm.status"
     if [ -z "$waiting" ] || ! kill -0 "$waiting" 2>/dev/null; then
-        python3 "$SKILL_DIR/waiting.py" "$vm" "$RETRY" "$STATE/$vm.status" >>"$STATE/$vm.log" 2>&1 &
+        python3 "$HERE/waiting.py" "$vm" "$RETRY" "$STATE/$vm.status" >>"$STATE/$vm.log" 2>&1 &
         waiting=$!
     fi
 }
@@ -147,7 +148,7 @@ select_sessions() {
         echo "Cannot list the VMs on $HOST." >&2; exit 1; }
     connected=$(supervised)
     [ -n "$running$connected" ] || { echo "No VM running on $HOST, no connection open."; return; }
-    chosen=$(python3 "$SKILL_DIR/select.py" "$(echo $running)" "$(echo $connected)") || {
+    chosen=$(python3 "$HERE/select.py" "$(echo $running)" "$(echo $connected)") || {
         echo "Selection cancelled: nothing changed."; return; }
     for vm in $connected; do
         echo "$chosen" | grep -qx "$vm" || to_close+=("$vm")
