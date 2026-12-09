@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# The user service is enabled above (dh_installsystemduser) for the next
+# logins; it also starts (first installation) or restarts (upgrade) in the
+# graphical sessions open now.
+if [ "$1" = configure ] && [ -z "${DPKG_ROOT:-}" ]; then
+    if [ -z "$2" ]; then
+        /usr/share/grinrip/user-sessions.sh start || true
+    else
+        /usr/share/grinrip/user-sessions.sh restart || true
+    fi
+fi

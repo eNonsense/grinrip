@@ -254,7 +254,7 @@ Order of the steps: first the foundation (conventions, reorganization, dependenc
 
 Manual checks of finished code that could not be run yet. Remove an entry once it passes; the step is then marked done.
 
-- **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` if setup was used there before, then `tools/install-user-service.sh`, then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
+- **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` from v0.9.0 (`git checkout v0.9.0`) if setup was used there before, then `tools/install-user-service.sh` (or the package, step 30), then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
 - **Step 26, notification of the rip question and title bars**:
   - Checked on 2026-12-09 under GNOME (this development PC, Wayland), by a script without clicks: the notification is sent with "Ignorer" and "Ripper" and the "critical" urgency, and it is closed when the window is answered ("Oui", "Non") and when the countdown ends; the rip question has the GTK title bar with the Grinrip icon under GNOME, and none drawn by grinrip with `XDG_CURRENT_DESKTOP=XFCE`; the progress window opens and closes normally with both.
   - Left, under GNOME, by hand: `python3 src/grinrip.py demo-ui`, then "Ripper" and "Ignorer" in the notification answer and close the window; a click on the notification body brings the window forward (activation token); the notification stays on screen until answered. This also covers the GNOME check planned at step 31.
@@ -319,7 +319,7 @@ src/grinrip/
 │   ├── deps.py, check.py dependencies, check command
 │   ├── logs.py           log, single instance
 │   ├── desktop.py        menu entry, detached launch of the editor
-│   └── install.py, xfconf.py, volman.py   setup command (until step 28)
+│   └── (install.py, xfconf.py, volman.py: setup command, removed at step 28)
 └── ui/                 GTK 3 interface
     ├── interaction.py    rip question, progress, error (formerly ui.py)
     ├── dialogs.py        GTK windows
@@ -462,7 +462,7 @@ Done:
 - Found: two tests of the default videos folder depended on the French `user-dirs.dirs` of the development PC (now a temporary home, plus tests of `videos_folder()`); the SVG loader of GdkPixbuf (`librsvg2-common`) is missing from minimal systems (icon); the real package of libdvdread is `libdvdread8t64` everywhere (`deps.py` changed).
 - First build of the four images: about 30 minutes (downloads); then cached: a complete run takes about 15 seconds. A 404 of the Ubuntu security mirror can make a build fail: run it again later.
 
-### Step 28: Debian package (`debian/`)
+### Step 28: Debian package (`debian/`) ✅ 🕐 2026-12-09 17:55
 
 - `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `librsvg2-common` (SVG loader of GdkPixbuf, for the icon; found missing at step 27), `handbrake-cli`, `mkvtoolnix`, `libdvdread8t64` (real name on the four distributions, found at step 27: `libdvdread8` is only a virtual name), `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
 - Installation: program in `/usr/share/grinrip`, command `/usr/bin/grinrip`, menu entry and icon in `/usr/share`, service in `/usr/lib/systemd/user`, translations in `/usr/share/locale`.
@@ -471,6 +471,14 @@ Done:
 - Version number `1.0.0`.
 - **Test:** `dpkg-buildpackage` produces `grinrip_1.0.0_all.deb`; `lintian` reports no error.
 
+Done:
+- License GPL-3.0-or-later (`LICENSE`, `debian/copyright`).
+- `debian/`: native package (`3.0 (native)`), debhelper 13 with `dh-python`. The program goes to `/usr/share/grinrip` as is (no `setup.py`, `debian/grinrip.install`), `/usr/bin/grinrip` is a link to `grinrip.py`, whose shebang `dh_python3` sets to `/usr/bin/python3` (byte-compiled at installation). Built by `debian/rules` in `debian/build`: the `.mo` files (`msgfmt`) and the menu entry, translated into every `po/*.po` (`tools/menu-entry.py`, `system/desktop.py`). The user service is `debian/grinrip.user.service`, a link to `data/grinrip.service`: `dh_installsystemduser` enables it for every user (`deb-systemd-helper --user enable`) and disables it on purge. The tests do not run during the build (GTK, external tools): they run in the containers.
+- `Depends` lists `libdvdread8t64 | libdvdread8` (the latter for older systems) and `librsvg2-common`; `tests/test_package.py` checks that every package of `deps.py` is in `Depends` or `Recommends` and that the changelog version is `__version__` (now `1.0.0`).
+- `setup` removed with `install.py`, `xfconf.py`, `volman.py`; `desktop.py` keeps the editor launch. The configuration file is created when `grinrip watch` starts (first login after the installation); the films folder already was at the first rip. PCs set up with `setup` run `setup --undo` from v0.9.0 (README).
+- Built in the Debian 13 container: `lintian --pedantic` gives no error, one warning (`no-manual-page` for `/usr/bin/grinrip`) and two notes (`desktop-entry-lacks-keywords-entry`, `repeated-path-segment` for `/usr/share/grinrip/grinrip/`).
+- The service also starts right away in the graphical sessions open at installation, without a new login: `data/user-sessions.sh` (installed in `/usr/share/grinrip`), called by `debian/grinrip.postinst` (`start` after the first installation, `restart` after an upgrade) and `debian/grinrip.prerm` (`stop` before the removal), acts on the systemd of each user with an x11 or wayland session (`systemctl --user --machine=<user>@`). It starts the service only where it is enabled and where the user's systemd knows the display (`DISPLAY` or `WAYLAND_DISPLAY`), and says so in apt's output; otherwise "grinrip will start at the next login". Never fails the installation. Tested with fake `loginctl` and `systemctl` (`tests/test_user_sessions.py`); installed and removed in the Debian 13 container (no session: the fallback message). To check in real sessions at steps 30 and 31, Xfce included.
+
 ### Step 29: package in the containers
 
 - The script of step 27 also builds the package in each container, checks it with `lintian`, installs it with `apt install ./grinrip_*.deb` (dependencies resolved by `apt`, in a container without them) and runs `grinrip check` and the unit tests.
@@ -478,7 +486,7 @@ Done:
 
 ### Step 30: validation on the development PC
 
-- On the development PC: `grinrip.py setup --undo` (former thunar-volman setting and menu entry removed), then installation of the package.
+- On the development PC: `python3 src/grinrip.py setup --undo` from v0.9.0 (`git checkout v0.9.0`; former thunar-volman setting and menu entry removed), `tools/install-user-service.sh --remove` if the service was installed from the sources, then installation of the package.
 - Complete rips of real DVDs, including those of step 13 still to do: Deadpool (forced subtitles in a dedicated track, to check while watching), protected DVDs, series DVDs.
 - **Test:** the installed package rips real DVDs end to end on the development PC.
 

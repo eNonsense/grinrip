@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:32+0100\n"
+"POT-Creation-Date: 2026-12-09 17:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,61 +18,51 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/grinrip/cli.py:45
+#: src/grinrip/cli.py:43
 msgid "Automatic ripping of video DVDs with HandBrakeCLI."
 msgstr ""
 
-#: src/grinrip/cli.py:52
+#: src/grinrip/cli.py:50
 msgid "configuration file (default: ~/.grinrip_config)"
 msgstr ""
 
-#: src/grinrip/cli.py:54
+#: src/grinrip/cli.py:52
 msgid "command"
 msgstr ""
 
-#: src/grinrip/cli.py:56
+#: src/grinrip/cli.py:54
 msgid "check the dependencies"
 msgstr ""
 
-#: src/grinrip/cli.py:57
+#: src/grinrip/cli.py:55
 msgid "edit the configuration in a window"
 msgstr ""
 
-#: src/grinrip/cli.py:59
-msgid "install and configure grinrip"
-msgstr ""
-
-#: src/grinrip/cli.py:63
-msgid ""
-"remove the menu entry and restore the thunar-volman configuration from "
-"before the installation"
-msgstr ""
-
-#: src/grinrip/cli.py:66
+#: src/grinrip/cli.py:57
 msgid "rip the mounted DVD"
 msgstr ""
 
-#: src/grinrip/cli.py:67 src/grinrip/cli.py:74
+#: src/grinrip/cli.py:58 src/grinrip/cli.py:65
 msgid "mount point of the DVD"
 msgstr ""
 
-#: src/grinrip/cli.py:68
+#: src/grinrip/cli.py:59
 msgid "SECONDS"
 msgstr ""
 
-#: src/grinrip/cli.py:69
+#: src/grinrip/cli.py:60
 msgid "encode only the beginning of each title (for testing)"
 msgstr ""
 
-#: src/grinrip/cli.py:71
+#: src/grinrip/cli.py:62
 msgid "start the rip when a video DVD is inserted (run by the user service)"
 msgstr ""
 
-#: src/grinrip/cli.py:73
+#: src/grinrip/cli.py:64
 msgid "scan the DVD and show its tracks (diagnosis)"
 msgstr ""
 
-#: src/grinrip/cli.py:78
+#: src/grinrip/cli.py:69
 msgid "timeout of the rip question, in seconds"
 msgstr ""
 
@@ -677,7 +667,7 @@ msgstr ""
 msgid "To install what is missing:"
 msgstr ""
 
-#: src/grinrip/system/check.py:40 src/grinrip/system/install.py:57
+#: src/grinrip/system/check.py:40
 #, python-brace-format
 msgid "Invalid configuration: {error}"
 msgstr ""
@@ -689,7 +679,7 @@ msgstr ""
 
 #: src/grinrip/system/check.py:45
 #, python-brace-format
-msgid "Configuration: {path} missing, default values (created by \"setup\")."
+msgid "Configuration: {path} missing, default values."
 msgstr ""
 
 #: src/grinrip/system/check.py:52
@@ -746,107 +736,12 @@ msgstr ""
 msgid "network disk check"
 msgstr ""
 
-#: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:22
+#: src/grinrip/system/desktop.py:18 src/grinrip/ui/config_window.py:22
 msgid "Grinrip – Configuration"
 msgstr ""
 
-#: src/grinrip/system/desktop.py:36
+#: src/grinrip/system/desktop.py:19
 msgid "Set up the automatic ripping of DVDs"
-msgstr ""
-
-#: src/grinrip/system/install.py:33
-#, python-brace-format
-msgid "{question} Cannot answer here (no interactive terminal):"
-msgstr ""
-
-#: src/grinrip/system/install.py:34
-msgid "run the command yourself in a terminal, then run setup again."
-msgstr ""
-
-#: src/grinrip/system/install.py:37
-#, python-brace-format
-msgid "{question} [y/N] "
-msgstr ""
-
-#: src/grinrip/system/install.py:51
-#, python-brace-format
-msgid "Configuration created: {path}"
-msgstr ""
-
-#: src/grinrip/system/install.py:53
-#, python-brace-format
-msgid "Existing configuration kept: {path}"
-msgstr ""
-
-#: src/grinrip/system/install.py:64
-#, python-brace-format
-msgid "Destination folder: {path}"
-msgstr ""
-
-#: src/grinrip/system/install.py:66
-#, python-brace-format
-msgid "Applications menu: \"Grinrip – Configuration\" ({path})"
-msgstr ""
-
-#: src/grinrip/system/install.py:67
-#, python-brace-format
-msgid ""
-"Installation finished. To start grinrip when a video DVD is inserted, "
-"install the user service: {command}"
-msgstr ""
-
-#: src/grinrip/system/install.py:76
-msgid "Entry \"Grinrip – Configuration\" removed from the applications menu."
-msgstr ""
-
-#: src/grinrip/system/install.py:80
-#, python-brace-format
-msgid "Cannot restore: {error}."
-msgstr ""
-
-#: src/grinrip/system/install.py:82
-msgid "Original automatic launch settings restored."
-msgstr ""
-
-#: src/grinrip/system/install.py:83
-msgid "No backup: nothing to restore."
-msgstr ""
-
-#: src/grinrip/system/install.py:90
-msgid "Dependencies: everything is in place."
-msgstr ""
-
-#: src/grinrip/system/install.py:92
-#, python-brace-format
-msgid "Missing dependencies: {names}"
-msgstr ""
-
-#: src/grinrip/system/install.py:95
-msgid "Run this command now?"
-msgstr ""
-
-#: src/grinrip/system/install.py:96
-msgid "Dependencies not installed; run setup again afterwards."
-msgstr ""
-
-#: src/grinrip/system/install.py:101
-#, python-brace-format
-msgid "Still missing: {name} ({hint})"
-msgstr ""
-
-#: src/grinrip/system/install.py:103
-#, python-brace-format
-msgid "Still missing: {name}"
-msgstr ""
-
-#: src/grinrip/system/xfconf.py:35
-#, python-brace-format
-msgid "cannot write {channel} {property}"
-msgstr ""
-
-#: src/grinrip/system/xfconf.py:40
-#, python-brace-format
-msgid "cannot delete {channel} {property}"
 msgstr ""
 
 #: src/grinrip/tracks/langcodes.py:39

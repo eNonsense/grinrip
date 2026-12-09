@@ -1,6 +1,6 @@
 # Grinrip
 
-Automatic video DVD ripping on Linux Mint (Xfce), with HandBrakeCLI.
+Automatic video DVD ripping on Linux, with HandBrakeCLI.
 
 Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right audio and subtitle tracks, ejects the disc, then copies the file to a network disk if you asked for it.
 
@@ -26,43 +26,58 @@ grinrip speaks English and French: its windows, messages, configuration file com
 
 ## Installation
 
-Requirements: Linux Mint with Xfce and Python 3.12. No pip package is needed.
+Supported systems: Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13, with GNOME, Cinnamon, Xfce, KDE Plasma or MATE.
 
 ```bash
-python3 src/grinrip.py check   # checks the dependencies and gives the apt command for the missing ones
-python3 src/grinrip.py setup   # installs what is missing, creates ~/.grinrip_config and the menu entry
-tools/install-user-service.sh  # starts grinrip when a video DVD is inserted (user service)
+sudo apt install ./grinrip_1.0.0_all.deb   # installs grinrip and its dependencies
 ```
 
-`setup` asks for confirmation before any `sudo` command. `tools/install-user-service.sh --remove` stops and removes the user service; its log: `journalctl --user -u grinrip`.
+grinrip starts right away in the open desktop sessions (apt says "grinrip started for <user>"), and by itself at each login: insert a video DVD. If apt says "grinrip will start at the next login" instead, log out and in again. The settings are in the applications menu ("Grinrip – Configuration"); the configuration file `~/.grinrip_config` is created at the first login.
 
-Before version 1, `setup` had thunar-volman start grinrip. On a PC set up this way, restore the previous thunar-volman setting before installing the user service, otherwise both start grinrip. This also removes the menu entry:
+Reading protected (commercial) DVDs needs libdvdcss, which distributions cannot ship ready-made: the `libdvd-pkg` package (recommended, in Debian's `contrib` section) downloads and builds it. If `grinrip check` reports it missing:
 
 ```bash
-python3 src/grinrip.py setup --undo
+sudo apt install libdvd-pkg
+sudo dpkg-reconfigure libdvd-pkg
 ```
 
-The dependencies: `handbrake-cli`, `libdvd-pkg` (reading protected DVDs), `python3-gi` and `gir1.2-gtk-3.0` (GTK windows), `eject`, `udisks2` (DVD insertion), and `openssh-client` or `rsync` if network copy is enabled.
+`grinrip check` checks the dependencies and the configuration. The user service's log: `journalctl --user -u grinrip`. To stop grinrip from starting by itself for your account: `systemctl --user disable grinrip`.
+
+### Building the package
+
+```bash
+sudo apt install build-essential debhelper dh-python gettext
+dpkg-buildpackage -us -uc -b   # gives ../grinrip_1.0.0_all.deb
+```
+
+### From the sources, without the package
+
+For development: `python3 src/grinrip.py <command>`, Python 3.12 or later, the dependencies listed by `python3 src/grinrip.py check`. `tools/install-user-service.sh` installs the user service from the sources (`--remove` removes it).
+
+A PC set up with the `setup` command of version 0 had thunar-volman start grinrip, and has a menu entry in `~/.local/share`: remove both once, from version 0.9.0, before installing the package, otherwise grinrip starts twice:
+
+```bash
+git checkout v0.9.0 && python3 src/grinrip.py setup --undo && git checkout -
+```
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `grinrip.py check` | Check the dependencies and the configuration. |
-| `grinrip.py config` | Edit the configuration in a window. |
-| `grinrip.py setup [--undo]` | Install, or uninstall (menu entry, thunar-volman setting from before version 1). |
-| `grinrip.py watch` | Wait for video DVDs and start `rip` for each one (this is what the user service runs). |
-| `grinrip.py rip <mount point>` | Rip the mounted DVD. |
-| `grinrip.py rip <mount point> --extrait 60` | Encode only the first 60 seconds of each title, as a test. |
-| `grinrip.py scan <mount point>` | Show the DVD's titles and tracks, without encoding anything. |
+| `grinrip check` | Check the dependencies and the configuration. |
+| `grinrip config` | Edit the configuration in a window. |
+| `grinrip watch` | Wait for video DVDs and start `rip` for each one (this is what the user service runs). |
+| `grinrip rip <mount point>` | Rip the mounted DVD. |
+| `grinrip rip <mount point> --extrait 60` | Encode only the first 60 seconds of each title, as a test. |
+| `grinrip scan <mount point>` | Show the DVD's titles and tracks, without encoding anything. |
 
-All of them accept `--config FILE` to use a file other than `~/.grinrip_config`.
+All of them accept `--config FILE` to use a file other than `~/.grinrip_config`. From the sources, replace `grinrip` with `python3 src/grinrip.py`.
 
 ## Configuration
 
-The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip.py config` command, or with the "Edit configuration" button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
+The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip config` command, or with the "Edit configuration" button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
 
-The `~/.grinrip_config` file (INI format) is created by `setup` with its default values and comments. It is never overwritten. A deleted setting goes back to its default value; an unknown setting, for example a typo, causes a clear error.
+The `~/.grinrip_config` file (INI format) is created at the first login after the installation, with its default values and comments. It is never overwritten. A deleted setting goes back to its default value; an unknown setting, for example a typo, causes a clear error.
 
 | Section | Setting | Default | Purpose |
 |---|---|---|---|

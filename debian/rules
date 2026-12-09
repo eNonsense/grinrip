@@ -1,0 +1,27 @@
+#!/usr/bin/make -f
+# grinrip is pure Python run from /usr/share/grinrip, without setup.py: the
+# files are installed by debian/grinrip.install, /usr/bin/grinrip is a link
+# (debian/grinrip.links), dh_python3 fixes the shebang and byte-compiles.
+# Generated files go to debian/build (removed by debian/clean).
+
+%:
+	dh $@ --with python3
+
+# Translations (.mo) and translated menu entry. The user service is
+# debian/grinrip.user.service, a link to data/grinrip.service.
+override_dh_auto_build:
+	for po in po/*.po; do \
+	    dir=debian/build/locale/$$(basename $$po .po)/LC_MESSAGES; \
+	    mkdir -p $$dir && msgfmt --check -o $$dir/grinrip.mo $$po || exit 1; \
+	done
+	python3 tools/menu-entry.py debian/build/grinrip-config.desktop
+
+# The tests need GTK and the external tools: they run in the containers
+# (tests/containers/run.sh), not during the build.
+override_dh_auto_test:
+
+override_dh_install:
+	dh_install -X__pycache__ -X.pyc
+
+override_dh_python3:
+	dh_python3 --shebang=/usr/bin/python3 usr/share/grinrip

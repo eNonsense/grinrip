@@ -15,6 +15,7 @@ from pathlib import Path
 
 from gi.repository import GLib
 
+from grinrip.config.settings import ensure_config_file
 from grinrip.disc.drive import SystemDrive
 from grinrip.disc.udisks import Udisks
 from grinrip.disc.watcher import Watcher
@@ -45,6 +46,8 @@ class RipProcess:
 
 def run_watch(config_path: Path) -> int:
     _log_to_stderr()
+    if ensure_config_file(config_path):  # first session after the installation
+        logger.info("Configuration created with the default values: %s", config_path)
     try:
         udisks = Udisks()
     except GLib.Error as error:

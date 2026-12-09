@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 *.mkv
 *.mkv.part
+# Debian package build
+debian/build/
+debian/grinrip/
+debian/.debhelper/
+debian/files
+debian/*.substvars
+debian/*.debhelper.log
+debian/debhelper-build-stamp

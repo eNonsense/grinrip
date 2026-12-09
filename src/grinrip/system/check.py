@@ -42,7 +42,7 @@ def _check_config(config_path: Path, out: Callable[[str], None]) -> Config | Non
     if config_path.exists():
         out(_("Configuration: {path}").format(path=config_path))
     else:
-        out(_("Configuration: {path} missing, default values (created by \"setup\").").format(path=config_path))
+        out(_("Configuration: {path} missing, default values.").format(path=config_path))
     return config
 
 

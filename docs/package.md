@@ -28,7 +28,8 @@ Build a `.deb` package that installs grinrip and its dependencies.
 
 - The package is published as a downloadable `.deb` file, installed with `apt install ./grinrip.deb`. There is no APT repository for now.
 - The `setup` command is removed (with `setup --undo`): the package does its work. apt installs the dependencies; the package installs the menu entry and the icon system-wide (`/usr/share`) and enables the automatic launch (see "Automatic launch"); grinrip creates the configuration file and the destination folder on first use. `grinrip check` stays, to diagnose an installation.
-- On the development PC, run `grinrip.py setup --undo` once before installing the package: it restores the former thunar-volman setting and removes the menu entry installed in `~/.local/share`.
+- On a PC set up with `setup` before version 1, run `python3 src/grinrip.py setup --undo` once from version 0.9.0 (`git checkout v0.9.0`) before installing the package: it restores the former thunar-volman setting and removes the menu entry installed in `~/.local/share`.
+- The configuration file is created with its default values when the user service first starts (`grinrip watch`, at the first login after the installation); the films folder, at the first rip.
 - libdvdcss, needed to read protected DVDs, cannot be a hard dependency: it comes through `libdvd-pkg` (Debian contrib), which is a recommended dependency. `grinrip check` explains how to enable it.
 - Subtitles: the distributions build HandBrake against the system FFmpeg, without the patch HandBrake applies to its own copy ("dvdsubdec: use pts of initial packet"); DVD subtitles then lose their timestamps (placed 3 s after the previous one). Not fixed in any Debian version (1.6 to 1.11) nor in FFmpeg. Flatpak builds of HandBrake are ruled out: grinrip must work with the distribution packages. grinrip therefore reads the subtitles from the DVD itself and muxes them with `mkvmerge`: dependencies `mkvtoolnix` and `libdvdread8t64` (already pulled in by `handbrake-cli`, called through Python's `ctypes`). See "Sous-titres lus sur le DVD" in the brief.
 
@@ -89,7 +90,7 @@ Two features depended on Thunar, the Xfce file manager, in the proof of concept;
 
 The proof of concept was started by thunar-volman, which only exists under Xfce. Since step 24, grinrip is started by a small systemd user service (`grinrip watch`) that watches DVD insertions through udisks (D-Bus), mounts the disc if the desktop does not, and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed. The service starts with `graphical-session.target`, which GNOME and KDE start; whether Xfce does is to be checked (step 30), otherwise an autostart entry will start the service.
 
-The package enables this service for every user (`systemctl --global enable`): grinrip works from the next login, with no setup. Each user can disable it.
+The package enables this service for every user (`systemctl --global enable`): grinrip works from the next login, with no setup, and starts right away in the graphical sessions already open, when their systemd knows the display (`data/user-sessions.sh`, run by the package scripts). Each user can disable it.
 
 ### Graphical toolkits
 

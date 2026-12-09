@@ -21,9 +21,7 @@ from grinrip.i18n import _
 from grinrip.rip import run_rip as rip_command
 from grinrip.services import Services
 from grinrip.system.check import run_check as check_command
-from grinrip.system.install import run_setup as setup_command
 from grinrip.system.file_manager import DesktopFileManager
-from grinrip.system.install import run_undo as undo_command
 from grinrip.tracks.tmdb import Tmdb
 from grinrip.ui.config_window import run_config_editor
 from grinrip.ui.demo import run_demo
@@ -56,13 +54,6 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("check", help=_("check the dependencies"))
     commands.add_parser("config", help=_("edit the configuration in a window"))
 
-    setup = commands.add_parser("setup", help=_("install and configure grinrip"))
-    setup.add_argument(
-        "--undo",
-        action="store_true",
-        help=_("remove the menu entry and restore the thunar-volman configuration from before the installation"),
-    )
-
     rip = commands.add_parser("rip", help=_("rip the mounted DVD"))
     rip.add_argument("mount_point", type=Path, help=_("mount point of the DVD"))
     rip.add_argument("--extrait", type=int, metavar=_("SECONDS"),
@@ -88,10 +79,6 @@ def run_config(args: argparse.Namespace) -> int:
     return run_config_editor(args.config)
 
 
-def run_setup(args: argparse.Namespace) -> int:
-    return undo_command() if args.undo else setup_command(args.config)
-
-
 def run_rip(args: argparse.Namespace) -> int:
     return rip_command(args.mount_point, args.config, real_services(), args.extrait)
 
@@ -111,7 +98,6 @@ def run_demo_ui(args: argparse.Namespace) -> int:
 COMMANDS = {
     "check": run_check,
     "config": run_config,
-    "setup": run_setup,
     "rip": run_rip,
     "watch": run_watch,
     "scan": run_scan_report,

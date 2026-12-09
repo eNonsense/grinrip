@@ -24,7 +24,7 @@ Automatic DVD ripping on Linux. Version 0 (proof of concept) runs on Linux Mint 
 - External tools of the rip (windows, drive, HandBrakeCLI, network copy, file manager, TMDb, clock): the scenario calls them only through the interfaces in `services.py`; `cli.py` assembles the real implementations, the tests use those in `tests/fakes.py`. A new external tool follows the same path.
 - Logic modules (`config/settings.py`, `tracks/language.py`, `tracks/selection.py`, `encoding/naming.py`…) make no external call, so that they can be tested without a DVD.
 - Never overwrite an existing `~/.grinrip_config`: only the configuration editor changes it, on "Save", in place (`config/writer.py`, after a backup). Never run `sudo` without the user's confirmation.
-- The `setup` command (and `system/install.py`, `system/xfconf.py`, `system/volman.py`) is only used until the Debian package (step 28), which replaces it: do not extend it any more.
+- Installation: the Debian package (`debian/`, built with `dpkg-buildpackage`), which replaced the `setup` command at step 28. A dependency added to `system/deps.py` is also added to `debian/control` (`tests/test_package.py` checks it). From the sources, without the package: `tools/install-user-service.sh`.
 
 ## Branches and versions
 

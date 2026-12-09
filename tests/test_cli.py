@@ -16,9 +16,9 @@ class ParserTest(unittest.TestCase):
         self.assertIsNone(args.extrait)
         self.assertEqual(build_parser().parse_args(["rip", "/media/dvd", "--extrait", "60"]).extrait, 60)
 
-    def test_setup_undo_flag(self) -> None:
-        self.assertTrue(build_parser().parse_args(["setup", "--undo"]).undo)
-        self.assertFalse(build_parser().parse_args(["setup"]).undo)
+    def test_setup_is_gone(self) -> None:  # replaced by the Debian package
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            build_parser().parse_args(["setup"])
 
     def test_command_is_mandatory(self) -> None:
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):

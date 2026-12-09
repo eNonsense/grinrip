@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+# Stops the user service in the open sessions before its files go away.
+if [ "$1" = remove ] && [ -z "${DPKG_ROOT:-}" ]; then
+    /usr/share/grinrip/user-sessions.sh stop || true
+fi
+
+#DEBHELPER#

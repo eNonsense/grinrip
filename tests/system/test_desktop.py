@@ -1,4 +1,4 @@
-"""Tests of the menu entry and of the editor launch (desktop.py), in a temporary home folder."""
+"""Tests of the menu entry of the package and of the editor launch (desktop.py)."""
 
 import sys
 import tempfile
@@ -7,6 +7,8 @@ from pathlib import Path
 
 from grinrip.config.settings import default_config_path
 from grinrip.system import desktop
+
+PO_DIR = Path(__file__).resolve().parents[2] / "po"
 
 
 class EntryTest(unittest.TestCase):
@@ -17,25 +19,21 @@ class EntryTest(unittest.TestCase):
     def test_other_config_is_passed(self) -> None:
         self.assertEqual(desktop.editor_command(Path("/autre/config"))[2:], ["--config", "/autre/config", "config"])
 
-    def test_desktop_file(self) -> None:
-        lines = desktop.desktop_entry_text(Path("/mes réglages/100%.conf")).splitlines()
-        self.assertEqual(lines[0], "[Desktop Entry]")
+    def test_menu_entry_of_the_package(self) -> None:
+        lines = desktop.menu_entry_text(PO_DIR).splitlines()
+        self.assertEqual(lines[:2], ["[Desktop Entry]", "Type=Application"])
         self.assertIn("Name=Grinrip – Configuration", lines)
+        self.assertIn("Name[fr]=Grinrip – Configuration", lines)
+        self.assertIn("Comment=Set up the automatic ripping of DVDs", lines)
+        self.assertIn("Comment[fr]=Régler le rip automatique des DVD", lines)
+        self.assertIn("Exec=grinrip config", lines)
         self.assertIn("Icon=grinrip", lines)
         self.assertIn("Terminal=false", lines)
-        exec_line = next(line for line in lines if line.startswith("Exec="))
-        self.assertTrue(exec_line.endswith(' --config "/mes réglages/100%%.conf" config'))
 
-    def test_install_then_remove(self) -> None:
+    def test_menu_entry_without_translation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            home = Path(tmp)
-            entry = desktop.install_menu_entry(default_config_path(), home)
-            self.assertEqual(entry, home / ".local/share/applications/grinrip-config.desktop")
-            self.assertEqual(desktop.icon_file(home).read_bytes(), desktop.ICON_PATH.read_bytes())
-            desktop.install_menu_entry(default_config_path(), home)  # a second time: no error
-            self.assertTrue(desktop.remove_menu_entry(home))
-            self.assertFalse(entry.exists() or desktop.icon_file(home).exists())
-            self.assertFalse(desktop.remove_menu_entry(home))
+            text = desktop.menu_entry_text(Path(tmp))
+        self.assertNotIn("[fr]", text)
 
     def test_editor_is_started_apart(self) -> None:
         started: list[list[str]] = []

@@ -1,1 +1,1 @@
-"""The system: dependencies, log, menu entry, installation (setup)."""
+"""The system: dependencies, log, desktop (menu entry, detached programs, file manager)."""

@@ -1,0 +1,37 @@
+Source: grinrip
+Section: video
+Priority: optional
+Maintainer: Vincent Tournebise <3153978+TitoVince35@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), dh-python, python3, gettext
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/eNonsense/grinrip
+Vcs-Browser: https://github.com/eNonsense/grinrip
+Vcs-Git: https://github.com/eNonsense/grinrip.git -b develop
+
+Package: grinrip
+Architecture: all
+Depends: ${misc:Depends},
+         ${python3:Depends},
+         python3 (>= 3.12),
+         python3-gi,
+         gir1.2-gtk-3.0,
+         librsvg2-common,
+         handbrake-cli,
+         mkvtoolnix,
+         libdvdread8t64 | libdvdread8,
+         udisks2,
+         eject,
+         openssh-client
+Recommends: libdvd-pkg, rsync
+Description: automatic ripping of video DVDs
+ When a video DVD is inserted, grinrip offers to rip it, encodes the film to
+ MKV with HandBrakeCLI, keeping the original language and the dubbing
+ language, their subtitles, the subtitles for the deaf and hard of hearing
+ and the forced subtitles, ejects the disc, then copies the film to a
+ network disk if asked to.
+ .
+ A user service, started with the desktop session, watches the DVD drive.
+ The settings are edited in the "Grinrip – Configuration" window of the
+ applications menu. Reading protected (commercial) DVDs needs libdvdcss,
+ from the libdvd-pkg package.
