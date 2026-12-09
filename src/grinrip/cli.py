@@ -13,6 +13,7 @@ from grinrip.config.settings import default_config_path
 from grinrip.delivery.ssh_copy import SshCopy
 from grinrip.disc.drive import SystemDrive
 from grinrip.disc.report import run_scan
+from grinrip.disc.watch import run_watch as watch_command
 from grinrip.encoding.handbrake import HandBrakeCli
 from grinrip.i18n import _
 from grinrip.rip import run_rip as rip_command
@@ -63,6 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
     rip.add_argument("--extrait", type=int, metavar=_("SECONDS"),
                      help=_("encode only the beginning of each title (for testing)"))
 
+    commands.add_parser("watch", help=_("start the rip when a video DVD is inserted (run by the user service)"))
+
     scan = commands.add_parser("scan", help=_("scan the DVD and show its tracks (diagnosis)"))
     scan.add_argument("mount_point", type=Path, help=_("mount point of the DVD"))
 
@@ -89,6 +92,10 @@ def run_rip(args: argparse.Namespace) -> int:
     return rip_command(args.mount_point, args.config, real_services(), args.extrait)
 
 
+def run_watch(args: argparse.Namespace) -> int:
+    return watch_command(args.config)
+
+
 def run_scan_report(args: argparse.Namespace) -> int:
     return run_scan(args.mount_point, args.config)
 
@@ -102,6 +109,7 @@ COMMANDS = {
     "config": run_config,
     "setup": run_setup,
     "rip": run_rip,
+    "watch": run_watch,
     "scan": run_scan_report,
     "demo-ui": run_demo_ui,
 }

@@ -1,7 +1,7 @@
 """Memory of the last "No": a refused DVD is not offered again right away.
 
 Some drives "reload" a protected DVD while reading it: the system unmounts it
-then mounts it again, and thunar-volman starts grinrip again as for a new disc.
+then mounts it again, and the user service starts grinrip again (watcher.py).
 Without this memory, the rip question would come back right after "No".
 """
 

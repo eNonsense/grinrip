@@ -85,7 +85,7 @@ Two features currently depend on Thunar, the Xfce file manager:
 
 ### Automatic launch
 
-Today, grinrip is started by thunar-volman, which only exists under Xfce. It will instead be started by a small systemd user service that watches DVD insertions through udisks (D-Bus) and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed.
+The proof of concept was started by thunar-volman, which only exists under Xfce. Since step 24, grinrip is started by a small systemd user service (`grinrip watch`) that watches DVD insertions through udisks (D-Bus), mounts the disc if the desktop does not, and launches grinrip in the user's session. The same mechanism works on every desktop, Xfce included, so thunar-volman is no longer needed. The service starts with `graphical-session.target`, which GNOME and KDE start; whether Xfce does is to be checked (step 29), otherwise an autostart entry will start the service.
 
 The package enables this service for every user (`systemctl --global enable`): grinrip works from the next login, with no setup. Each user can disable it.
 

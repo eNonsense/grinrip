@@ -1,4 +1,10 @@
-"""Setup command: configuration, dependencies, automatic launch, destination folder, menu."""
+"""Setup command: configuration, dependencies, destination folder, menu.
+
+Since step 24, the launch on insertion of a DVD comes from the user service
+(watch command, tools/install-user-service.sh), no longer from thunar-volman:
+setup no longer configures it, and setup --undo restores the thunar-volman
+settings of a former installation.
+"""
 
 import subprocess
 import sys
@@ -11,6 +17,8 @@ from grinrip.system import volman
 from grinrip.system.deps import find_missing, install_command, required_dependencies
 from grinrip.system.desktop import ENTRY_POINT, install_menu_entry, remove_menu_entry
 from grinrip.system.xfconf import Xfconf, XfconfError
+
+SERVICE_INSTALLER = ENTRY_POINT.parents[1] / "tools" / "install-user-service.sh"
 
 EXIT_OK = 0
 EXIT_INCOMPLETE = 1
@@ -36,8 +44,6 @@ def run_setup(
     out: Output = print,
     ask: Callable[[str], bool] = ask_yes_no,
     run: Callable[[list[str]], int] = subprocess.call,
-    xfconf: Xfconf | None = None,
-    backup_path: Path | None = None,
     home: Path | None = None,
 ) -> int:
     """Install grinrip step by step; stop at the first step that fails."""
@@ -54,18 +60,12 @@ def run_setup(
     if not _install_dependencies(required_dependencies(config), out, ask, run):
         return EXIT_INCOMPLETE
 
-    try:
-        _configure_volman(xfconf or Xfconf(), backup_path or volman.default_backup_path(), out)
-    except XfconfError as error:
-        out(_("Cannot set up the automatic launch: {error}.").format(error=error))
-        out(_("The setup command must be run from the Xfce session."))
-        return EXIT_INCOMPLETE
-
     config.destination.mkdir(parents=True, exist_ok=True)
     out(_("Destination folder: {path}").format(path=config.destination))
     entry = install_menu_entry(config_path, home)
     out(_("Applications menu: \"Grinrip – Configuration\" ({path})").format(path=entry))
-    out(_("Installation finished: grinrip will start when a video DVD is inserted."))
+    out(_("Installation finished. To start grinrip when a video DVD is inserted, install the user service: {command}")
+        .format(command=SERVICE_INSTALLER))
     return EXIT_OK
 
 
@@ -103,14 +103,3 @@ def _install_dependencies(dependencies, out: Output, ask, run) -> bool:
             out(_("Still missing: {name}").format(name=dependency.name))
     return not still_missing
 
-
-def _configure_volman(xfconf: Xfconf, backup_path: Path, out: Output) -> None:
-    settings = volman.wanted_settings(ENTRY_POINT)
-    if volman.is_configured(xfconf, settings):
-        out(_("Automatic launch: already configured."))
-        return
-    previous = xfconf.get("thunar-volman", "/autoplay-video-cds/command")
-    volman.apply(xfconf, settings, backup_path)
-    out(_("Automatic launch configured: {command}").format(command=volman.rip_command(ENTRY_POINT)))
-    if previous:
-        out("  " + _("(previous command saved: {command}; \"setup --undo\" to restore it)").format(command=previous))

@@ -1,0 +1,18 @@
+# systemd user service: starts grinrip when a video DVD is inserted.
+# Installed by the Debian package; on the development PC, by
+# tools/install-user-service.sh, which replaces /usr/bin/grinrip with the sources.
+[Unit]
+Description=Grinrip: rip the video DVDs when they are inserted
+Documentation=https://github.com/eNonsense/grinrip
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/grinrip watch
+Restart=on-failure
+RestartSec=5
+# A rip in progress keeps running if the watcher restarts.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

@@ -4,38 +4,38 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 00:43+0100\n"
+"POT-Creation-Date: 2026-12-09 01:09+0100\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/grinrip/cli.py:40
+#: src/grinrip/cli.py:41
 msgid "Automatic ripping of video DVDs with HandBrakeCLI."
 msgstr "Rip automatique de DVD vidéo avec HandBrakeCLI."
 
-#: src/grinrip/cli.py:47
+#: src/grinrip/cli.py:48
 msgid "configuration file (default: ~/.grinrip_config)"
 msgstr "fichier de configuration (par défaut : ~/.grinrip_config)"
 
-#: src/grinrip/cli.py:49
+#: src/grinrip/cli.py:50
 msgid "command"
 msgstr "commande"
 
-#: src/grinrip/cli.py:51
+#: src/grinrip/cli.py:52
 msgid "check the dependencies"
 msgstr "vérifier les dépendances"
 
-#: src/grinrip/cli.py:52
+#: src/grinrip/cli.py:53
 msgid "edit the configuration in a window"
 msgstr "modifier la configuration dans une fenêtre"
 
-#: src/grinrip/cli.py:54
+#: src/grinrip/cli.py:55
 msgid "install and configure grinrip"
 msgstr "installer et configurer grinrip"
 
-#: src/grinrip/cli.py:58
+#: src/grinrip/cli.py:59
 msgid ""
 "remove the menu entry and restore the thunar-volman configuration from "
 "before the installation"
@@ -43,27 +43,31 @@ msgstr ""
 "retirer l'entrée de menu et restaurer la configuration de thunar-volman "
 "d'avant l'installation"
 
-#: src/grinrip/cli.py:61
+#: src/grinrip/cli.py:62
 msgid "rip the mounted DVD"
 msgstr "ripper le DVD monté"
 
-#: src/grinrip/cli.py:62 src/grinrip/cli.py:67
+#: src/grinrip/cli.py:63 src/grinrip/cli.py:70
 msgid "mount point of the DVD"
 msgstr "point de montage du DVD"
 
-#: src/grinrip/cli.py:63
+#: src/grinrip/cli.py:64
 msgid "SECONDS"
 msgstr "SECONDES"
 
-#: src/grinrip/cli.py:64
+#: src/grinrip/cli.py:65
 msgid "encode only the beginning of each title (for testing)"
 msgstr "n'encoder que le début de chaque titre (pour tester)"
 
-#: src/grinrip/cli.py:66
+#: src/grinrip/cli.py:67
+msgid "start the rip when a video DVD is inserted (run by the user service)"
+msgstr "lancer le rip à l'insertion d'un DVD vidéo (utilisé par le service utilisateur)"
+
+#: src/grinrip/cli.py:69
 msgid "scan the DVD and show its tracks (diagnosis)"
 msgstr "analyser le DVD et afficher ses pistes (diagnostic)"
 
-#: src/grinrip/cli.py:71
+#: src/grinrip/cli.py:74
 msgid "timeout of the rip question, in seconds"
 msgstr "délai de la question, en secondes"
 
@@ -367,8 +371,8 @@ msgstr ""
 #: src/grinrip/config/template.py:72
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
-"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
-"ssh/config."
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans "
+"~/.ssh/config."
 
 #: src/grinrip/config/template.py:73
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
@@ -676,7 +680,7 @@ msgstr "Tout est en place."
 msgid "To install what is missing:"
 msgstr "Pour installer ce qui manque :"
 
-#: src/grinrip/system/check.py:40 src/grinrip/system/install.py:51
+#: src/grinrip/system/check.py:40 src/grinrip/system/install.py:57
 #, python-brace-format
 msgid "Invalid configuration: {error}"
 msgstr "Configuration invalide : {error}"
@@ -722,85 +726,76 @@ msgid "DVD ejection"
 msgstr "éjection du DVD"
 
 #: src/grinrip/system/deps.py:41
-msgid "automatic launch setup"
-msgstr "réglage du lancement automatique"
-
-#: src/grinrip/system/deps.py:42
 msgid "launch when a DVD is inserted"
 msgstr "lancement à l'insertion du DVD"
 
-#: src/grinrip/system/deps.py:47 src/grinrip/system/deps.py:51
-#: src/grinrip/system/deps.py:54
+#: src/grinrip/system/deps.py:46 src/grinrip/system/deps.py:50
+#: src/grinrip/system/deps.py:53
 msgid "copy to the network disk"
 msgstr "copie vers le disque réseau"
 
-#: src/grinrip/system/deps.py:48
+#: src/grinrip/system/deps.py:47
 msgid "connection to the network disk"
 msgstr "connexion au disque réseau"
 
-#: src/grinrip/system/deps.py:52
+#: src/grinrip/system/deps.py:51
 msgid "network disk check"
 msgstr "vérification du disque réseau"
 
-#: src/grinrip/system/deps.py:57
+#: src/grinrip/system/deps.py:56
 msgid "opening the films folder"
 msgstr "ouverture du dossier des films"
 
-#: src/grinrip/system/desktop.py:30 src/grinrip/ui/config_window.py:21
+#: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:21
 msgid "Grinrip – Configuration"
 msgstr "Grinrip – Configuration"
 
-#: src/grinrip/system/desktop.py:31
+#: src/grinrip/system/desktop.py:36
 msgid "Set up the automatic ripping of DVDs"
 msgstr "Régler le rip automatique des DVD"
 
-#: src/grinrip/system/install.py:25
+#: src/grinrip/system/install.py:33
 #, python-brace-format
 msgid "{question} Cannot answer here (no interactive terminal):"
 msgstr "{question} Impossible de répondre ici (pas de terminal interactif) :"
 
-#: src/grinrip/system/install.py:26
+#: src/grinrip/system/install.py:34
 msgid "run the command yourself in a terminal, then run setup again."
 msgstr "lancer la commande vous-même dans un terminal, puis relancer setup."
 
-#: src/grinrip/system/install.py:29
+#: src/grinrip/system/install.py:37
 #, python-brace-format
 msgid "{question} [y/N] "
 msgstr "{question} [o/N] "
 
-#: src/grinrip/system/install.py:45
+#: src/grinrip/system/install.py:51
 #, python-brace-format
 msgid "Configuration created: {path}"
 msgstr "Configuration créée : {path}"
 
-#: src/grinrip/system/install.py:47
+#: src/grinrip/system/install.py:53
 #, python-brace-format
 msgid "Existing configuration kept: {path}"
 msgstr "Configuration existante conservée : {path}"
 
-#: src/grinrip/system/install.py:60
-#, python-brace-format
-msgid "Cannot set up the automatic launch: {error}."
-msgstr "Réglage du lancement automatique impossible : {error}."
-
-#: src/grinrip/system/install.py:61
-msgid "The setup command must be run from the Xfce session."
-msgstr "La commande setup doit être lancée depuis la session Xfce."
-
-#: src/grinrip/system/install.py:65
+#: src/grinrip/system/install.py:64
 #, python-brace-format
 msgid "Destination folder: {path}"
 msgstr "Dossier de destination : {path}"
 
-#: src/grinrip/system/install.py:67
+#: src/grinrip/system/install.py:66
 #, python-brace-format
 msgid "Applications menu: \"Grinrip – Configuration\" ({path})"
 msgstr "Menu des applications : « Grinrip – Configuration » ({path})"
 
-#: src/grinrip/system/install.py:68
-msgid "Installation finished: grinrip will start when a video DVD is inserted."
+#: src/grinrip/system/install.py:67
+#, python-brace-format
+msgid ""
+"Installation finished. To start grinrip when a video DVD is inserted, "
+"install the user service: {command}"
 msgstr ""
-"Installation terminée : grinrip se lancera à l'insertion d'un DVD vidéo."
+"Installation terminée. Pour lancer grinrip à l'insertion d'un DVD vidéo, "
+"installez le service utilisateur : {command}"
 
 #: src/grinrip/system/install.py:76
 msgid "Entry \"Grinrip – Configuration\" removed from the applications menu."
@@ -845,22 +840,6 @@ msgstr "Toujours manquant : {name} ({hint})"
 #, python-brace-format
 msgid "Still missing: {name}"
 msgstr "Toujours manquant : {name}"
-
-#: src/grinrip/system/install.py:110
-msgid "Automatic launch: already configured."
-msgstr "Lancement automatique : déjà configuré."
-
-#: src/grinrip/system/install.py:114
-#, python-brace-format
-msgid "Automatic launch configured: {command}"
-msgstr "Lancement automatique configuré : {command}"
-
-#: src/grinrip/system/install.py:116
-#, python-brace-format
-msgid "(previous command saved: {command}; \"setup --undo\" to restore it)"
-msgstr ""
-"(commande précédente sauvegardée : {command} ; « setup --undo » pour la "
-"restaurer)"
 
 #: src/grinrip/system/xfconf.py:35
 #, python-brace-format

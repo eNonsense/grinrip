@@ -3,7 +3,8 @@
 rip.py and the modules it calls know only these interfaces: cli.py gives them
 the real implementations (HandBrakeCLI, GTK, ssh…), the tests give them fake
 implementations. Changing a tool or the graphical library therefore only
-touches its implementation.
+touches its implementation. The watch command (watcher.py) follows the same
+rule for udisks and for the launch of the rips (DiscMonitor, RipLauncher).
 """
 
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from typing import Protocol
 
 from grinrip.config.settings import TransferSettings
 from grinrip.disc.scan import ScanResult
+from grinrip.disc.watcher import OpticalDisc
 from grinrip.encoding.encode import ProgressCallback
 from grinrip.tracks.subtitles import ForcedTrack
 from grinrip.tracks.tmdb import TmdbMatch
@@ -82,6 +84,20 @@ class MovieDatabase(Protocol):
 
 
 Clock = Callable[[], float]  # current time, in seconds (time.time)
+
+
+class DiscMonitor(Protocol):
+    """The optical discs in the drives, as the system reports them (udisks), for the watch command."""
+
+    def optical_discs(self) -> list[OpticalDisc]: ...
+    def mount(self, key: str) -> None: ...
+
+
+class RipLauncher(Protocol):
+    """Starts the rip of a mounted DVD in a separate process, for the watch command."""
+
+    def launch(self, mount_point: Path) -> None: ...
+    def is_running(self) -> bool: ...
 
 
 @dataclass(frozen=True)

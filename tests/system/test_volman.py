@@ -1,7 +1,6 @@
-"""Tests of the xfconf access (xfconf.py) and of the automatic launch (volman.py)."""
+"""Tests of the xfconf access (xfconf.py) and of the restore of thunar-volman (volman.py)."""
 
 import json
-import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,9 +9,9 @@ from grinrip.system import volman
 from grinrip.system.xfconf import Xfconf, XfconfError
 from tests.system.fake_xfconf import FakeXfconfQuery
 
-ENTRY = Path("/opt/mes scripts/src/grinrip.py")
 COMMAND_KEY = ("thunar-volman", "/autoplay-video-cds/command")
 ENABLED_KEY = ("thunar-volman", "/autoplay-video-cds/enabled")
+MANAGEMENT_KEY = ("thunar", "/misc-volume-management")
 
 
 class XfconfTest(unittest.TestCase):
@@ -33,36 +32,26 @@ class VolmanTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.backup = Path(self._tmp.name) / "state" / "backup.json"
-        # Starting state observed on the PC: VLC on insertion of a video DVD.
-        self.query = FakeXfconfQuery({COMMAND_KEY: "vlc /dev/sr0", ENABLED_KEY: "false"})
+        # State left by a former setup; before it, VLC played the video DVDs.
+        self.query = FakeXfconfQuery({COMMAND_KEY: "python3 grinrip.py rip %m", ENABLED_KEY: "true",
+                                      MANAGEMENT_KEY: "true"})
         self.xfconf = Xfconf(self.query)
-        self.settings = volman.wanted_settings(ENTRY)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_rip_command_quotes_paths_with_spaces(self) -> None:
-        words = shlex.split(volman.rip_command(ENTRY))
-        self.assertEqual(words[1:], [str(ENTRY), "rip", "%m"])
-
-    def test_apply_sets_everything_and_saves_originals(self) -> None:
-        self.assertFalse(volman.is_configured(self.xfconf, self.settings))
-        volman.apply(self.xfconf, self.settings, self.backup)
-        self.assertTrue(volman.is_configured(self.xfconf, self.settings))
-        saved = {(s["channel"], s["prop"]): s["value"] for s in json.loads(self.backup.read_text())}
-        self.assertEqual(saved[COMMAND_KEY], "vlc /dev/sr0")
-        self.assertIsNone(saved[("thunar", "/misc-volume-management")])
-
-    def test_second_apply_keeps_original_backup(self) -> None:
-        volman.apply(self.xfconf, self.settings, self.backup)
-        volman.apply(self.xfconf, self.settings, self.backup)
-        self.assertIn("vlc /dev/sr0", self.backup.read_text())
+    def save_backup(self) -> None:
+        saved = [{"channel": COMMAND_KEY[0], "prop": COMMAND_KEY[1], "value_type": "string", "value": "vlc /dev/sr0"},
+                 {"channel": ENABLED_KEY[0], "prop": ENABLED_KEY[1], "value_type": "bool", "value": "false"},
+                 {"channel": MANAGEMENT_KEY[0], "prop": MANAGEMENT_KEY[1], "value_type": "bool", "value": None}]
+        self.backup.parent.mkdir(parents=True)
+        self.backup.write_text(json.dumps(saved), encoding="utf-8")
 
     def test_restore_brings_back_original_state(self) -> None:
-        original = dict(self.query.values)
-        volman.apply(self.xfconf, self.settings, self.backup)
+        self.save_backup()
         self.assertTrue(volman.restore(self.xfconf, self.backup))
-        self.assertEqual(self.query.values, original)  # properties absent at first are deleted
+        # properties absent at first are deleted
+        self.assertEqual(self.query.values, {COMMAND_KEY: "vlc /dev/sr0", ENABLED_KEY: "false"})
         self.assertFalse(self.backup.exists())
 
     def test_restore_without_backup(self) -> None:

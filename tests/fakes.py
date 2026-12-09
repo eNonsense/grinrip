@@ -9,6 +9,7 @@ from pathlib import Path
 
 from grinrip.config.settings import TransferSettings
 from grinrip.disc.scan import ScanResult
+from grinrip.disc.watcher import OpticalDisc
 from grinrip.encoding.encode import EncodeProgress, ProgressCallback
 from grinrip.services import StepProgress
 from grinrip.tracks.subtitles import ForcedTrack
@@ -164,3 +165,34 @@ class FakeClock:
 
     def __call__(self) -> float:
         return self.now
+
+
+class FakeDiscMonitor:
+    """udisks: the test sets `discs`; a mount request is recorded, and only done if `mounts_work`."""
+
+    def __init__(self) -> None:
+        self.discs: list[OpticalDisc] = []
+        self.mount_requests: list[str] = []
+        self.mounts_work = True
+
+    def optical_discs(self) -> list[OpticalDisc]:
+        return list(self.discs)
+
+    def mount(self, key: str) -> None:
+        self.mount_requests.append(key)
+        if self.mounts_work:
+            self.discs = [OpticalDisc(d.key, d.device, d.has_filesystem, Path("/media/user") / Path(d.device).name)
+                          if d.key == key else d for d in self.discs]
+
+
+class FakeRipLauncher:
+    def __init__(self) -> None:
+        self.launched: list[Path] = []
+        self.running = False
+
+    def launch(self, mount_point: Path) -> None:
+        self.launched.append(mount_point)
+        self.running = True
+
+    def is_running(self) -> bool:
+        return self.running

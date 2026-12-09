@@ -7,6 +7,8 @@ import unittest
 
 from grinrip import services
 from grinrip.cli import real_services
+from grinrip.disc.udisks import Udisks
+from grinrip.disc.watch import RipProcess
 from tests import fakes
 
 INTERFACES = {
@@ -50,6 +52,12 @@ class ServicesTest(unittest.TestCase):
     def test_fake_implementations_follow_their_interface(self) -> None:
         for interface, fake in INTERFACES.values():
             self.check_implementation(fake, interface)
+
+    def test_watch_implementations_follow_their_interface(self) -> None:
+        for implementation in (Udisks, fakes.FakeDiscMonitor):
+            self.check_implementation(implementation, services.DiscMonitor)
+        for implementation in (RipProcess, fakes.FakeRipLauncher):
+            self.check_implementation(implementation, services.RipLauncher)
 
 
 if __name__ == "__main__":

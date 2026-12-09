@@ -6,7 +6,7 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 
 ## How it works
 
-1. **DVD insertion.** The Xfce volume manager (thunar-volman) starts grinrip. An audio CD or a data disc is ignored.
+1. **DVD insertion.** A user service (`grinrip watch`), started with the desktop session, sees the disc through udisks, mounts it if the desktop does not, and starts grinrip. An audio CD or a data disc is ignored, and so is a disc already in the drive when the session opens.
 2. **Rip question.** A window asks "Do you want to rip it?", with a countdown. With no answer after 30 seconds, the rip starts; "No" stops everything.
 3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
 4. **Original language.** It is looked up on TMDb from the DVD name, or worked out from the disc's tracks if there is no TMDb key.
@@ -30,16 +30,19 @@ Requirements: Linux Mint with Xfce and Python 3.12. No pip package is needed.
 
 ```bash
 python3 src/grinrip.py check   # checks the dependencies and gives the apt command for the missing ones
-python3 src/grinrip.py setup   # installs what is missing, configures thunar-volman, creates ~/.grinrip_config and the menu entry
+python3 src/grinrip.py setup   # installs what is missing, creates ~/.grinrip_config and the menu entry
+tools/install-user-service.sh  # starts grinrip when a video DVD is inserted (user service)
 ```
 
-`setup` asks for confirmation before any `sudo` command and keeps the previous thunar-volman setting. To restore it and remove the menu entry:
+`setup` asks for confirmation before any `sudo` command. `tools/install-user-service.sh --remove` stops and removes the user service; its log: `journalctl --user -u grinrip`.
+
+Before version 1, `setup` had thunar-volman start grinrip. On a PC set up this way, restore the previous thunar-volman setting before installing the user service, otherwise both start grinrip. This also removes the menu entry:
 
 ```bash
 python3 src/grinrip.py setup --undo
 ```
 
-The dependencies: `handbrake-cli`, `libdvd-pkg` (reading protected DVDs), `python3-gi` and `gir1.2-gtk-3.0` (GTK windows), `eject`, `xfconf`, `thunar-volman`, and `openssh-client` or `rsync` if network copy is enabled.
+The dependencies: `handbrake-cli`, `libdvd-pkg` (reading protected DVDs), `python3-gi` and `gir1.2-gtk-3.0` (GTK windows), `eject`, `udisks2` (DVD insertion), and `openssh-client` or `rsync` if network copy is enabled.
 
 ## Commands
 
@@ -47,8 +50,9 @@ The dependencies: `handbrake-cli`, `libdvd-pkg` (reading protected DVDs), `pytho
 |---|---|
 | `grinrip.py check` | Check the dependencies and the configuration. |
 | `grinrip.py config` | Edit the configuration in a window. |
-| `grinrip.py setup [--undo]` | Install, or uninstall (menu entry, previous thunar-volman setting). |
-| `grinrip.py rip <mount point>` | Rip the mounted DVD (this is what thunar-volman runs). |
+| `grinrip.py setup [--undo]` | Install, or uninstall (menu entry, thunar-volman setting from before version 1). |
+| `grinrip.py watch` | Wait for video DVDs and start `rip` for each one (this is what the user service runs). |
+| `grinrip.py rip <mount point>` | Rip the mounted DVD. |
 | `grinrip.py rip <mount point> --extrait 60` | Encode only the first 60 seconds of each title, as a test. |
 | `grinrip.py scan <mount point>` | Show the DVD's titles and tracks, without encoding anything. |
 

@@ -18,10 +18,15 @@ DESKTOP_FILE_NAME = "grinrip-config.desktop"
 ICON_NAME = "grinrip"
 
 
-def editor_command(config_path: Path) -> list[str]:
-    """Command that opens the configuration editor; --config only if it differs from the usual file."""
+def grinrip_command(config_path: Path, *arguments: str) -> list[str]:
+    """Command that runs grinrip with these arguments; --config only if it differs from the usual file."""
     option = [] if config_path == default_config_path() else ["--config", str(config_path)]
-    return [sys.executable, str(ENTRY_POINT), *option, "config"]
+    return [sys.executable, str(ENTRY_POINT), *option, *arguments]
+
+
+def editor_command(config_path: Path) -> list[str]:
+    """Command that opens the configuration editor."""
+    return grinrip_command(config_path, "config")
 
 
 def desktop_entry_text(config_path: Path) -> str:

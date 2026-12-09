@@ -1,5 +1,6 @@
 """Tests of the setup command (install.py), without touching the real system."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,28 +38,21 @@ class SetupTest(unittest.TestCase):
 
         with mock.patch.object(install, "find_missing", side_effect=missing):
             return install.run_setup(
-                self.config, out=self.lines.append, ask=lambda question: answer, run=run,
-                xfconf=Xfconf(self.query), backup_path=self.backup, home=self.home,
+                self.config, out=self.lines.append, ask=lambda question: answer, run=run, home=self.home,
             )
 
     def test_full_setup(self) -> None:
         self.assertEqual(self.setup([[]]), install.EXIT_OK)
         self.assertTrue(self.destination.is_dir())
-        command = self.query.values[("thunar-volman", "/autoplay-video-cds/command")]
-        self.assertIn("grinrip.py", command)
-        self.assertTrue(self.backup.exists())
         self.assertEqual(self.commands, [])
         entry = desktop.applications_dir(self.home) / desktop.DESKTOP_FILE_NAME
         self.assertIn("Name=Grinrip – Configuration", entry.read_text(encoding="utf-8"))
         self.assertTrue(desktop.icon_file(self.home).exists())
 
-    def test_second_setup_changes_nothing(self) -> None:
+    def test_thunar_volman_is_no_longer_configured(self) -> None:
         self.setup([[]])
-        writes = len(self.query.calls)
-        self.lines.clear()
-        self.assertEqual(self.setup([[]]), install.EXIT_OK)
-        self.assertIn("Automatic launch: already configured.", self.lines)
-        self.assertTrue(all("-s" not in call for call in self.query.calls[writes:]))
+        self.assertEqual(self.query.calls, [])
+        self.assertIn("install-user-service.sh", self.lines[-1])
 
     def test_creates_missing_config(self) -> None:
         self.config.unlink()
@@ -66,10 +60,10 @@ class SetupTest(unittest.TestCase):
             self.setup([[]])  # do not create ~/Vidéos/grinrip
         self.assertTrue(self.config.exists())
 
-    def test_refused_install_stops_before_xfconf(self) -> None:
+    def test_refused_install_stops(self) -> None:
         self.assertEqual(self.setup([[HANDBRAKE]], answer=False), install.EXIT_INCOMPLETE)
         self.assertEqual(self.commands, [])
-        self.assertEqual(self.query.calls, [])
+        self.assertFalse(self.destination.exists())
 
     def test_accepted_install_runs_apt_then_continues(self) -> None:
         self.assertEqual(self.setup([[HANDBRAKE], []]), install.EXIT_OK)
@@ -77,7 +71,7 @@ class SetupTest(unittest.TestCase):
 
     def test_failed_install_stops(self) -> None:
         self.assertEqual(self.setup([[HANDBRAKE]], apt_code=100), install.EXIT_INCOMPLETE)
-        self.assertEqual(self.query.calls, [])
+        self.assertFalse(self.destination.exists())
 
     def test_invalid_config_stops(self) -> None:
         self.config.write_text("[general]\ndialog_timeout = vingt\n", encoding="utf-8")
@@ -85,6 +79,10 @@ class SetupTest(unittest.TestCase):
 
     def test_undo(self) -> None:
         self.setup([[]])
+        # Backup left by a setup from before step 24, which configured thunar-volman.
+        self.query.values[("thunar-volman", "/autoplay-video-cds/command")] = "python3 grinrip.py rip %m"
+        self.backup.write_text(json.dumps([{"channel": "thunar-volman", "prop": "/autoplay-video-cds/command",
+                                            "value_type": "string", "value": None}]), encoding="utf-8")
         self.assertEqual(install.run_undo(Xfconf(self.query), self.backup, self.lines.append, self.home), install.EXIT_OK)
         self.assertEqual(self.query.values, {})
         self.assertFalse((desktop.applications_dir(self.home) / desktop.DESKTOP_FILE_NAME).exists())

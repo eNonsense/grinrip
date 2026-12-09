@@ -371,6 +371,13 @@ src/grinrip/
 - **Test (unit):** reaction to simulated udisks events (video DVD, audio CD, ejection, remount of the same DVD).
 - **Test (manual):** on the development PC, after `setup --undo`, the service launches grinrip when a DVD is inserted.
 
+Done, except the manual test (the development PC has no DVD drive at the moment):
+- `disc/watcher.py`: the rules, without D-Bus. Each new mount of a video DVD starts `grinrip rip`, as thunar-volman did, since `checked_scan.py` and `refusals.py` expect a launch after a drive reloads the DVD. One rip at a time: a DVD mounted during a rip starts when it ends, if still mounted. A disc already in the drive when the service starts is left alone until ejected. A disc still unmounted 3 seconds after insertion is mounted by the watcher, without asking for a password. A disc without a file system (audio CD) is ignored.
+- `disc/udisks.py`: reading of the udisks objects (Gio `DBusObjectManagerClient`, system bus) and mount request; `disc/watch.py`: `watch` command, GLib main loop, launch of the rip (`RipProcess`). Interfaces `DiscMonitor` and `RipLauncher` in `services.py`, fakes in `tests/fakes.py`.
+- `data/grinrip.service`: user service (`ExecStart=/usr/bin/grinrip watch`, `WantedBy=graphical-session.target`, `KillMode=process` so that a rip survives a restart of the watcher). On the development PC, `tools/install-user-service.sh` installs it with the path of the sources (`--remove` to remove it). Log: `journalctl --user -u grinrip`.
+- `setup` no longer configures thunar-volman; `setup --undo` still restores it. Dependencies: `udisks2` replaces `xfconf` and `thunar-volman`.
+- To check at step 29 (Xfce): Xfce may not start `graphical-session.target`, which GNOME and KDE start; if so, the package also needs an autostart entry that starts the service.
+
 ### Step 25: desktop file manager (`file_manager.py`)
 
 - Opening of the films folder with the file manager of the current desktop (`XDG_CURRENT_DESKTOP`: Nautilus, Nemo, Caja, Thunar, Dolphin), `sftp://` addresses included; failing that, the default application for folders, unless it is not a file manager (disk usage analyzer).

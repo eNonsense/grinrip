@@ -38,8 +38,7 @@ BASE_DEPENDENCIES = (
     Dependency("GTK 3", N_("grinrip's GTK windows"), "gir1.2-gtk-3.0", typelib="Gtk-3.0"),
     Dependency("lsblk", N_("DVD volume name"), "util-linux", command="lsblk"),
     Dependency("eject", N_("DVD ejection"), "eject", command="eject"),
-    Dependency("xfconf-query", N_("automatic launch setup"), "xfconf", command="xfconf-query"),
-    Dependency("thunar-volman", N_("launch when a DVD is inserted"), "thunar-volman", command="thunar-volman"),
+    Dependency("udisks", N_("launch when a DVD is inserted"), "udisks2", command="udisksctl"),
 )
 
 TRANSFER_DEPENDENCIES = {

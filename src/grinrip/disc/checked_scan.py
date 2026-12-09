@@ -1,8 +1,8 @@
 """Scan of a DVD that the drive may reload in the middle of reading.
 
 Some drives "reload" a protected DVD: the system unmounts it then mounts it
-again, and thunar-volman starts grinrip again. A scan made in the meantime
-fails or stops halfway (missing titles, wrong main film): it is discarded,
+again, and the user service starts grinrip again (watcher.py). A scan made in
+the meantime fails or stops halfway (missing titles, wrong main film): it is discarded,
 and the next launch, after the remount, does the work.
 """
 

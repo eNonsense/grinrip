@@ -1,6 +1,6 @@
 """Grinrip log and protection against two simultaneous rips.
 
-Started by thunar-volman, grinrip has no terminal: the log
+Started by the user service, grinrip has no terminal: the log
 ~/.cache/grinrip/grinrip.log is the only way to understand what happened.
 """
 
