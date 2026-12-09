@@ -20,6 +20,7 @@ from grinrip.config.settings import Config, ConfigError, load_config
 from grinrip.delivery.finish import copy_all, open_destination
 from grinrip.delivery.transfer import TransferError
 from grinrip.disc.checked_scan import DiscVanished, scan_present_disc
+from grinrip.disc.ejection import eject_disc, report_failure, report_removed_disc
 from grinrip.disc.refusals import recently_refused, remember_refusal
 from grinrip.disc.scan import ScanError
 from grinrip.disc.titles import select_titles
@@ -71,19 +72,24 @@ def _run_locked(mount_point: Path, config_path: Path, services: Services, excerp
             return EXIT_CANCELLED
         except RemoteUnreachable as error:
             logger.error("Network disk unreachable: rip abandoned.")
-            _fail(services, device, str(error), log_file, config_path)
+            report_failure(services.ui, services.drive, device, str(error), log_file, config_path)
             return EXIT_FAILED
         except DiscVanished as error:  # the DVD remount will start grinrip again
             logger.warning("The DVD disappeared during the scan (%s): stopping silently.", error)
             return EXIT_OK
         except (ConfigError, ScanError, EncodeError) as error:
+            if isinstance(error, EncodeError) and not services.drive.is_video_dvd(mount_point):
+                logger.error("Failure, the DVD was removed from the drive: %s", error)
+                report_removed_disc(services.ui, log_file)
+                return EXIT_FAILED
             logger.error("Failure: %s", error)
             fixable = config_path if isinstance(error, ConfigError) else None  # "Edit configuration" button
-            _fail(services, device, _("The rip failed: {error}").format(error=error), log_file, fixable)
+            message = _("The rip failed: {error}").format(error=error)
+            report_failure(services.ui, services.drive, device, message, log_file, fixable)
             return EXIT_FAILED
         except Exception:
             logger.exception("Unexpected error")
-            _fail(services, device, _("The rip failed: unexpected error."), log_file)
+            report_failure(services.ui, services.drive, device, _("The rip failed: unexpected error."), log_file)
             return EXIT_FAILED
 
 
@@ -114,7 +120,7 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
         logger.info("Planned encoding: %s", describe_job(job))
     encode_jobs(mount_point, film_name, jobs, config, excerpt_seconds, log_dir, services)
     if device is not None:
-        _eject(services, device)
+        eject_disc(services.drive, device)
     outputs = [job.output for job in jobs]
     copied = config.transfer.enabled and copy_all(outputs, config, log_dir, services.ui, services.network_copy)
     if config.open_destination:
@@ -137,20 +143,3 @@ def _check_remote(config: Config, config_path: Path, services: Services) -> None
             "Then insert the DVD again."
         ).format(error=error, config_path=config_path)) from error
     logger.info("Network disk reachable: %s:%s", config.transfer.host, config.transfer.remote_path)
-
-
-def _fail(services: Services, device: str | None, message: str, log_file: Path,
-          config_path: Path | None = None) -> None:
-    """Eject the DVD and explain the failure; with `config_path`, offer to open the configuration editor."""
-    ejected = device is not None and _eject(services, device)
-    text = (_("{message}\n\nThe DVD has been ejected.\nDetails: {log}") if ejected
-            else _("{message}\n\nDetails: {log}"))
-    services.ui.show_error(text.format(message=message, log=log_file), config_path)
-
-
-def _eject(services: Services, device: str) -> bool:
-    if services.drive.eject(device):
-        logger.info("DVD ejected.")
-        return True
-    logger.warning("Ejection failed: %s", device)
-    return False

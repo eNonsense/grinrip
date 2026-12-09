@@ -444,6 +444,14 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 - **Test (unit):** year and language of the TMDb search, proposed and cleaned names, episodes, scenario with a TMDb match and with a name typed by the user, answers of the question.
 - **Test (manual):** "Affreux, sales et méchants (1976)" proposed for Affreux_DVD (✅ file named so); volume name chosen in the list, then a name typed: countdown stopped, file named as chosen. ✅ Countdown stopped on opening the list (first version: on typing only), volume name returned.
 
+### Step 26 quater: DVD removed during the rip ✅ 🕐 2026-12-09 20:28
+
+The tray opened during the forced subtitle search (Le Sel de la Terre): HandBrake failed for lack of a disc, and grinrip showed "HandBrakeCLI failed while searching for forced subtitles (code 3)".
+
+- `disc/ejection.py` (moved from `rip.py`): ejection, error message after a failure, message for a DVD removed from the drive.
+- `rip.py`: after an encoding error (search, encoding, reading of the subtitles), if the DVD is no longer in the drive, "The rip stopped: the DVD was removed from the drive", without trying to eject.
+- **Test (unit):** scenario with a DVD that disappears after the scan.
+
 ## Package and tests
 
 ### Step 27: test environment in containers (`tests/containers/`) ✅ 🕐 2026-12-09 17:38

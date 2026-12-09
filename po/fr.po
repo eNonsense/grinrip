@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 18:12+0100\n"
+"POT-Creation-Date: 2026-12-09 20:28+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -374,8 +374,8 @@ msgstr ""
 #: src/grinrip/config/template.py:72
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
-"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans "
-"~/.ssh/config."
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
+"ssh/config."
 
 #: src/grinrip/config/template.py:73
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
@@ -510,6 +510,41 @@ msgid "libdvdread is missing: it is needed to read the subtitles of the DVD."
 msgstr ""
 "libdvdread est absente : elle est nécessaire pour lire les sous-titres du "
 "DVD."
+
+#: src/grinrip/disc/ejection.py:24
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"The DVD has been ejected.\n"
+"Details: {log}"
+msgstr ""
+"{message}\n"
+"\n"
+"Le DVD a été éjecté.\n"
+"Détails : {log}"
+
+#: src/grinrip/disc/ejection.py:25
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"Details: {log}"
+msgstr ""
+"{message}\n"
+"\n"
+"Détails : {log}"
+
+#: src/grinrip/disc/ejection.py:31
+#, python-brace-format
+msgid ""
+"The rip stopped: the DVD was removed from the drive.\n"
+"\n"
+"Details: {log}"
+msgstr ""
+"Le rip s'est arrêté : le DVD a été retiré du lecteur.\n"
+"\n"
+"Détails : {log}"
 
 #: src/grinrip/disc/report.py:11
 msgid "main"
@@ -665,16 +700,16 @@ msgstr "Temps restant : calculé dès le début de l'encodage"
 msgid "Time left: estimating…"
 msgstr "Temps restant : estimation en cours…"
 
-#: src/grinrip/rip.py:82
+#: src/grinrip/rip.py:87
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr "Le rip a échoué : {error}"
 
-#: src/grinrip/rip.py:86
+#: src/grinrip/rip.py:92
 msgid "The rip failed: unexpected error."
 msgstr "Le rip a échoué : Erreur inattendue."
 
-#: src/grinrip/rip.py:132
+#: src/grinrip/rip.py:138
 #, python-brace-format
 msgid ""
 "The DVD was not ripped: the copy to the network disk is enabled, but "
@@ -695,30 +730,6 @@ msgstr ""
 "• soit désactivez la copie : enabled = no ;\n"
 "• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
 "Réinsérez ensuite le DVD."
-
-#: src/grinrip/rip.py:146
-#, python-brace-format
-msgid ""
-"{message}\n"
-"\n"
-"The DVD has been ejected.\n"
-"Details: {log}"
-msgstr ""
-"{message}\n"
-"\n"
-"Le DVD a été éjecté.\n"
-"Détails : {log}"
-
-#: src/grinrip/rip.py:147
-#, python-brace-format
-msgid ""
-"{message}\n"
-"\n"
-"Details: {log}"
-msgstr ""
-"{message}\n"
-"\n"
-"Détails : {log}"
 
 #: src/grinrip/system/check.py:22
 msgid "Dependencies:"
@@ -1044,7 +1055,7 @@ msgstr ""
 msgid "    → closed"
 msgstr "    → fermé"
 
-#: src/grinrip/ui/interaction.py:31
+#: src/grinrip/ui/interaction.py:32
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1067,7 +1078,7 @@ msgstr[1] ""
 "\n"
 "Voulez-vous le ripper ?"
 
-#: src/grinrip/ui/interaction.py:35
+#: src/grinrip/ui/interaction.py:36
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1078,11 +1089,11 @@ msgstr ""
 "\n"
 "Voulez-vous le ripper ?"
 
-#: src/grinrip/ui/interaction.py:36
+#: src/grinrip/ui/interaction.py:38
 msgid "File name:"
 msgstr "Nom du fichier :"
 
-#: src/grinrip/ui/interaction.py:42
+#: src/grinrip/ui/interaction.py:44
 msgid "Edit configuration"
 msgstr "Modifier la configuration"
 
@@ -1122,15 +1133,15 @@ msgid_plural "Without an answer, the rip starts in {count} seconds."
 msgstr[0] "Sans réponse, le rip démarre dans {count} seconde."
 msgstr[1] "Sans réponse, le rip démarre dans {count} secondes."
 
-#: src/grinrip/ui/question.py:48
+#: src/grinrip/ui/question.py:50
 msgid "No"
 msgstr "Non"
 
-#: src/grinrip/ui/question.py:48
+#: src/grinrip/ui/question.py:50
 msgid "Yes"
 msgstr "Oui"
 
-#: src/grinrip/ui/question.py:75
+#: src/grinrip/ui/question.py:77
 msgid "Countdown stopped: the rip starts when you answer."
 msgstr "Compte à rebours arrêté : le rip démarre à votre réponse."
 

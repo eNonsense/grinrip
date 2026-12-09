@@ -233,6 +233,18 @@ class RipTest(unittest.TestCase):
         self.assertIn("grinrip.log", message)
         self.assertIsNone(self.ui.errors[0][1])  # nothing to fix in the configuration
 
+    def test_disc_removed_during_the_rip(self) -> None:
+        """Tray opened during the forced subtitle search: HandBrake fails because the DVD is gone."""
+        self.handbrake.encode_error = EncodeError("HandBrakeCLI failed (code 3).")
+        self.drive.presence = [True, True]  # present at the start and after the scan, then gone
+        self.drive.video_dvd = False
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertEqual(self.drive.ejected, [])  # nothing left to eject
+        message = self.error_message()
+        self.assertIn("the DVD was removed from the drive", message)
+        self.assertNotIn("code 3", message)
+        self.assertIn("the DVD was removed from the drive: HandBrakeCLI failed (code 3).", self.journal())
+
     def test_invalid_config_offers_the_editor(self) -> None:
         self.config.write_text("[general]\ndialog_timeout = vingt\n", encoding="utf-8")
         self.assertEqual(self.run_rip(), rip.EXIT_FAILED)

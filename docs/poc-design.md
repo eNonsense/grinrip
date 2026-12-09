@@ -27,6 +27,7 @@ En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si l
 ### Échecs et cas particuliers
 
 - **Échec du rip :** le DVD est éjecté et une fenêtre indique l'erreur et le journal à consulter. Si l'erreur vient de la configuration (configuration invalide, disque réseau injoignable), un bouton « Modifier la configuration » ouvre l'éditeur de configuration.
+- **DVD retiré pendant le rip :** si le tiroir s'ouvre pendant la recherche des sous-titres forcés, l'encodage ou la lecture des sous-titres, la fenêtre d'erreur dit que le DVD a été retiré du lecteur, au lieu de l'erreur de HandBrake qui en découle (« code 3 »), et grinrip ne tente pas d'éjecter.
 - **Annulation de l'encodage :** grinrip s'arrête sans éjecter le DVD et sans afficher d'erreur.
 - **Un seul rip à la fois :** un DVD inséré pendant un rip est ignoré.
 - **DVD rechargé par le lecteur :** certains lecteurs « rechargent » un DVD protégé pendant sa lecture. Le système le démonte puis le remonte, et thunar-volman relance grinrip comme pour un nouveau disque (constaté avec le DVD de Deadpool). Grinrip en tient compte :

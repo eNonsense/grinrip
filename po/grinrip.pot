@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 18:12+0100\n"
+"POT-Creation-Date: 2026-12-09 20:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -475,6 +475,31 @@ msgstr ""
 msgid "libdvdread is missing: it is needed to read the subtitles of the DVD."
 msgstr ""
 
+#: src/grinrip/disc/ejection.py:24
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"The DVD has been ejected.\n"
+"Details: {log}"
+msgstr ""
+
+#: src/grinrip/disc/ejection.py:25
+#, python-brace-format
+msgid ""
+"{message}\n"
+"\n"
+"Details: {log}"
+msgstr ""
+
+#: src/grinrip/disc/ejection.py:31
+#, python-brace-format
+msgid ""
+"The rip stopped: the DVD was removed from the drive.\n"
+"\n"
+"Details: {log}"
+msgstr ""
+
 #: src/grinrip/disc/report.py:11
 msgid "main"
 msgstr ""
@@ -626,16 +651,16 @@ msgstr ""
 msgid "Time left: estimating…"
 msgstr ""
 
-#: src/grinrip/rip.py:82
+#: src/grinrip/rip.py:87
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr ""
 
-#: src/grinrip/rip.py:86
+#: src/grinrip/rip.py:92
 msgid "The rip failed: unexpected error."
 msgstr ""
 
-#: src/grinrip/rip.py:132
+#: src/grinrip/rip.py:138
 #, python-brace-format
 msgid ""
 "The DVD was not ripped: the copy to the network disk is enabled, but "
@@ -646,23 +671,6 @@ msgid ""
 "• either disable the copy: enabled = no;\n"
 "• or fix host, port and remote_path, then check the SSH key.\n"
 "Then insert the DVD again."
-msgstr ""
-
-#: src/grinrip/rip.py:146
-#, python-brace-format
-msgid ""
-"{message}\n"
-"\n"
-"The DVD has been ejected.\n"
-"Details: {log}"
-msgstr ""
-
-#: src/grinrip/rip.py:147
-#, python-brace-format
-msgid ""
-"{message}\n"
-"\n"
-"Details: {log}"
 msgstr ""
 
 #: src/grinrip/system/check.py:22
@@ -981,7 +989,7 @@ msgstr ""
 msgid "    → closed"
 msgstr ""
 
-#: src/grinrip/ui/interaction.py:31
+#: src/grinrip/ui/interaction.py:32
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -996,7 +1004,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/grinrip/ui/interaction.py:35
+#: src/grinrip/ui/interaction.py:36
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1004,11 +1012,11 @@ msgid ""
 "Do you want to rip it?"
 msgstr ""
 
-#: src/grinrip/ui/interaction.py:36
+#: src/grinrip/ui/interaction.py:38
 msgid "File name:"
 msgstr ""
 
-#: src/grinrip/ui/interaction.py:42
+#: src/grinrip/ui/interaction.py:44
 msgid "Edit configuration"
 msgstr ""
 
@@ -1048,15 +1056,15 @@ msgid_plural "Without an answer, the rip starts in {count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/grinrip/ui/question.py:48
+#: src/grinrip/ui/question.py:50
 msgid "No"
 msgstr ""
 
-#: src/grinrip/ui/question.py:48
+#: src/grinrip/ui/question.py:50
 msgid "Yes"
 msgstr ""
 
-#: src/grinrip/ui/question.py:75
+#: src/grinrip/ui/question.py:77
 msgid "Countdown stopped: the rip starts when you answer."
 msgstr ""
 
