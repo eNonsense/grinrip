@@ -20,6 +20,7 @@ Automatic DVD ripping on Linux. Version 0 (proof of concept) runs on Linux Mint 
   - The tests run in English (`tests/__init__.py`), whatever the system language.
 - Languages of the documents: everything is in English (README, PLAN.md, CLAUDE.md, package.md, manuals), except docs/poc-design.md, which stays in French. Commit messages in English.
 - Tests with `unittest` in `tests/`, laid out like the sources (`tests/<subpackage>/test_<module>.py`, one file per module); sample data in `tests/fixtures/` (path: `from tests import FIXTURES`). Run: `python3 -m unittest discover -s tests -t .`
+- Tests on the other distributions: containers on a remote test host, reached only through the SSH alias `grinrip-test`; setup and rules in [docs/testing.md](docs/testing.md). Never write the host's name, address or account in the repository.
 - External tools of the rip (windows, drive, HandBrakeCLI, network copy, file manager, TMDb, clock): the scenario calls them only through the interfaces in `services.py`; `cli.py` assembles the real implementations, the tests use those in `tests/fakes.py`. A new external tool follows the same path.
 - Logic modules (`config/settings.py`, `tracks/language.py`, `tracks/selection.py`, `encoding/naming.py`…) make no external call, so that they can be tested without a DVD.
 - Never overwrite an existing `~/.grinrip_config`: only the configuration editor changes it, on "Save", in place (`config/writer.py`, after a backup). Never run `sudo` without the user's confirmation.

@@ -448,8 +448,11 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 
 ### Step 27: test environment in containers (`tests/containers/`)
 
-- One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13), with the dependencies planned for the package installed through `apt`, and a script that, in each one, runs the unit tests and `grinrip.py check` from the sources mounted in the container.
-- Docker, already installed on the development PC; the script stays usable with podman. Linux Mint has no official image: a community image, or Ubuntu 24.04 with the Mint repository, to be decided.
+- One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13), with the dependencies planned for the package installed through `apt`, and a script that, in each one, runs the unit tests and `grinrip.py check` from the sources.
+- The containers run on a remote test host, reached through the SSH alias `grinrip-test`, never named in the repository: the script copies the working tree there with `rsync` and launches Docker through `ssh`, from any development PC or from the test host itself (`GRINRIP_TEST_HOST=local`). Setup of the host and of the client PCs: [docs/testing.md](docs/testing.md). ✅ Test host ready (account `grinrip-test`, Docker), reachable from this development PC.
+- The test host's Docker also runs other services: only images and containers labelled `grinrip` are created or removed.
+- Linux Mint has no official image: community image `linuxmintd/mint22-amd64` (updated in September 2026), or Ubuntu 24.04 with the Mint repository, to be decided.
+- Choices proposed: `libdvd-pkg` (recommended dependency, downloads libdvdcss) is not installed, and the script accepts it as the only missing dependency in `check`; `xvfb`, so that the GTK tests run; `gettext`, for the `msgfmt` comparison of `test_i18n`.
 - Purpose: check on each distribution, before the package (step 28), that the tests pass and that every dependency exists under the expected name (`handbrake-cli`, `mkvtoolnix`, `libdvdread8` or its later version…), so that `debian/control` lists names already confirmed.
 - **Test:** the script succeeds in the four containers.
 
