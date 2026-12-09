@@ -84,8 +84,9 @@ def ask_with_countdown(title: str, text: str, timeout: int) -> Answer:
 
     timer = GLib.timeout_add_seconds(1, tick)
     notification = QuestionNotification(SessionNotifications)
-    notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH, on_show=dialog.present,
-                      on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO))
+    notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
+                      on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO),
+                      on_show=lambda token: _bring_forward(dialog, token))
     response = _run(Gtk, dialog)
     notification.close()
     if not state["timed_out"]:
@@ -109,6 +110,13 @@ def show_error_dialog(title: str, message: str, action: str | None = None) -> Er
     dialog.set_keep_above(True)
     response = _run(Gtk, dialog)
     return ErrorChoice.ACTION if response == Gtk.ResponseType.APPLY else ErrorChoice.CLOSE
+
+
+def _bring_forward(window: Any, activation_token: str | None) -> None:
+    """Bring the window forward; under Wayland, the token of the click allows it (xdg-activation)."""
+    if activation_token:
+        window.set_startup_id(activation_token)
+    window.present()
 
 
 def _run(Gtk: Any, dialog: Any) -> Any:

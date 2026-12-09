@@ -48,14 +48,12 @@ class QuestionNotificationTest(unittest.TestCase):
     def setUp(self) -> None:
         self.server = FakeNotificationServer()
         self.answers: list[bool] = []
-        self.shown = 0
+        self.shown: list[str | None] = []
         self.notification = QuestionNotification(lambda: self.server)
 
     def show(self) -> None:
-        def on_show() -> None:
-            self.shown += 1
-
-        self.notification.show("Grinrip", "A video DVD was inserted: FILM & co", ICON, self.answers.append, on_show)
+        self.notification.show("Grinrip", "A video DVD was inserted: FILM & co", ICON, self.answers.append,
+                               self.shown.append)
 
     def test_sent_with_rip_and_ignore_buttons(self) -> None:
         self.show()
@@ -75,7 +73,11 @@ class QuestionNotificationTest(unittest.TestCase):
     def test_click_on_the_body_shows_the_window(self) -> None:
         self.show()
         self.server.emit("ActionInvoked", 7, "default")
-        self.assertEqual((self.shown, self.answers), (1, []))
+        self.server.emit("ActivationToken", 7, "token-42")
+        self.server.emit("ActionInvoked", 7, "default")
+        self.server.emit("ActivationToken", 8, "token-of-another-notification")
+        self.server.emit("ActionInvoked", 7, "default")
+        self.assertEqual((self.shown, self.answers), ([None, "token-42", None], []))
 
     def test_signals_of_other_notifications_are_ignored(self) -> None:
         self.show()
@@ -106,7 +108,7 @@ class QuestionNotificationTest(unittest.TestCase):
         def no_server() -> FakeNotificationServer:
             raise NotificationError("no session bus")
 
-        QuestionNotification(no_server).show("Grinrip", "text", ICON, self.answers.append, lambda: None)
+        QuestionNotification(no_server).show("Grinrip", "text", ICON, self.answers.append, self.shown.append)
         for method in ("capabilities", "notify"):
             with self.subTest(method):
                 self.server.fail_on = method

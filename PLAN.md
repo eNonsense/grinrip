@@ -255,8 +255,9 @@ Manual checks of finished code that could not be run yet. Remove an entry once i
 
 - **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` if setup was used there before, then `tools/install-user-service.sh`, then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
 - **Step 26, notification of the rip question and title bars**:
-  - Under GNOME (this development PC, Wayland), without a DVD: `python3 src/grinrip.py demo-ui`. The rip question comes with a notification that stays on screen; "Rip" and "Ignore" in the notification answer and close the window; answering in the window removes the notification; a click on the notification body brings the window forward; the windows have the GTK title bar with the Grinrip icon. This also covers the GNOME check planned at step 30.
-  - Under Xfce (X11): the same with the rip question hidden behind another window; the windows have the Xfce title bar, with the Grinrip icon.
+  - Checked on 2026-12-09 under GNOME (this development PC, Wayland), by a script without clicks: the notification is sent with "Ignorer" and "Ripper" and the "critical" urgency, and it is closed when the window is answered ("Oui", "Non") and when the countdown ends; the rip question has the GTK title bar with the Grinrip icon under GNOME, and none drawn by grinrip with `XDG_CURRENT_DESKTOP=XFCE`; the progress window opens and closes normally with both.
+  - Left, under GNOME, by hand: `python3 src/grinrip.py demo-ui`, then "Ripper" and "Ignorer" in the notification answer and close the window; a click on the notification body brings the window forward (activation token); the notification stays on screen until answered. This also covers the GNOME check planned at step 30.
+  - Left, under Xfce (X11): the same with the rip question hidden behind another window; the windows have the Xfce title bar, with the Grinrip icon.
 
 ## Priority tasks (before step 19)
 

@@ -3,7 +3,9 @@
 Under Wayland, no application can keep its window above the others: the rip
 question may open behind another window. The notification shows that a DVD
 waits for an answer, and answers without the window: its buttons answer, a
-click on its body brings the window forward. When the window is answered,
+click on its body brings the window forward (with the activation token that
+the server sends just before, without which Wayland may refuse to raise the
+window). When the window is answered,
 the notification is closed, and the other way round.
 
 The notification server is reached over the session D-Bus
@@ -43,11 +45,15 @@ class QuestionNotification:
         self._bus: NotificationBus | None = None
         self._id: int | None = None
         self._on_answer: Callable[[bool], None] = lambda rip: None
-        self._on_show: Callable[[], None] = lambda: None
+        self._on_show: Callable[[str | None], None] = lambda token: None
+        self._token: str | None = None  # activation token of the last click
 
     def show(self, title: str, text: str, icon: Path,
-             on_answer: Callable[[bool], None], on_show: Callable[[], None]) -> None:
-        """Send the notification; on_answer(True) for "Rip", (False) for "Ignore"."""
+             on_answer: Callable[[bool], None], on_show: Callable[[str | None], None]) -> None:
+        """Send the notification; on_answer(True) for "Rip", (False) for "Ignore".
+
+        on_show(token) on a click on the body: the activation token, or None.
+        """
         self._on_answer, self._on_show = on_answer, on_show
         try:
             self._bus = self._bus_factory()
@@ -74,8 +80,11 @@ class QuestionNotification:
             return
         if name == "NotificationClosed":
             self._id = None  # dismissed: the window stays, with its countdown
+        elif name == "ActivationToken":
+            self._token = arguments[1]
         elif name == "ActionInvoked" and arguments[1] == ACTION_SHOW:
-            self._on_show()
+            token, self._token = self._token, None
+            self._on_show(token)
         elif name == "ActionInvoked" and arguments[1] in (ACTION_RIP, ACTION_IGNORE):
             self._id = None
             self._on_answer(arguments[1] == ACTION_RIP)
