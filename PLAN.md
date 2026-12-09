@@ -190,10 +190,10 @@ To do once all the steps are developed. For each DVD: `grinrip.py scan <mount po
 - Film whose original language is not English (Spanish, Korean…) and French film: check the original language (TMDb and deduction).
 - Series DVD: check the episode detection; protected DVD with fake titles: check the duplicates.
 - Forced subtitles in a dedicated, unflagged track (Deadpool, tracks 15 to 22): HandBrake search run by grinrip for each audio language, before the encoding; check the "(forcés)" tracks while watching.
-- Forced subtitles in dedicated tracks flagged as forced (Star Wars VI, tracks 15 to 18): taken directly, kept whole, without HandBrake search (which picked the full French track for a single flagged image); check the "(forced)" tracks while watching.
+- Forced subtitles in dedicated tracks flagged as forced (Star Wars VI, tracks 15 to 18): taken directly, kept whole, without HandBrake search (which picked the full French track for a single flagged image); check the "(forced)" tracks while watching. ✅ Star Wars VI: subtitles read from the DVD (step 26 bis), forced English and French tracks right in Jabba's palace.
 - DVD reloaded by the drive during the scan (Deadpool: unmounted then remounted, grinrip launched again): no second rip question after "Non", truncated scan discarded.
 - Film with a making-of longer than 20 min: check that it is not taken for an episode.
-- Audio CD and data disc: check that grinrip stops without asking anything.
+- Audio CD and data disc: check that grinrip stops without asking anything. ✅ audio CD and blank CD-R: no filesystem, ignored by `watch` without a question; data disc not tested (none at hand).
 
 ## Configuration editor
 
