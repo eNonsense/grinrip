@@ -63,9 +63,12 @@ install_vm() {
     http_pid=""
     install_options "$iso" "$answers" || return 1
     mkdir -p "$vms/disks"
+    # Created here rather than by virt-install: libvirt refuses a second disk in the
+    # same folder while it is still allocating another one (two installations at once).
+    qemu-img create -q -f qcow2 "$vms/disks/$name.qcow2" "${DISK_GB}G" || return 1
     echo "--- installation of $name (VNC on 127.0.0.1, see: virsh vncdisplay $name)"
     virt-install --name "$name" --memory "$MEMORY_MB" --vcpus "$CPUS" --cpu host-passthrough \
-        --disk "path=$vms/disks/$name.qcow2,size=$DISK_GB,format=qcow2,bus=virtio,cache=unsafe,discard=unmap,sparse=yes" \
+        --disk "path=$vms/disks/$name.qcow2,format=qcow2,bus=virtio,cache=unsafe,discard=unmap" \
         --disk "device=cdrom,bus=sata" \
         --network user,model=virtio --graphics vnc,listen=127.0.0.1 --video virtio \
         --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
