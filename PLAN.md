@@ -479,10 +479,17 @@ Done:
 - Built in the Debian 13 container: `lintian --pedantic` gives no error, one warning (`no-manual-page` for `/usr/bin/grinrip`) and two notes (`desktop-entry-lacks-keywords-entry`, `repeated-path-segment` for `/usr/share/grinrip/grinrip/`).
 - The service also starts right away in the graphical sessions open at installation, without a new login: `data/user-sessions.sh` (installed in `/usr/share/grinrip`), called by `debian/grinrip.postinst` (`start` after the first installation, `restart` after an upgrade) and `debian/grinrip.prerm` (`stop` before the removal), acts on the systemd of each user with an x11 or wayland session (`systemctl --user --machine=<user>@`). It starts the service only where it is enabled and where the user's systemd knows the display (`DISPLAY` or `WAYLAND_DISPLAY`), and says so in apt's output, in the installing user's language (`eval_gettext`, catalog of grinrip; `gettext-base` added to `Depends`); otherwise "grinrip will start at the next login". Never fails the installation. Tested with fake `loginctl` and `systemctl` (`tests/test_user_sessions.py`); installed and removed in the Debian 13 container (no session: the fallback message). To check in real sessions at steps 30 and 31, Xfce included.
 
-### Step 29: package in the containers
+### Step 29: package in the containers ✅ 🕐 2026-12-09 19:26
 
 - The script of step 27 also builds the package in each container, checks it with `lintian`, installs it with `apt install ./grinrip_*.deb` (dependencies resolved by `apt`, in a container without them) and runs `grinrip check` and the unit tests.
 - **Test:** the script succeeds in the four containers.
+
+Done:
+- `tests/containers/run.sh [--sources|--package] [distributions]`: phase `sources` (step 27) and phase `package`. Images of the `Containerfile`: `sources` and `clean` (the bare distribution) for each distribution, `build` for Debian 13.
+- The package is built once, on Debian 13 (`package_build.sh`), not in each container: one `.deb` for all, as published; built on Debian it is compressed with xz, which every dpkg reads (Ubuntu's `dpkg-deb` uses zstd). Found on the way: Ubuntu's lintian rejects the `unstable` distribution of the `.changes` file (only the `.deb` is checked now), and `tar` of Ubuntu 26.04 fails on the test host's kernel 5.4 ("Function not implemented"), a limit of the test host, not of the package.
+- In each `clean` image, `package_install.sh`: `apt install ./grinrip_1.0.0_all.deb` with its recommendations, user service enabled for every user, then the test tools, the unit tests and `grinrip check` on the installed code (`GRINRIP_CODE=/usr/share/grinrip` in `tests/__init__.py`). Found: the Ubuntu and Mint images leave out the `.mo` files (dpkg excludes of minimized images), so the French translation of the installed package failed; the `clean` image drops these excludes, as on a desktop system.
+- Result on 2026-12-09: on Ubuntu 24.04 and 26.04, Linux Mint 22.3 and Debian 13, the package installs, 403 tests pass on the installed code, `check` finds everything but libdvdcss. lintian: no error, one warning (no manual page).
+- The phases of a distribution start as soon as its images are ready (`images.sh` builds them in the background). Cached, a complete run takes about 11 minutes (apt installs hundreds of packages in each bare distribution), `--sources` about 15 seconds. apt retries for a while when name resolution fails (seen once on the test host).
 
 ### Step 30: validation on the development PC
 

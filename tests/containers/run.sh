@@ -3,7 +3,9 @@
 # test host (docs/testing.md). Copies the working tree there, uncommitted
 # changes included, into a folder of its own for this PC, then runs host.sh.
 #
-# Usage: tests/containers/run.sh [DISTRIBUTION...]   (see tests/containers/distributions)
+# Usage: tests/containers/run.sh [--sources|--package] [DISTRIBUTION...]
+#   --sources: tests from the sources only; --package: Debian package only;
+#   both by default. Distribution names: tests/containers/distributions.
 # GRINRIP_TEST_HOST: SSH host (default: the grinrip-test alias);
 #                    "local" runs against the local Docker (on the test host itself).
 set -eu

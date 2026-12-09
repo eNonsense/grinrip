@@ -1,30 +1,45 @@
-# Test image of grinrip for one distribution (see distributions and docs/testing.md).
+# Test images of grinrip for one distribution (see distributions and docs/testing.md),
+# one per target:
+#   sources  grinrip's dependencies, to run the tests from the sources (step 27);
+#   build    the tools that build the Debian package, and lintian (step 29);
+#   clean    the bare distribution, where apt installs the package and resolves
+#            its dependencies (step 29); downloads kept in an apt cache volume.
 # Build context: a folder holding deps.py and apt_packages.py (prepared by host.sh).
-# The apt dependencies are those of src/grinrip/system/deps.py: a package missing
-# from the distribution makes the build fail, which is what this image checks.
 ARG BASE=debian:13
-FROM ${BASE}
+FROM ${BASE} AS base
 LABEL grinrip=test
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1
+# apt_install PACKAGES: Canonical's mirror servers are sometimes out of sync (404 on
+# a package the index lists): up to three tries, two minutes apart, each with a new
+# index download.
+RUN printf '%s\n' '#!/bin/sh' \
+      'try() { apt-get update && apt-get install -y --no-install-recommends "$@"; }' \
+      'try "$@" || { sleep 120 && try "$@"; } || { sleep 120 && try "$@"; }' \
+      > /usr/local/bin/apt_install \
+ && chmod +x /usr/local/bin/apt_install \
+ && useradd --create-home tester
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 \
- && rm -rf /var/lib/apt/lists/*
-
+FROM base AS sources
+# The apt dependencies are those of src/grinrip/system/deps.py: a package missing
+# from the distribution makes the build fail, which is what this image checks.
 # libdvd-pkg (recommended) downloads and builds libdvdcss: left out, the test
 # script accepts it as the only dependency missing from "grinrip check".
 # xvfb and xauth: GTK tests on a virtual display; gettext: msgfmt for test_i18n.
-# librsvg2-common: SVG loader of GdkPixbuf, for grinrip's icon; present on every
-# desktop, not checked by "grinrip check", to declare in debian/control (step 28).
-# Canonical's mirror servers are sometimes out of sync (404 on a package the index
-# lists): up to three tries, two minutes apart, each with a new index download.
+# librsvg2-common: SVG loader of GdkPixbuf, for grinrip's icon (debian/control).
 COPY deps.py apt_packages.py /opt/grinrip-test/
-RUN packages="$(python3 /opt/grinrip-test/apt_packages.py /opt/grinrip-test/deps.py --exclude libdvd-pkg) \
-      librsvg2-common xvfb xauth gettext" \
- && install() { apt-get update && apt-get install -y --no-install-recommends $packages; } \
- && { install || { sleep 120 && install; } || { sleep 120 && install; }; } \
+RUN apt_install python3 \
+ && apt_install $(python3 /opt/grinrip-test/apt_packages.py /opt/grinrip-test/deps.py --exclude libdvd-pkg) \
+      librsvg2-common xvfb xauth gettext \
  && rm -rf /var/lib/apt/lists/*
-
-RUN useradd --create-home tester
 USER tester
 WORKDIR /src
+
+FROM base AS build
+RUN apt_install build-essential debhelper dh-python gettext lintian python3 \
+ && rm -rf /var/lib/apt/lists/*
+
+FROM base AS clean
+# Keep the downloaded packages, in the apt cache volume mounted by host.sh. Install
+# the translations (.mo) like a desktop system: the Ubuntu and Mint images leave
+# them out (dpkg excludes of minimized images).
+RUN rm -f /etc/apt/apt.conf.d/docker-clean /etc/dpkg/dpkg.cfg.d/excludes
