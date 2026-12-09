@@ -1,21 +1,20 @@
-"""Graphical interface of grinrip, entirely in GTK: rip question, progress, error.
+"""Graphical interface of grinrip, entirely in GTK: preparation, rip question, progress, error.
 
 The rip scenario only calls it through GtkInterface (UserInterface interface of services.py)."""
 
-import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Protocol
 
 from grinrip.i18n import N_, _, ngettext
 from grinrip.system.desktop import open_config_editor
 from grinrip.ui.dialogs import ErrorChoice, show_error_dialog
 from grinrip.ui.question import Answer, Reply, ask_with_countdown
+from grinrip.ui.window_process import WINDOW_CANCELLED, Process, WindowProcess, one_line, start_window_process
 
 TITLE = "Grinrip"
 PROGRESS_SCRIPT = Path(__file__).with_name("progress_window.py")
-PROGRESS_CANCELLED = 3  # exit code of progress_window.py after "Cancel"
+PREPARATION_SCRIPT = Path(__file__).with_name("preparation_window.py")
+PROGRESS_CANCELLED = WINDOW_CANCELLED  # exit code of progress_window.py after "Cancel"
 
 
 def ask_rip(disc_name: str, film_name: str, timeout: int, episodes: int = 1,
@@ -54,76 +53,40 @@ def show_error(message: str, config_path: Path | None = None,
         open_editor(config_path)
 
 
-class Process(Protocol):
-    stdin: IO[str] | None
+class ProgressWindow(WindowProcess):
+    """Progress window (progress_window.py process); to use with "with"; "Cancel" sets `cancelled`."""
 
-    def poll(self) -> int | None: ...
-    def terminate(self) -> None: ...
-    def wait(self, timeout: float | None = None) -> int: ...
-
-
-def start_progress_window(args: list[str]) -> Process:
-    return subprocess.Popen(args, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-
-
-class ProgressWindow:
-    """Progress window (progress_window.py process); to use with "with".
-
-    After a confirmed "Cancel", `cancelled` becomes true: it is up to the caller
-    to stop the work in progress. If the window cannot be shown, the work goes
-    on without it.
-    """
-
-    def __init__(self, text: str, start: Callable[[list[str]], Process] = start_progress_window) -> None:
-        self._args = [sys.executable, str(PROGRESS_SCRIPT), TITLE, text]
-        self._start = start
-        self._process: Process | None = None
+    def __init__(self, text: str, start: Callable[[list[str]], Process] = start_window_process) -> None:
+        super().__init__(PROGRESS_SCRIPT, TITLE, text, start)
 
     def __enter__(self) -> "ProgressWindow":
-        self._process = self._start(self._args)
+        super().__enter__()
         return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        self.close()
-
-    @property
-    def cancelled(self) -> bool:
-        return self._process is not None and self._process.poll() == PROGRESS_CANCELLED
 
     def update(self, percent: float, text: str | None = None) -> None:
         """Updates the bar (0 to 100) and, if given, the displayed text (on one line)."""
         if text is not None:
-            self._send("# " + " ".join(text.splitlines()))
+            self._send("# " + one_line(text))
         self._send(f"{min(100.0, max(0.0, percent)):.1f}")
 
     def show_remaining(self, text: str) -> None:
         """Shows the remaining time computed by the caller, instead of the window's own estimate."""
-        self._send("~ " + " ".join(text.splitlines()))
+        self._send("~ " + one_line(text))
 
-    def close(self) -> None:
-        """Closes the window's input, which closes it; forces it if it does not respond."""
-        if self._process is None:
-            return
-        if self._process.stdin is not None:
-            try:
-                self._process.stdin.close()
-            except BrokenPipeError:
-                pass
-        try:
-            self._process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self._process.terminate()
-            self._process.wait(timeout=5)
-        self._process = None
 
-    def _send(self, line: str) -> None:
-        if self._process is None or self._process.stdin is None or self._process.poll() is not None:
-            return
-        try:
-            self._process.stdin.write(line + "\n")
-            self._process.stdin.flush()
-        except BrokenPipeError:
-            pass  # window closed in the meantime
+class PreparationWindow(WindowProcess):
+    """Window shown while the DVD is prepared (preparation_window.py process): animated disc, step in
+    progress, "Ignore" button, which sets `cancelled`."""
+
+    def __init__(self, text: str, start: Callable[[list[str]], Process] = start_window_process) -> None:
+        super().__init__(PREPARATION_SCRIPT, TITLE, text, start)
+
+    def __enter__(self) -> "PreparationWindow":
+        super().__enter__()
+        return self
+
+    def show_step(self, text: str) -> None:
+        self._send("# " + one_line(text))
 
 
 class GtkInterface:
@@ -137,3 +100,6 @@ class GtkInterface:
 
     def progress(self, text: str) -> ProgressWindow:
         return ProgressWindow(text)
+
+    def preparing(self, text: str) -> PreparationWindow:
+        return PreparationWindow(text)

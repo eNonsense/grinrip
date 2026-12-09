@@ -1,11 +1,13 @@
 """Tests of the DVD scan (disc/scan.py, disc/report.py, tracks/langcodes.py)."""
 
 import json
+import time
 import unittest
 from pathlib import Path
 
 from grinrip.disc.report import describe
 from grinrip.disc.scan import ScanError, parse_scan_output, scan_disc
+from grinrip.disc.scan_runner import ScanCancelled, never, run_until_cancelled
 from grinrip.tracks.langcodes import to_two_letter
 from tests import FIXTURES
 
@@ -159,14 +161,21 @@ class ParseTest(unittest.TestCase):
     def test_scan_disc_command_and_failure(self) -> None:
         calls: list[list[str]] = []
 
-        def run(args: list[str]) -> tuple[int, str]:
+        def run(args: list[str], cancelled) -> tuple[int, str]:
             calls.append(args)
             return 0, handbrake_output({"MainFeature": 1, "TitleList": [title(1, 90)]})
 
-        scan_disc(Path("/media/dvd"), run)
+        scan_disc(Path("/media/dvd"), run=run)
         self.assertEqual(calls[0], ["HandBrakeCLI", "--input", "/media/dvd", "--scan", "--main-feature", "--json"])
         with self.assertRaises(ScanError):
-            scan_disc(Path("/media/dvd"), lambda args: (3, ""))
+            scan_disc(Path("/media/dvd"), run=lambda args, cancelled: (3, ""))
+
+    def test_scan_stopped_when_cancelled(self) -> None:
+        self.assertEqual(run_until_cancelled(["sh", "-c", "echo done"], never), (0, "done\n"))
+        started = time.monotonic()
+        with self.assertRaises(ScanCancelled):
+            run_until_cancelled(["sleep", "30"], lambda: True)
+        self.assertLess(time.monotonic() - started, 5)
 
 
 class LangCodesTest(unittest.TestCase):

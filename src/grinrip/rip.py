@@ -1,13 +1,14 @@
 """Rip command: the complete scenario, from DVD insertion to its ejection.
 
-Video DVD? → scan → TMDb (title, year, original language) → rip question, with
-the file name → encoding of each title → ejection → copy to the network disk →
-opening of the films folder (these last two steps if enabled). If the copy is enabled, the network disk is
-checked first of all. On failure: ejection and error message; a copy failure
-leaves the film on the local disk. On "No", or cancellation during encoding:
-stop without ejection or message. A DVD that the drive reloads (unmounted then
-remounted) asks nothing again after a "No" (see refusals.py) and causes no
-error if it disappears during the scan.
+Video DVD? → preparation (a window with an animated disc): scan, check of the
+network disk if the copy is enabled, TMDb (title, year, original language) →
+rip question, with the file name → encoding of each title → ejection → copy to
+the network disk → opening of the films folder (these last two steps if
+enabled). On failure: ejection and error message; a copy failure leaves the
+film on the local disk. On "No", "Ignore" during the preparation, or
+cancellation during encoding: stop without ejection or message. A DVD that the
+drive reloads (unmounted then remounted) asks nothing again after a "No" or an
+"Ignore" (see refusals.py) and causes no error if it disappears during the scan.
 
 The external tools (drive, HandBrakeCLI, windows, copy, TMDb…) come through
 `services` (see services.py): the scenario never calls them directly.
@@ -18,30 +19,28 @@ from pathlib import Path
 
 from grinrip.config.settings import Config, ConfigError, load_config
 from grinrip.delivery.finish import copy_all, open_destination
-from grinrip.delivery.transfer import TransferError
+from grinrip.delivery.remote_check import RemoteUnreachable, check_remote
 from grinrip.disc.checked_scan import DiscVanished, scan_present_disc
 from grinrip.disc.ejection import eject_disc, report_failure, report_removed_disc
 from grinrip.disc.refusals import recently_refused, remember_refusal
-from grinrip.disc.scan import ScanError
+from grinrip.disc.scan import ScanError, Title
+from grinrip.disc.scan_runner import ScanCancelled
 from grinrip.disc.titles import select_titles
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.encoding.jobs import RipJob, describe_job, plan_jobs
 from grinrip.encoding.naming import clean_name, proposed_name
 from grinrip.encoding.run_jobs import encode_jobs
 from grinrip.i18n import _
-from grinrip.services import Services
+from grinrip.services import Preparation, Services
 from grinrip.system.logs import close_logging, default_log_dir, setup_logging, single_instance
 from grinrip.tracks.language import candidate_languages
+from grinrip.tracks.tmdb import TmdbMatch
 
 logger = logging.getLogger("grinrip")
 
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_CANCELLED = 2
-
-
-class RemoteUnreachable(Exception):
-    """Copy enabled but network disk unreachable; the message explains what to do."""
 
 
 def run_rip(mount_point: Path, config_path: Path, services: Services, excerpt_seconds: int | None = None,
@@ -100,15 +99,13 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     if recently_refused(log_dir, name, services.clock()):
         logger.info("DVD \"%s\" refused recently (disc remounted by the system): stopping.", name)
         return EXIT_CANCELLED
-    scan = scan_present_disc(mount_point, services.handbrake, services.drive)
-    titles = select_titles(scan, config.episode_min_minutes)
-    logger.info("DVD \"%s\": titles %s chosen.", name, [t.index for t in titles])
-    if config.transfer.enabled:
-        _check_remote(config, config_path, services)
-    match = services.movie_database.find_original_language(name, config.tmdb_api_key,
-                                                          candidate_languages(titles[0].audio), config.dub_language)
-    logger.info("TMDb: %s", f"{match.title}, {match.year} (original language {match.original_language})"
-                if match else "no result")
+    with services.ui.preparing(_("Preparing the DVD {disc}…").format(disc=name)) as window:
+        prepared = _prepare(mount_point, name, config, config_path, services, window)
+    if prepared is None:
+        logger.info("Rip ignored by the user during the preparation of the DVD.")
+        remember_refusal(log_dir, name, services.clock())
+        return EXIT_CANCELLED
+    titles, match = prepared
     answer = services.ui.ask_rip(name, proposed_name(match, name), config.dialog_timeout, len(titles))
     if answer is None:
         logger.info("Rip refused by the user.")
@@ -128,18 +125,24 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     return EXIT_FAILED if config.transfer.enabled and not copied else EXIT_OK
 
 
-def _check_remote(config: Config, config_path: Path, services: Services) -> None:
-    """Check, before the rip question, that the planned copy will be possible."""
+def _prepare(mount_point: Path, name: str, config: Config, config_path: Path, services: Services,
+             window: Preparation) -> tuple[list[Title], TmdbMatch | None] | None:
+    """Scan, network disk check and TMDb search, in the preparation window; None after "Ignore"."""
+    window.show_step(_("Reading the DVD…"))
     try:
-        services.network_copy.check(config.transfer)
-    except TransferError as error:
-        logger.error("Network disk check: %s", error)
-        raise RemoteUnreachable(_(
-            "The DVD was not ripped: the copy to the network disk is enabled, but {error}\n\n"
-            "To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
-            "or in the [transfer] section of {config_path}:\n"
-            "• either disable the copy: enabled = no;\n"
-            "• or fix host, port and remote_path, then check the SSH key.\n"
-            "Then insert the DVD again."
-        ).format(error=error, config_path=config_path)) from error
-    logger.info("Network disk reachable: %s:%s", config.transfer.host, config.transfer.remote_path)
+        scan = scan_present_disc(mount_point, services.handbrake, services.drive, lambda: window.cancelled)
+    except ScanCancelled:
+        return None
+    titles = select_titles(scan, config.episode_min_minutes)
+    logger.info("DVD \"%s\": titles %s chosen.", name, [t.index for t in titles])
+    if config.transfer.enabled and not window.cancelled:
+        window.show_step(_("Checking the network disk…"))
+        check_remote(config, config_path, services.network_copy)
+    if window.cancelled:
+        return None
+    window.show_step(_("Searching for the film on TMDb…"))
+    match = services.movie_database.find_original_language(name, config.tmdb_api_key,
+                                                          candidate_languages(titles[0].audio), config.dub_language)
+    logger.info("TMDb: %s", f"{match.title}, {match.year} (original language {match.original_language})"
+                if match else "no result")
+    return None if window.cancelled else (titles, match)

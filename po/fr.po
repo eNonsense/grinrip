@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:28+0100\n"
+"POT-Creation-Date: 2026-12-09 20:44+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -374,8 +374,8 @@ msgstr ""
 #: src/grinrip/config/template.py:72
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
-"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
-"ssh/config."
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans "
+"~/.ssh/config."
 
 #: src/grinrip/config/template.py:73
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
@@ -467,6 +467,28 @@ msgstr "Monté et favori : {place}"
 #, python-brace-format
 msgid "SSH host: {place}"
 msgstr "Hôte SSH : {place}"
+
+#: src/grinrip/delivery/remote_check.py:25
+#, python-brace-format
+msgid ""
+"The DVD was not ripped: the copy to the network disk is enabled, but "
+"{error}\n"
+"\n"
+"To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
+"or in the [transfer] section of {config_path}:\n"
+"• either disable the copy: enabled = no;\n"
+"• or fix host, port and remote_path, then check the SSH key.\n"
+"Then insert the DVD again."
+msgstr ""
+"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais "
+"{error}\n"
+"\n"
+"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie "
+"réseau)\n"
+"ou dans la section [transfer] de {config_path} :\n"
+"• soit désactivez la copie : enabled = no ;\n"
+"• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
+"Réinsérez ensuite le DVD."
 
 #: src/grinrip/delivery/transfer.py:89
 #, python-brace-format
@@ -606,16 +628,16 @@ msgstr "Titre n° {number} — sous-titres ({count}) :"
 msgid "{hours} h {minutes} min {seconds} s"
 msgstr "{hours} h {minutes} min {seconds} s"
 
-#: src/grinrip/disc/scan.py:77
+#: src/grinrip/disc/scan.py:80
 #, python-brace-format
 msgid "HandBrakeCLI could not scan the DVD (code {code})."
 msgstr "HandBrakeCLI n'a pas pu analyser le DVD (code {code})."
 
-#: src/grinrip/disc/scan.py:89 src/grinrip/disc/scan.py:97
+#: src/grinrip/disc/scan.py:92 src/grinrip/disc/scan.py:100
 msgid "No video title found on the DVD."
 msgstr "Aucun titre vidéo trouvé sur le DVD."
 
-#: src/grinrip/disc/scan.py:94
+#: src/grinrip/disc/scan.py:97
 #, python-brace-format
 msgid "Unreadable scan result ({error})."
 msgstr "Résultat d'analyse illisible ({error})."
@@ -700,36 +722,31 @@ msgstr "Temps restant : calculé dès le début de l'encodage"
 msgid "Time left: estimating…"
 msgstr "Temps restant : estimation en cours…"
 
-#: src/grinrip/rip.py:87
+#: src/grinrip/rip.py:86
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr "Le rip a échoué : {error}"
 
-#: src/grinrip/rip.py:92
+#: src/grinrip/rip.py:91
 msgid "The rip failed: unexpected error."
 msgstr "Le rip a échoué : Erreur inattendue."
 
-#: src/grinrip/rip.py:138
+#: src/grinrip/rip.py:102 src/grinrip/ui/demo.py:11
 #, python-brace-format
-msgid ""
-"The DVD was not ripped: the copy to the network disk is enabled, but "
-"{error}\n"
-"\n"
-"To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
-"or in the [transfer] section of {config_path}:\n"
-"• either disable the copy: enabled = no;\n"
-"• or fix host, port and remote_path, then check the SSH key.\n"
-"Then insert the DVD again."
-msgstr ""
-"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais "
-"{error}\n"
-"\n"
-"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie "
-"réseau)\n"
-"ou dans la section [transfer] de {config_path} :\n"
-"• soit désactivez la copie : enabled = no ;\n"
-"• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
-"Réinsérez ensuite le DVD."
+msgid "Preparing the DVD {disc}…"
+msgstr "Préparation du DVD {disc}…"
+
+#: src/grinrip/rip.py:131 src/grinrip/ui/demo.py:12
+msgid "Reading the DVD…"
+msgstr "Lecture du DVD…"
+
+#: src/grinrip/rip.py:139 src/grinrip/ui/demo.py:12
+msgid "Checking the network disk…"
+msgstr "Vérification du disque réseau…"
+
+#: src/grinrip/rip.py:143 src/grinrip/ui/demo.py:12
+msgid "Searching for the film on TMDb…"
+msgstr "Recherche du film sur TMDb…"
 
 #: src/grinrip/system/check.py:22
 msgid "Dependencies:"
@@ -1001,49 +1018,57 @@ msgstr ""
 "Corrigez-le avec un éditeur de texte."
 
 #: src/grinrip/ui/demo.py:10
-#, python-brace-format
-msgid "1/3 Question (answer Yes, No, or wait {timeout} s)…"
-msgstr "1/3 Question (répondre Oui, Non, ou attendre {timeout} s)…"
+msgid "1/4 Preparation over 9 s (the Ignore button must close it)…"
+msgstr "1/4 Préparation pendant 9 s (le bouton Ignorer doit la fermer)…"
 
-#: src/grinrip/ui/demo.py:11
+#: src/grinrip/ui/demo.py:18 src/grinrip/ui/demo.py:33
+msgid "    → finished"
+msgstr "    → terminée"
+
+#: src/grinrip/ui/demo.py:18
+msgid "    → ignored by the user"
+msgstr "    → ignoré par l'utilisateur"
+
+#: src/grinrip/ui/demo.py:20
+#, python-brace-format
+msgid "2/4 Question (answer Yes, No, or wait {timeout} s)…"
+msgstr "2/4 Question (répondre Oui, Non, ou attendre {timeout} s)…"
+
+#: src/grinrip/ui/demo.py:21
 msgid "Demonstration film (2024)"
 msgstr "Film de démonstration (2024)"
 
-#: src/grinrip/ui/demo.py:12
+#: src/grinrip/ui/demo.py:22
 #, python-brace-format
 msgid "    → rip accepted: {name}"
 msgstr "    → rip accepté : {name}"
 
-#: src/grinrip/ui/demo.py:12
+#: src/grinrip/ui/demo.py:22
 msgid "    → rip refused"
 msgstr "    → rip refusé"
 
-#: src/grinrip/ui/demo.py:14
-msgid "2/3 Progress over 10 s (the Cancel button must interrupt it)…"
-msgstr "2/3 Progression sur 10 s (le bouton Annuler doit l'interrompre)…"
+#: src/grinrip/ui/demo.py:24
+msgid "3/4 Progress over 10 s (the Cancel button must interrupt it)…"
+msgstr "3/4 Progression sur 10 s (le bouton Annuler doit l'interrompre)…"
 
-#: src/grinrip/ui/demo.py:15
+#: src/grinrip/ui/demo.py:25
 msgid "Encoding <DVD & DEMO>"
 msgstr "Encodage de <DVD & DEMO>"
 
-#: src/grinrip/ui/demo.py:18
+#: src/grinrip/ui/demo.py:28
 msgid "    → cancelled by the user"
 msgstr "    → annulé par l'utilisateur"
 
-#: src/grinrip/ui/demo.py:20
+#: src/grinrip/ui/demo.py:30
 #, python-brace-format
 msgid "Encoding: {percent}% <test & escaping>"
 msgstr "Encodage : {percent} % <test & échappement>"
 
-#: src/grinrip/ui/demo.py:23
-msgid "    → finished"
-msgstr "    → terminée"
+#: src/grinrip/ui/demo.py:35
+msgid "4/4 Error message…"
+msgstr "4/4 Message d'erreur…"
 
-#: src/grinrip/ui/demo.py:25
-msgid "3/3 Error message…"
-msgstr "3/3 Message d'erreur…"
-
-#: src/grinrip/ui/demo.py:26
+#: src/grinrip/ui/demo.py:36
 msgid ""
 "This is a demonstration error.\n"
 "The DVD would have been ejected."
@@ -1051,11 +1076,11 @@ msgstr ""
 "Ceci est une erreur de démonstration.\n"
 "Le DVD aurait été éjecté."
 
-#: src/grinrip/ui/demo.py:27
+#: src/grinrip/ui/demo.py:37
 msgid "    → closed"
 msgstr "    → fermé"
 
-#: src/grinrip/ui/interaction.py:32
+#: src/grinrip/ui/interaction.py:31
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1078,7 +1103,7 @@ msgstr[1] ""
 "\n"
 "Voulez-vous le ripper ?"
 
-#: src/grinrip/ui/interaction.py:36
+#: src/grinrip/ui/interaction.py:35
 #, python-brace-format
 msgid ""
 "A video DVD was inserted: {disc}\n"
@@ -1089,21 +1114,25 @@ msgstr ""
 "\n"
 "Voulez-vous le ripper ?"
 
-#: src/grinrip/ui/interaction.py:38
+#: src/grinrip/ui/interaction.py:37
 msgid "File name:"
 msgstr "Nom du fichier :"
 
-#: src/grinrip/ui/interaction.py:44
+#: src/grinrip/ui/interaction.py:43
 msgid "Edit configuration"
 msgstr "Modifier la configuration"
 
-#: src/grinrip/ui/notification.py:87
+#: src/grinrip/ui/notification.py:87 src/grinrip/ui/preparation_window.py:69
 msgid "Ignore"
 msgstr "Ignorer"
 
 #: src/grinrip/ui/notification.py:87
 msgid "Rip"
 msgstr "Ripper"
+
+#: src/grinrip/ui/preparation_window.py:69
+msgid "Do not rip this DVD"
+msgstr "Ne pas ripper ce DVD"
 
 #: src/grinrip/ui/progress_window.py:86
 #, python-brace-format

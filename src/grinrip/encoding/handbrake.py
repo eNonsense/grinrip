@@ -12,8 +12,8 @@ from grinrip.tracks.subtitles import ForcedTrack
 
 
 class HandBrakeCli:
-    def scan(self, mount_point: Path) -> ScanResult:
-        return scan_disc(mount_point)
+    def scan(self, mount_point: Path, cancelled: Callable[[], bool]) -> ScanResult:
+        return scan_disc(mount_point, cancelled)
 
     def prepare_preset(self, preset: str, path: Path) -> list[str]:
         return prepare_preset(preset, path)

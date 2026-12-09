@@ -10,6 +10,7 @@ from pathlib import Path
 from grinrip.config.settings import TransferSettings
 from grinrip.disc.ifo import Cell, TitleLayout
 from grinrip.disc.scan import ScanResult
+from grinrip.disc.scan_runner import ScanCancelled
 from grinrip.disc.vob_subtitles import SubtitleUnit
 from grinrip.disc.watcher import OpticalDisc
 from grinrip.encoding.encode import EncodeProgress, ProgressCallback
@@ -38,15 +39,45 @@ class FakeWindow:
         self.remaining.append(text)
 
 
+class FakePreparation:
+    """Preparation window: "Ignore" is clicked when the step `ignore_at` is shown."""
+
+    def __init__(self, text: str, events: list[str], ignore_at: str | None) -> None:
+        self.text = text
+        self.steps: list[str] = []
+        self.cancelled = False
+        self._events = events
+        self._ignore_at = ignore_at
+
+    def __enter__(self) -> "FakePreparation":
+        self._events.append("preparation shown")
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self._events.append("preparation closed")
+
+    def show_step(self, text: str) -> None:
+        self.steps.append(text)
+        self.cancelled = self.cancelled or text == self._ignore_at
+
+
 class FakeUi:
     def __init__(self) -> None:
+        self.events: list[str] = []  # order of the windows
+        self.preparations: list[FakePreparation] = []
+        self.ignore_at: str | None = None  # step of the preparation where "Ignore" is clicked
         self.answer = True
         self.film_name: str | None = None  # name typed by the user; None: the proposed one is kept
         self.questions: list[tuple[str, str, int, int]] = []
         self.errors: list[tuple[str, Path | None]] = []
         self.windows: list[FakeWindow] = []
 
+    def preparing(self, text: str) -> FakePreparation:
+        self.preparations.append(FakePreparation(text, self.events, self.ignore_at))
+        return self.preparations[-1]
+
     def ask_rip(self, disc_name: str, film_name: str, timeout: int, episodes: int) -> str | None:
+        self.events.append("question")
         self.questions.append((disc_name, film_name, timeout, episodes))
         if not self.answer:
             return None
@@ -94,7 +125,9 @@ class FakeHandBrake:
         self.commands: list[list[str]] = []  # encoding commands, for the final output file
         self.encoded: list[Path] = []
 
-    def scan(self, mount_point: Path) -> ScanResult:
+    def scan(self, mount_point: Path, cancelled: Callable[[], bool]) -> ScanResult:
+        if cancelled():  # "Ignore" during the scan
+            raise ScanCancelled()
         self.scans += 1
         if self.scan_error:
             raise self.scan_error

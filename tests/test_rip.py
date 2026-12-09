@@ -190,6 +190,31 @@ class RipTest(unittest.TestCase):
         self.assertEqual(len(self.ui.questions), 1)
         self.assertEqual(self.handbrake.scans, 1)
 
+    def test_preparation_window_before_the_question(self) -> None:
+        self.config.write_text(self.config.read_text(encoding="utf-8")
+                               + "[transfer]\nenabled = yes\nhost = myserver\nremote_path = /films\n",
+                               encoding="utf-8")
+        self.run_rip()
+        self.assertEqual(self.ui.events[:3], ["preparation shown", "preparation closed", "question"])
+        preparation = self.ui.preparations[0]
+        self.assertEqual(preparation.text, "Preparing the DVD PATH_OFTHE_DRAGON_SCN…")
+        self.assertEqual(preparation.steps, ["Reading the DVD…", "Checking the network disk…",
+                                             "Searching for the film on TMDb…"])
+
+    def test_ignored_during_the_scan(self) -> None:
+        self.ui.ignore_at = "Reading the DVD…"
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)
+        self.assertEqual((self.handbrake.scans, self.ui.questions, self.ui.errors), (0, [], []))
+        self.assertEqual(self.drive.ejected, [])
+        self.assertIn("Rip ignored by the user", self.journal())
+
+    def test_ignored_during_tmdb_then_not_asked_again_when_remounted(self) -> None:
+        self.ui.ignore_at = "Searching for the film on TMDb…"
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)
+        self.assertEqual((self.ui.questions, self.handbrake.encoded, self.drive.ejected), ([], [], []))
+        self.assertEqual(self.run_rip(), rip.EXIT_CANCELLED)  # started again by the DVD remount
+        self.assertEqual((self.handbrake.scans, len(self.ui.preparations)), (1, 1))
+
     def test_refused_disc_is_asked_again_later(self) -> None:
         self.ui.answer = False
         self.run_rip()

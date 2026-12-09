@@ -1,4 +1,4 @@
-"""Tests of the interface (interaction.py, dialogs.py, progress_window.py), without showing any window."""
+"""Tests of the interface (interaction.py, dialogs.py, progress_window.py, preparation_window.py), without showing any window."""
 
 import io
 import unittest
@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ElementTree
 
 from grinrip.ui import dialogs
 from grinrip.ui import interaction
+from grinrip.ui import preparation_window
 from grinrip.ui import progress_window
 from grinrip.ui import title_bar
 from grinrip.ui.dialogs import ErrorChoice
@@ -188,6 +189,35 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(remaining_text(0, 20, 0, 98), "Time left: less than a minute")
         self.assertEqual(remaining_text(100, 700, 20, 30), "Time left: 1 h 10 min")
 
+
+
+class PreparationTest(unittest.TestCase):
+    def test_window_is_a_separate_python_process(self) -> None:
+        fake = FakeProgress()
+        with interaction.PreparationWindow("Preparing the DVD X", start=fake) as window:
+            window.show_step("Reading\nthe DVD…")
+        self.assertTrue(fake.args[1].endswith("preparation_window.py"))
+        self.assertEqual(fake.args[2:], ["Grinrip", "Preparing the DVD X"])
+        self.assertEqual(fake.lines(), ["# Reading the DVD…"])
+        self.assertFalse(fake.terminated)
+
+    def test_ignore(self) -> None:
+        fake = FakeProgress()
+        with interaction.PreparationWindow("Preparing", start=fake) as window:
+            self.assertFalse(window.cancelled)
+            fake.exit_code = preparation_window.EXIT_IGNORED
+            self.assertTrue(window.cancelled)
+            window.show_step("TMDb")  # window closed: ignored without an error
+        self.assertEqual(fake.lines(), [])
+
+    def test_window_failure_is_not_ignore(self) -> None:
+        fake = FakeProgress()
+        with interaction.PreparationWindow("Preparing", start=fake) as window:
+            fake.exit_code = preparation_window.EXIT_NO_DISPLAY
+            self.assertFalse(window.cancelled)
+
+    def test_gtk_interface_gives_the_preparation_window(self) -> None:
+        self.assertIsInstance(interaction.GtkInterface().preparing("x"), interaction.PreparationWindow)
 
 if __name__ == "__main__":
     unittest.main()

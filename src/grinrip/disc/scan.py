@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from grinrip.disc.scan_runner import ScanRunner, never, run_until_cancelled
 from grinrip.i18n import _
 from grinrip.tracks.langcodes import to_two_letter
 
@@ -70,9 +71,11 @@ def run_command(args: list[str]) -> tuple[int, str]:
     return result.returncode, result.stdout
 
 
-def scan_disc(mount_point: Path, run: Runner = run_command) -> ScanResult:
-    """Scan the DVD and return all its titles."""
-    code, output = run(["HandBrakeCLI", "--input", str(mount_point), "--scan", "--main-feature", "--json"])
+def scan_disc(mount_point: Path, cancelled: Callable[[], bool] = never,
+              run: ScanRunner = run_until_cancelled) -> ScanResult:
+    """Scan the DVD and return all its titles; ScanCancelled if `cancelled()` becomes true meanwhile."""
+    code, output = run(["HandBrakeCLI", "--input", str(mount_point), "--scan", "--main-feature", "--json"],
+                       cancelled)
     if code != 0:
         raise ScanError(_("HandBrakeCLI could not scan the DVD (code {code}).").format(code=code))
     return parse_scan_output(output)

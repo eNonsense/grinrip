@@ -9,6 +9,7 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
 
 1. **Lancement.** Une session Xfce est ouverte. Quand un DVD vidéo est inséré, le gestionnaire de volumes d'Xfce (thunar-volman, réglage « Lancer une commande à l'insertion d'un DVD vidéo ») lance grinrip. Grinrip s'exécute ainsi dans la session de l'utilisateur et peut afficher des fenêtres.
 2. **Vérification du disque.** Grinrip vérifie qu'il s'agit d'un DVD vidéo, et non d'un CD audio ou d'un disque de données. Sinon, il s'arrête sans rien afficher.
+   Les étapes 3 à 5 (la préparation) peuvent durer une minute ou plus : montage d'un DVD protégé, lecture des titres, réseau. Pendant ce temps, une fenêtre « Préparation du DVD » montre qu'il se passe quelque chose : le disque de l'icône de grinrip, son reflet vert qui tourne, et l'étape en cours (lecture du DVD, vérification du disque réseau, recherche sur TMDb). Son bouton « Ignorer », ou sa fermeture, vaut un « Non » à la question : la lecture du DVD s'interrompt, grinrip s'arrête sans éjecter le DVD et ne repose pas la question si le lecteur le remonte. La fenêtre se ferme avant la question, et dès qu'une erreur survient.
 3. **Analyse.** Grinrip lit la liste des titres du DVD et choisit ceux à ripper (voir « Choix des titres »).
 4. **Vérification du disque réseau.** Si la copie vers un disque réseau est activée, grinrip vérifie que le dossier distant est joignable (voir « Copie vers un disque réseau »).
 5. **Recherche du film.** Grinrip cherche le film sur TMDb : son titre en français, son année et sa langue d'origine (VO). Il en déduit le nom du fichier et la VO (voir « Format du fichier et destination » et « Pistes audio »).
@@ -22,7 +23,7 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
 9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
 10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
 
-En résumé : DVD vidéo ? → analyse → vérification du disque réseau (si la copie est activée) → recherche du film (nom, langue d'origine) → question → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
+En résumé : DVD vidéo ? → fenêtre de préparation : analyse, vérification du disque réseau (si la copie est activée), recherche du film (nom, langue d'origine) → question → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
 
 ### Échecs et cas particuliers
 

@@ -452,6 +452,16 @@ The tray opened during the forced subtitle search (Le Sel de la Terre): HandBrak
 - `rip.py`: after an encoding error (search, encoding, reading of the subtitles), if the DVD is no longer in the drive, "The rip stopped: the DVD was removed from the drive", without trying to eject.
 - **Test (unit):** scenario with a DVD that disappears after the scan.
 
+### Step 26 quinquies: preparation window
+
+Mounting a protected DVD, its scan and the TMDb search can take a minute or more, with nothing on screen before the question. See "Déroulement d'un rip" in the brief.
+
+- `ui/preparation_window.py` (separate GTK process, like the progress window): "Preparing the DVD …", the step in progress, the Grinrip disc with its green reflection turning (`ui/disc_animation.py`, pure: SVG frames of the icon, drawn by librsvg; a GTK spinner without it), "Ignore" button. `ui/window_process.py`: what the progress and preparation windows share (process, input, cancellation).
+- `rip.py`: the window is open from the scan to the TMDb search (steps: reading the DVD, checking the network disk, searching TMDb), closed before the question or on an error. "Ignore" (or closing the window) is a "No": refusal remembered, no ejection.
+- `disc/scan_runner.py`: the HandBrakeCLI scan is checked every half second and stopped on "Ignore". `delivery/remote_check.py`: the network disk check, moved from `rip.py`.
+- **Test (unit):** window before the question with its steps, "Ignore" during the scan (HandBrake not waited for) and during TMDb (not asked again on remount), scan command stopped, animation frames, window process.
+- **Test (manual):** `grinrip demo-ui`, then a protected DVD: the window shows from the insertion to the question; "Ignore" during the scan stops grinrip without ejecting.
+
 ## Package and tests
 
 ### Step 27: test environment in containers (`tests/containers/`) ✅ 🕐 2026-12-09 17:38
