@@ -7,7 +7,7 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 ## How it works
 
 1. **DVD insertion.** A user service (`grinrip watch`), started with the desktop session, sees the disc through udisks, mounts it if the desktop does not, and starts grinrip. An audio CD or a data disc is ignored, and so is a disc already in the drive when the session opens.
-2. **Rip question.** A window asks "Do you want to rip it?", with a countdown. With no answer after 30 seconds, the rip starts; "No" stops everything.
+2. **Rip question.** A window asks "Do you want to rip it?", with a countdown. A desktop notification goes with it, with "Rip" and "Ignore" buttons, in case the window opens behind another one. With no answer after 30 seconds, the rip starts; "No" (or "Ignore") stops everything.
 3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
 4. **Original language.** It is looked up on TMDb from the DVD name, or worked out from the disc's tracks if there is no TMDb key.
 5. **Tracks kept.**

@@ -16,7 +16,8 @@ from grinrip.delivery.network_places import NetworkPlace, known_places
 from grinrip.i18n import N_, _
 from grinrip.ui.check_button import CheckButton, section_check
 from grinrip.ui.config_widgets import FieldWidget, PlaceChooser
-from grinrip.ui.dialogs import add_header, load_gtk, show_error_dialog
+from grinrip.ui.dialogs import load_gtk, show_error_dialog
+from grinrip.ui.title_bar import add_header
 
 TITLE = N_("Grinrip – Configuration")  # translated when shown
 EXIT_OK = 0

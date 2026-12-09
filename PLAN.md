@@ -254,6 +254,9 @@ Order of the steps: first the foundation (conventions, reorganization, dependenc
 Manual checks of finished code that could not be run yet. Remove an entry once it passes; the step is then marked done.
 
 - **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` if setup was used there before, then `tools/install-user-service.sh`, then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
+- **Step 26, notification of the rip question and title bars**:
+  - Under GNOME (this development PC, Wayland), without a DVD: `python3 src/grinrip.py demo-ui`. The rip question comes with a notification that stays on screen; "Rip" and "Ignore" in the notification answer and close the window; answering in the window removes the notification; a click on the notification body brings the window forward; the windows have the GTK title bar with the Grinrip icon. This also covers the GNOME check planned at step 30.
+  - Under Xfce (X11): the same with the rip question hidden behind another window; the windows have the Xfce title bar, with the Grinrip icon.
 
 ## Priority tasks (before step 19)
 
@@ -401,6 +404,11 @@ Done:
 - Rip question accompanied by a desktop notification (D-Bus `org.freedesktop.Notifications`) with the "Ripper" ("Rip") and "Ignorer" ("Ignore") buttons, for Wayland; answering through the notification closes the window, and the other way round; the countdown still applies.
 - **Test (unit):** notification sent and answers received, with a fake bus; choice of the title bar according to the desktop.
 - **Test (manual):** under Xfce (X11), rip question hidden by another window: the notification makes it possible to answer. The same check under GNOME (Wayland) is done at step 30.
+
+Done, except the manual tests (see "Manual tests left to do"):
+- `ui/title_bar.py`: title bar drawn by GTK when `XDG_CURRENT_DESKTOP` contains GNOME, system title bar otherwise; also holds the Grinrip icon (formerly in `dialogs.py` and duplicated in `progress_window.py`).
+- `ui/notification.py`: `QuestionNotification` sends the notification with the "Ignore" and "Rip" buttons, plus a click on its body that brings the window forward; urgency "critical", so that GNOME keeps it on screen instead of moving it to the notification list. Without a notification server, or without buttons (capability `actions`), the window stays alone. `SessionNotifications`: the real server, over the session D-Bus (Gio).
+- `ui/dialogs.py`: the rip question sends the notification and closes it once answered, from either side; the countdown is unchanged.
 
 ## Package and tests
 

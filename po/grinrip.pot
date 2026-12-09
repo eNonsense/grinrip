@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 01:16+0100\n"
+"POT-Creation-Date: 2026-12-09 01:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -696,7 +696,7 @@ msgstr ""
 msgid "network disk check"
 msgstr ""
 
-#: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:21
+#: src/grinrip/system/desktop.py:35 src/grinrip/ui/config_window.py:22
 msgid "Grinrip – Configuration"
 msgstr ""
 
@@ -911,8 +911,8 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
-#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:127
-#: src/grinrip/ui/progress_window.py:73
+#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:128
+#: src/grinrip/ui/progress_window.py:54
 msgid "Cancel"
 msgstr ""
 
@@ -935,37 +935,37 @@ msgid ""
 "complete if needed), and sets the method to sftp."
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:38 src/grinrip/ui/config_window.py:128
+#: src/grinrip/ui/config_window.py:39 src/grinrip/ui/config_window.py:129
 msgid "Save"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:138
-#: src/grinrip/ui/dialogs.py:130
+#: src/grinrip/ui/config_window.py:42 src/grinrip/ui/config_window.py:139
+#: src/grinrip/ui/dialogs.py:107
 msgid "Close"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:61
+#: src/grinrip/ui/config_window.py:62
 msgid "Known network disk"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:114
+#: src/grinrip/ui/config_window.py:115
 msgid "Configuration not saved"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:126
+#: src/grinrip/ui/config_window.py:127
 msgid "Save the changes?"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:127
+#: src/grinrip/ui/config_window.py:128
 msgid "Don't save"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:147
+#: src/grinrip/ui/config_window.py:148
 #, python-brace-format
 msgid "No graphical display: edit the file by hand: {path}"
 msgstr ""
 
-#: src/grinrip/ui/config_window.py:153
+#: src/grinrip/ui/config_window.py:154
 #, python-brace-format
 msgid ""
 "The file {path} is unreadable: {error}\n"
@@ -1021,18 +1021,18 @@ msgstr ""
 msgid "    → closed"
 msgstr ""
 
-#: src/grinrip/ui/dialogs.py:32
+#: src/grinrip/ui/dialogs.py:30
 #, python-brace-format
 msgid "Without an answer, the rip starts in {count} second."
 msgid_plural "Without an answer, the rip starts in {count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/grinrip/ui/dialogs.py:92
+#: src/grinrip/ui/dialogs.py:65
 msgid "No"
 msgstr ""
 
-#: src/grinrip/ui/dialogs.py:92
+#: src/grinrip/ui/dialogs.py:65
 msgid "Yes"
 msgstr ""
 
@@ -1063,28 +1063,36 @@ msgstr ""
 msgid "Edit configuration"
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:105
+#: src/grinrip/ui/notification.py:55
+msgid "Ignore"
+msgstr ""
+
+#: src/grinrip/ui/notification.py:55
+msgid "Rip"
+msgstr ""
+
+#: src/grinrip/ui/progress_window.py:86
 #, python-brace-format
 msgid "{percent}%"
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:117 src/grinrip/ui/remaining_time.py:12
+#: src/grinrip/ui/progress_window.py:98 src/grinrip/ui/remaining_time.py:12
 msgid "Time left: estimating…"
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:126
+#: src/grinrip/ui/progress_window.py:107
 msgid "Cancel the encoding?"
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:126
+#: src/grinrip/ui/progress_window.py:107
 msgid "The file being encoded will be deleted."
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:128
+#: src/grinrip/ui/progress_window.py:109
 msgid "Cancel the encoding"
 msgstr ""
 
-#: src/grinrip/ui/progress_window.py:128
+#: src/grinrip/ui/progress_window.py:109
 msgid "Continue the encoding"
 msgstr ""
 

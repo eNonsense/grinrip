@@ -12,7 +12,7 @@ after confirmation: code 3 (distinct from code 1 of a Python crash).
 No graphical display: code 2.
 
 Started directly by its path: it adds the src folder to the import path to
-use grinrip.i18n, and imports nothing else from grinrip.
+use grinrip.i18n, and imports only small modules from grinrip, without GTK.
 """
 
 import os
@@ -26,34 +26,15 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk  # noqa: E402
 
 from grinrip.i18n import _  # noqa: E402
 from grinrip.ui.remaining_time import remaining_text  # noqa: E402
+from grinrip.ui.title_bar import add_header, set_default_icon  # noqa: E402
 
 EXIT_DONE = 0
 EXIT_NO_DISPLAY = 2
 EXIT_CANCELLED = 3
-ICON_PATH = Path(__file__).with_name("grinrip.svg")
-ICON_SIZES = (16, 24, 32, 48, 64, 128)  # a 512 px image would be ignored without an error
-
-
-def icon_pixbufs(sizes: tuple[int, ...]) -> list[GdkPixbuf.Pixbuf]:
-    """The Grinrip icon in the requested sizes; empty list if it is unreadable."""
-    try:
-        return [GdkPixbuf.Pixbuf.new_from_file_at_size(str(ICON_PATH), size, size) for size in sizes]
-    except GLib.Error:
-        return []
-
-
-def header_bar(title: str) -> Gtk.HeaderBar:
-    """Title bar drawn by GTK, with the Grinrip icon left of the title."""
-    header = Gtk.HeaderBar(title=title, show_close_button=True)
-    for icon in icon_pixbufs((24,)):
-        header.pack_start(Gtk.Image.new_from_pixbuf(icon))
-    return header
-
-
 class ProgressApp:
     def __init__(self, title: str, text: str) -> None:
         self.exit_code = EXIT_DONE
@@ -62,7 +43,7 @@ class ProgressApp:
         self.estimating = True
         self.pending = b""
         self.window = Gtk.Window(title=title, border_width=12)
-        self.window.set_titlebar(header_bar(title))
+        add_header(Gtk, GLib, self.window, title)
         self.window.set_default_size(460, -1)
         self.window.connect("delete-event", self.on_close)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -138,9 +119,7 @@ def main() -> int:
     title, text = sys.argv[1], sys.argv[2]
     if not Gtk.init_check([])[0]:
         return EXIT_NO_DISPLAY
-    icons = icon_pixbufs(ICON_SIZES)
-    if icons:  # without a readable icon, the window keeps the theme's
-        Gtk.Window.set_default_icon_list(icons)
+    set_default_icon(Gtk, GLib)
     app = ProgressApp(title, text)
     Gtk.main()
     return app.exit_code

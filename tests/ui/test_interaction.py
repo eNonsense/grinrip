@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ElementTree
 from grinrip.ui import dialogs
 from grinrip.ui import interaction
 from grinrip.ui import progress_window
+from grinrip.ui import title_bar
 from grinrip.ui.dialogs import Answer, ErrorChoice, countdown_text
 from grinrip.ui.remaining_time import remaining_text
 
@@ -88,21 +89,25 @@ class AskRipTest(unittest.TestCase):
         self.assertEqual(countdown_text(1), "Without an answer, the rip starts in 1 second.")
 
 
+class TitleBarTest(unittest.TestCase):
+    def test_gtk_draws_the_title_bar_under_gnome_only(self) -> None:
+        for desktops, drawn in (("ubuntu:GNOME", True), ("GNOME", True), ("Budgie:GNOME", True), ("XFCE", False),
+                                ("KDE", False), ("X-Cinnamon", False), ("MATE", False), ("", False)):
+            with self.subTest(desktops):
+                self.assertEqual(title_bar.gtk_draws_title_bar(desktops), drawn)
+
+
 class IconTest(unittest.TestCase):
-    def test_both_processes_use_the_packaged_svg(self) -> None:
-        self.assertEqual(dialogs.ICON_PATH, progress_window.ICON_PATH)
-        root = ElementTree.parse(dialogs.ICON_PATH).getroot()
+    def test_the_packaged_svg(self) -> None:
+        root = ElementTree.parse(title_bar.ICON_PATH).getroot()
         self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
         self.assertEqual(root.get("viewBox"), "0 0 512 512")
 
     def test_icon_is_loaded_in_small_sizes(self) -> None:
         """GTK ignores a too large icon without an error: the largest size must stay small."""
-        self.assertEqual(dialogs.ICON_SIZES, progress_window.ICON_SIZES)
-        self.assertLessEqual(max(dialogs.ICON_SIZES), 128)
-        from gi.repository import GdkPixbuf
-
-        for size in dialogs.ICON_SIZES:
-            icon = GdkPixbuf.Pixbuf.new_from_file_at_size(str(dialogs.ICON_PATH), size, size)
+        self.assertLessEqual(max(title_bar.ICON_SIZES), 128)
+        for size in title_bar.ICON_SIZES:
+            icon = title_bar.icon_pixbuf(size)
             self.assertEqual((icon.get_width(), icon.get_height()), (size, size))
 
 

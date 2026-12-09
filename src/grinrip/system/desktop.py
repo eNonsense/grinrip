@@ -11,7 +11,7 @@ from pathlib import Path
 
 from grinrip.config.settings import default_config_path
 from grinrip.i18n import _
-from grinrip.ui.dialogs import ICON_PATH
+from grinrip.ui.title_bar import ICON_PATH
 
 ENTRY_POINT = Path(__file__).resolve().parents[2] / "grinrip.py"
 DESKTOP_FILE_NAME = "grinrip-config.desktop"
