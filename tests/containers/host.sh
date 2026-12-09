@@ -16,6 +16,7 @@
 # Usage: host.sh SOURCES [--sources|--package] [DISTRIBUTION...]
 #        (both phases and all distributions by default)
 # GRINRIP_TEST_BUILDS: number of image builds at a time (default 2).
+# GRINRIP_PACKAGE_OUT: folder where to keep a copy of the package built.
 set -u
 sources="$(cd "$1" && pwd)" || exit 2
 shift
@@ -73,6 +74,9 @@ build_package() {
     run_container --user root -v "$work/out:/out" "grinrip-test/$PACKAGE_DISTRIBUTION-build" \
         sh /src/tests/containers/package_build.sh || return 1
     touch "$work/out/built"
+    if [ -n "${GRINRIP_PACKAGE_OUT:-}" ]; then  # kept for the VMs (tests/vms/host.sh package)
+        cp "$work/out"/grinrip_*_all.deb "$GRINRIP_PACKAGE_OUT/"
+    fi
 }
 
 package_phase() {

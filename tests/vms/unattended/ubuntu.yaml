@@ -1,0 +1,30 @@
+#cloud-config
+# Unattended Ubuntu Desktop installation of a test VM (tests/vms/install.sh),
+# served to the live installer as cloud-init "user-data". In French, like the
+# user of the brief. The account and its password are those of a disposable
+# VM, reachable only from the test host: not a secret.
+autoinstall:
+  version: 1
+  locale: fr_FR.UTF-8
+  keyboard:
+    layout: fr
+  timezone: Europe/Paris
+  identity:
+    hostname: grinrip-vm
+    username: tester
+    realname: Tester
+    # "grinrip", hashed with: openssl passwd -6 -salt grinripvm grinrip
+    password: "@PASSWORD_HASH@"
+  storage:
+    layout:
+      name: direct
+  packages:
+    - qemu-guest-agent
+    - spice-vdagent
+  late-commands:
+    # Automatic login: the user service of grinrip runs in the desktop session.
+    - curtin in-target -- sh -c 'sed -i "s/^\[daemon\]/[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=tester/" /etc/gdm3/custom.conf'
+    # A quiet desktop for the screenshots: no welcome assistant, no offer to upgrade Ubuntu.
+    - curtin in-target -- sh -c 'mkdir -p /home/tester/.config && echo yes > /home/tester/.config/gnome-initial-setup-done && chown -R tester:tester /home/tester/.config'
+    - curtin in-target -- sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades
+  shutdown: poweroff

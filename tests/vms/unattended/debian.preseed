@@ -1,0 +1,46 @@
+# Unattended Debian installation of a test VM (tests/vms/install.sh); @DESKTOP@ is
+# replaced by the tasksel task of the desktop. In French, like the user of the brief.
+# The account and its password are those of a disposable VM, reachable only
+# from the test host: not a secret.
+d-i debian-installer/locale string fr_FR.UTF-8
+d-i keyboard-configuration/xkb-keymap select fr
+# Also for keyboard-configuration, installed with the desktop (otherwise it asks for the variant)
+keyboard-configuration keyboard-configuration/layoutcode string fr
+keyboard-configuration keyboard-configuration/variantcode string
+keyboard-configuration keyboard-configuration/layout select Français
+keyboard-configuration keyboard-configuration/variant select Français
+keyboard-configuration keyboard-configuration/model select PC générique 105 touches
+keyboard-configuration keyboard-configuration/modelcode string pc105
+d-i netcfg/choose_interface select auto
+d-i netcfg/get_hostname string grinrip-vm
+d-i netcfg/get_domain string
+d-i netcfg/hostname string grinrip-vm
+d-i mirror/country string manual
+d-i mirror/http/hostname string deb.debian.org
+d-i mirror/http/directory string /debian
+d-i mirror/http/proxy string
+d-i passwd/root-login boolean false
+d-i passwd/user-fullname string Tester
+d-i passwd/username string tester
+d-i passwd/user-password password grinrip
+d-i passwd/user-password-again password grinrip
+d-i clock-setup/utc boolean true
+d-i time/zone string Europe/Paris
+d-i partman-auto/method string regular
+d-i partman-auto/choose_recipe select atomic
+d-i partman-partitioning/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+d-i apt-setup/non-free-firmware boolean true
+d-i apt-setup/contrib boolean true
+tasksel tasksel/first multiselect standard, @DESKTOP@
+d-i pkgsel/include string qemu-guest-agent spice-vdagent sudo
+d-i pkgsel/upgrade select full-upgrade
+popularity-contest popularity-contest/participate boolean false
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/bootdev string default
+# The account in sudo, and automatic login: debian-late.sh, injected into the initrd next to this file.
+d-i preseed/late_command string cp /debian-late.sh /target/tmp/debian-late.sh; in-target sh /tmp/debian-late.sh
+d-i finish-install/reboot_in_progress note
+d-i debian-installer/exit/poweroff boolean true

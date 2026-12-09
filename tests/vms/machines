@@ -1,0 +1,12 @@
+# Desktop virtual machines of step 31 (docs/testing.md), one per line:
+# NAME FAMILY ISO_FOLDER CHECKSUMS ISO_PATTERN [DESKTOP_TASK]
+#   FAMILY: unattended installation (debian: preseed; ubuntu: autoinstall; mint: ubiquity preseed)
+#   ISO_FOLDER/CHECKSUMS: where the installer image and its SHA-256 list are;
+#   ISO_PATTERN: the image in that list (extended regex; the last match wins, the newest point release);
+#   DESKTOP_TASK: Debian only, the tasksel task of the desktop.
+debian-13-kde      debian https://cdimage.debian.org/debian-cd/current/amd64/iso-cd SHA256SUMS debian-13\.[0-9.]+-amd64-netinst\.iso kde-desktop
+debian-13-gnome    debian https://cdimage.debian.org/debian-cd/current/amd64/iso-cd SHA256SUMS debian-13\.[0-9.]+-amd64-netinst\.iso gnome-desktop
+ubuntu-24.04-gnome ubuntu https://releases.ubuntu.com/24.04 SHA256SUMS ubuntu-24\.04\.[0-9.]+-desktop-amd64\.iso
+mint-22.3-cinnamon mint https://mirrors.edge.kernel.org/linuxmint/stable/22.3 sha256sum.txt linuxmint-22\.3-cinnamon-64bit\.iso
+mint-22.3-xfce     mint https://mirrors.edge.kernel.org/linuxmint/stable/22.3 sha256sum.txt linuxmint-22\.3-xfce-64bit\.iso
+mint-22.3-mate     mint https://mirrors.edge.kernel.org/linuxmint/stable/22.3 sha256sum.txt linuxmint-22\.3-mate-64bit\.iso

@@ -1,0 +1,94 @@
+#!/bin/bash
+# Runs on the test host (docs/testing.md): the desktop virtual machines of
+# step 31, in libvirt's session mode (qemu:///session): the VMs belong to the
+# test account, without a system daemon or bridged network.
+#
+# Usage: host.sh SOURCES COMMAND [VM...]
+#   list            the VMs of tests/vms/machines and their state
+#   status          what each VM is doing, and the downloads (watch -n 10 run.sh status)
+#   install VM...   unattended installation, then snapshot "clean"
+#   remove VM...    removes the VM and its disk
+#   dvd             builds the test DVD image, test-dvd.iso (make_test_dvd.sh)
+#   package         builds the package (container tests of Debian 13), kept for the VMs
+#   test VM...      the package in the VM, from its "clean" snapshot (scenario.sh)
+# GRINRIP_VMS: folder of the disks and images (default ~/grinrip-vms).
+set -u
+sources="$(cd "$1" && pwd)" || exit 2
+shift
+here="$sources/tests/vms"
+vms="${GRINRIP_VMS:-$HOME/grinrip-vms}"
+export LIBVIRT_DEFAULT_URI=qemu:///session
+
+source "$here/iso.sh"
+source "$here/install.sh"
+source "$here/scenario.sh"
+
+list_vms() {
+    local name state
+    for name in $(grep -v -E '^\s*(#|$)' "$here/machines" | awk '{print $1}'); do
+        state="$(virsh domstate "$name" 2>/dev/null | head -n 1)" || state=""
+        printf '%-20s %s\n' "$name" "${state:-not installed}"
+    done
+}
+
+# One line per VM: state, what runs in it (installation or test, for how long),
+# size of its disk; then the downloads in progress. For: watch -n 10 run.sh status
+status_vms() {
+    local name state activity started disk shots
+    printf '%-20s %-10s %-30s %s\n' VM STATE ACTIVITY DISK
+    for name in $(grep -v -E '^\s*(#|$)' "$here/machines" | awk '{print $1}'); do
+        state="$(virsh domstate "$name" 2>/dev/null | head -n 1)"
+        [ -n "$state" ] || { printf '%-20s %s\n' "$name" "not installed"; continue; }
+        activity="-"
+        started="$(pgrep -f "virt-install --name $name " | head -n 1)"
+        if [ -n "$started" ]; then
+            activity="installing for $(ps -o etime= -p "$started" | tr -d ' ')"
+        elif [ -d "$vms/shots/$name" ] && pgrep -f "host.sh .* test .*$name" >/dev/null; then
+            shots="$(ls "$vms/shots/$name" | tail -n 1)"
+            activity="testing: ${shots%.ppm}"
+        elif virsh snapshot-info "$name" clean >/dev/null 2>&1; then
+            activity="installed (snapshot clean)"
+        fi
+        disk="$(du -h "$vms/disks/$name.qcow2" 2>/dev/null | cut -f1)"
+        printf '%-20s %-10s %-30s %s\n' "$name" "$state" "$activity" "${disk:--}"
+    done
+    for started in $(pgrep -f "curl -fL --retry 3"); do
+        echo "download: $(ps -o args= -p "$started" | awk '{print $NF}' | xargs basename)" \
+             "$(du -h "$(ps -o args= -p "$started" | awk '{for (i = 1; i < NF; i++) if ($i == "-o") print $(i + 1)}')" | cut -f1)"
+    done
+    printf 'host: %s, memory free %s\n' "$(uptime | sed 's/.*load/load/')" "$(free -h | awk '/^Mem/ {print $7}')"
+}
+
+# Builds $vms/test-dvd.iso in a Debian container (make_test_dvd.sh), with the
+# test account's rootless Docker, like the container tests.
+make_test_dvd() {
+    local socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock"
+    [ -z "${DOCKER_HOST:-}" ] && [ -S "$socket" ] && export DOCKER_HOST="unix://$socket"
+    mkdir -p "$vms"
+    docker run --rm --label grinrip=test -v "$here/make_test_dvd.sh:/make_test_dvd.sh:ro" -v "$vms:/out" \
+        debian:13 bash /make_test_dvd.sh
+}
+
+# Removes the VM and its own disk only: --remove-all-storage would also delete
+# the images in its drives (installer, test DVD).
+remove_vm() {
+    virsh destroy "$1" >/dev/null 2>&1
+    virsh undefine "$1" --snapshots-metadata >/dev/null || return 1
+    rm -f "$vms/disks/$1.qcow2"
+    echo "$1 removed"
+}
+
+command="${1:-list}"
+shift || true
+status=0
+case "$command" in
+    list) list_vms ;;
+    status) status_vms ;;
+    install) for vm in "$@"; do install_vm "$vm" || status=1; done ;;
+    remove) for vm in "$@"; do remove_vm "$vm" || status=1; done ;;
+    dvd) make_test_dvd || status=1 ;;
+    package) build_package || status=1 ;;
+    test) for vm in "$@"; do test_vm "$vm" || status=1; done ;;
+    *) echo "unknown command: $command" >&2; status=2 ;;
+esac
+exit "$status"

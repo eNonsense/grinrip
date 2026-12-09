@@ -1,0 +1,87 @@
+# Sourced by host.sh: unattended installation of a test VM, then its "clean" snapshot.
+#
+# The installer boots directly on the kernel of the image (virt-install
+# --location), with the answers of tests/vms/unattended: injected into the
+# initrd for Debian, served over HTTP to the live installers of Ubuntu and
+# Mint (the host is 10.0.2.2 from the VM, user-mode network). The installation
+# ends by switching the VM off; the snapshot "clean" then keeps the fresh system.
+
+# Disk cache "unsafe": the guest's flushes are ignored, much faster on a hard
+# disk; a crash of the host can only cost a disposable VM.
+MEMORY_MB=4096
+CPUS=2
+DISK_GB=25
+
+# Serves the folder $1 on 127.0.0.1 (seen as 10.0.2.2 by the VM); sets $http_pid and $http_port.
+serve_answers() {
+    http_port=$(( 18000 + RANDOM % 1000 ))
+    mkdir -p "$vms/logs"
+    # The requests show whether the installer did fetch its answers.
+    python3 -m http.server --bind 127.0.0.1 --directory "$1" "$http_port" >"$vms/logs/$name-answers.log" 2>&1 &
+    http_pid=$!
+}
+
+# Options of virt-install for the family of the current VM, in the array install_args.
+install_options() {
+    local iso="$1" answers="$2"
+    case "$family" in
+        debian)
+            sed "s/@DESKTOP@/$desktop/" "$here/unattended/debian.preseed" > "$answers/preseed.cfg"
+            install_args=(--location "$iso" --initrd-inject "$answers/preseed.cfg"
+                          --initrd-inject "$here/unattended/debian-late.sh" --os-variant debian10
+                          --extra-args "auto=true priority=critical locale=fr_FR.UTF-8 keyboard-configuration/xkb-keymap=fr")
+            ;;
+        ubuntu)
+            sed "s|@PASSWORD_HASH@|$(openssl passwd -6 -salt grinripvm grinrip)|" "$here/unattended/ubuntu.yaml" \
+                > "$answers/user-data"
+            : > "$answers/meta-data"
+            serve_answers "$answers"
+            install_args=(--location "$iso,kernel=casper/vmlinuz,initrd=casper/initrd" --os-variant ubuntu20.04
+                          --disk "path=$iso,device=cdrom,bus=sata,readonly=on"
+                          --extra-args "autoinstall ds=nocloud-net;s=http://10.0.2.2:$http_port/ ---")
+            ;;
+        mint)
+            cp "$here/unattended/mint.preseed" "$answers/mint.preseed"
+            serve_answers "$answers"
+            install_args=(--location "$iso,kernel=casper/vmlinuz,initrd=casper/initrd.lz" --os-variant ubuntu20.04
+                          --disk "path=$iso,device=cdrom,bus=sata,readonly=on"
+                          --extra-args "boot=casper automatic-ubiquity noprompt url=http://10.0.2.2:$http_port/mint.preseed locale=fr_FR keyboard-configuration/layoutcode=fr ---")
+            ;;
+        *) echo "unknown family: $family" >&2; return 1 ;;
+    esac
+}
+
+install_vm() {
+    local name="$1" iso answers status
+    read_machine "$name" || return 1
+    if virsh dominfo "$name" >/dev/null 2>&1; then
+        echo "$name already exists (remove it first: host.sh remove $name)" >&2
+        return 1
+    fi
+    iso="$(fetch_iso)" || return 1
+    answers="$(mktemp -d)"
+    http_pid=""
+    install_options "$iso" "$answers" || return 1
+    mkdir -p "$vms/disks"
+    echo "--- installation of $name (VNC on 127.0.0.1, see: virsh vncdisplay $name)"
+    virt-install --name "$name" --memory "$MEMORY_MB" --vcpus "$CPUS" --cpu host-passthrough \
+        --disk "path=$vms/disks/$name.qcow2,size=$DISK_GB,format=qcow2,bus=virtio,cache=unsafe,discard=unmap,sparse=yes" \
+        --disk "device=cdrom,bus=sata" \
+        --network user,model=virtio --graphics vnc,listen=127.0.0.1 --video virtio \
+        --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
+        "${install_args[@]}" --noautoconsole --wait -1 --noreboot
+    status=$?
+    [ -n "$http_pid" ] && kill "$http_pid" 2>/dev/null
+    rm -rf "$answers"
+    [ "$status" -eq 0 ] || { echo "installation of $name failed (code $status)" >&2; return 1; }
+    eject_installer "$name"
+    virsh snapshot-create-as "$name" clean "fresh installation" >/dev/null && echo "$name installed, snapshot \"clean\""
+}
+
+# Removes the installer image from the VM (live installers: second CD drive), keeping the empty test drive.
+eject_installer() {
+    local target
+    for target in $(virsh domblklist "$1" --details | awk '$2 == "cdrom" && $4 ~ /\.iso$/ {print $3}'); do
+        virsh detach-disk "$1" "$target" --config >/dev/null
+    done
+}

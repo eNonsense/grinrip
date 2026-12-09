@@ -1,0 +1,27 @@
+# Unattended Linux Mint installation of a test VM (tests/vms/install.sh),
+# served to ubiquity (automatic-ubiquity). In French, like the user of the
+# brief. The account and its password are those of a disposable VM, reachable
+# only from the test host: not a secret.
+d-i debian-installer/locale string fr_FR.UTF-8
+d-i keyboard-configuration/layoutcode string fr
+d-i keyboard-configuration/xkb-keymap select fr
+d-i time/zone string Europe/Paris
+d-i clock-setup/utc boolean true
+d-i netcfg/get_hostname string grinrip-vm
+d-i passwd/user-fullname string Tester
+d-i passwd/username string tester
+d-i passwd/user-password password grinrip
+d-i passwd/user-password-again password grinrip
+d-i passwd/auto-login boolean true
+d-i user-setup/allow-password-weak boolean true
+d-i partman-auto/method string regular
+d-i partman-auto/choose_recipe select atomic
+d-i partman-partitioning/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+ubiquity ubiquity/use_nonfree boolean false
+ubiquity ubiquity/summary note
+# Guest agent (commands of the tests), then switch off instead of rebooting.
+ubiquity ubiquity/success_command string in-target apt-get install -y qemu-guest-agent spice-vdagent
+ubiquity ubiquity/poweroff boolean true

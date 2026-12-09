@@ -6,7 +6,7 @@ How grinrip is tested, and how to set up the machines that run the tests. The te
 |---|---|---|
 | Unit tests | any PC with the sources | `python3 -m unittest discover -s tests -t .` |
 | Containers, one per targeted distribution | the remote test host | `tests/containers/run.sh` (PLAN.md steps 27 and 29) |
-| Desktop virtual machines | a Linux PC with KVM | PLAN.md step 31 |
+| Desktop virtual machines | the remote test host (KVM) | `tests/vms/run.sh` (PLAN.md step 31) |
 | Real DVDs | the PC with the DVD drive | complete rips (PLAN.md steps 13 and 30) |
 
 ## No secrets in this repository
@@ -123,3 +123,37 @@ How it runs:
 - The apt packages of the `sources` images are read from `src/grinrip/system/deps.py`: a dependency added there is installed in every image, and a package name missing from a distribution makes its build fail. `tests/test_package.py` checks that `debian/control` declares them too.
 - The first build of the nine images takes about 45 minutes (downloads); later runs reuse the cache: about fifteen seconds for `--sources`, about eleven minutes for both phases (apt installs and configures the package and its hundreds of dependencies in each bare distribution; the downloads come from the cache). The images are rebuilt when `deps.py` or the `Containerfile` change, and when a distribution publishes a new base image. A `404 Not Found` from the Ubuntu security mirror means it is syncing: the build tries twice more, two minutes apart, otherwise run it again later.
 - `GRINRIP_TEST_HOST` names another SSH host; `GRINRIP_TEST_HOST=local` runs on this machine (on the test host itself, from the `grinrip-test` account).
+
+## Running the desktop VM tests
+
+One virtual machine per supported distribution and desktop (`tests/vms/machines`), on the test host, with KVM. Each one is installed without any click, kept in a snapshot `clean`, and reverted to it before each test: the package is always tested on a fresh system, like a new user's.
+
+```bash
+tests/vms/run.sh list                      # the VMs and their state
+tests/vms/run.sh install debian-13-kde     # unattended installation, then snapshot "clean"
+tests/vms/run.sh dvd                       # the test DVD image (once)
+tests/vms/run.sh package                   # the package to test (container tests of Debian 13)
+tests/vms/run.sh test debian-13-kde        # the package in the VM, with the test DVD
+tests/vms/run.sh remove debian-13-kde
+```
+
+### On the test host
+
+- Packages, installed once without their recommendations (no system libvirt daemon, no bridged network): `sudo apt-get install --no-install-recommends qemu-kvm qemu-utils libvirt-daemon libvirt-clients virtinst xorriso`, then `sudo usermod -aG kvm grinrip-test` (log in again).
+- The VMs run in libvirt's session mode (`qemu:///session`): they belong to the test account, use the user-mode network (outgoing only) and show their screen over VNC on `127.0.0.1` only.
+- Disk: about 10 GB per installed VM (25 GB at most), plus the installer images (1 to 6 GB each). They go to `~/grinrip-vms` (`GRINRIP_VMS` changes it), which can be a link to a larger disk; on btrfs, create the folder with `chattr +C` (no copy-on-write for the VM disks).
+- Memory: 4 GB per running VM; the tests run one VM at a time.
+
+### Installation
+
+`install.sh` boots the installer of the image directly on its kernel (`virt-install --location`), with the answers of `tests/vms/unattended/`: a preseed for Debian (injected into the initrd), autoinstall for Ubuntu and a ubiquity preseed for Linux Mint (served over HTTP to the live installer). The images and their SHA-256 come from the official sites (`iso.sh`); the newest point release is taken. The systems are installed in French, with the account `tester` (password `grinrip`: a disposable VM reachable only from the test host), logged in automatically, and the QEMU guest agent, through which the tests drive the VM without network access to it (`guest.py`). LMDE has no unattended installation: it is left out for now.
+
+### Test
+
+`scenario.sh`: back to the snapshot `clean` and the desktop opened by automatic login; the package copied into the VM and installed by `apt` (its dependencies come from the distribution's mirrors); the test DVD inserted into the virtual drive (`virsh change-media`), as a user would; then grinrip alone, without any answer: preparation window, rip question, encoding after the countdown, ejection, films folder. Screenshots along the way go to `~/grinrip-vms/shots/<VM>/` (PPM images, `scp` them to look at them), and the output ends with the films, the state of the drive and the grinrip log.
+
+The test DVD (`make_test_dvd.sh`, built in a Debian container): a 2-minute test pattern, PAL 16:9, English then French audio, French then English subtitles, volume name `BIG_BUCK_BUNNY` (TMDb finds the open film of the Blender Foundation, original language English). No copyrighted content, no protection.
+
+To watch a VM: `ssh -L 5900:127.0.0.1:5900 grinrip-test`, then a VNC viewer on `localhost:5900` (`virsh vncdisplay <VM>` gives the display: `:1` is port 5901).
+
+The checklist of step 31 is filled in by hand from the screenshots and the log, and by looking at the VM for what they cannot show (notification under Wayland, configuration editor).

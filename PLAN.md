@@ -524,6 +524,11 @@ Done:
 - Defects found are fixed on `develop`, then checked again on the development PC (step 30) and in the VM concerned.
 - **Test:** the checklist is filled in for the seven VMs.
 
+Done so far (2026-12-09):
+- `tests/vms/`: VMs on the test host, libvirt session mode, disks on a large disk of the test host; unattended installations (Debian preseed, Ubuntu autoinstall, Mint ubiquity preseed), snapshot `clean`; test DVD built in a container (`make_test_dvd.sh`); test scenario driven through the QEMU guest agent (`scenario.sh`, `guest.py`); `status` command. See testing.md, "Running the desktop VM tests"; checklist in `docs/vm-checklist.md`.
+- Ubuntu 24.04 GNOME and Debian 13 KDE: installed without a click; the scenario passes (package installed by apt, service active, grinrip started by the DVD, rip with no answer, film with both audio tracks and both subtitle tracks, DVD ejected, folder opened). The preparation window is too brief on the unprotected test DVD to appear in the screenshots: checked by hand.
+- Left: the Mint VMs, Debian GNOME, LMDE (installed by hand), and the checks by hand of the checklist.
+
 ### Step 32: release
 
 - Merge of `develop` into `main`, git tag `v1.0.0` and publication of the `.deb` file for download.

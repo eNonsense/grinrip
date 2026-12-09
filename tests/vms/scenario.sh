@@ -1,0 +1,107 @@
+# Sourced by host.sh: the test of the package in a VM, from its "clean" snapshot.
+#
+# Back to the fresh system, graphical session opened by automatic login; the
+# package installed by apt; the test DVD inserted in the virtual drive
+# (virsh change-media), as a user would; then grinrip alone: preparation
+# window, rip question, encoding with no answer, ejection, films folder.
+# Screenshots along the way in $vms/shots/VM (PPM images), and the grinrip
+# log at the end: the checklist of docs/testing.md is filled in from them.
+
+RIP_MINUTES=20  # longest wait for the film
+# The films ripped (default folder: ~/Vidéos/grinrip), without the hidden work files.
+FIND_FILMS="find /home/tester -name '*.mkv' -not -name '.*'"
+
+guest() { python3 "$here/guest.py" "$@"; }
+
+shot() {
+    shot_number=$(( shot_number + 1 ))
+    virsh send-key "$vm" KEY_LEFTSHIFT >/dev/null 2>&1  # wakes the screen up if it went to sleep
+    sleep 1
+    virsh screenshot "$vm" "$shots/$(printf '%02d' "$shot_number")-$1.ppm" >/dev/null 2>&1
+}
+
+# The package to test: the newest one built by "host.sh package".
+latest_package() {
+    ls -t "$vms"/grinrip_*_all.deb 2>/dev/null | head -n 1
+}
+
+build_package() {
+    mkdir -p "$vms"
+    GRINRIP_PACKAGE_OUT="$vms" bash "$sources/tests/containers/host.sh" "$sources" --package debian-13
+}
+
+start_clean() {
+    virsh destroy "$vm" >/dev/null 2>&1
+    virsh snapshot-revert "$vm" clean || return 1
+    virsh start "$vm" >/dev/null || return 1
+    guest wait "$vm" 300 || return 1
+    echo "--- waiting for the graphical session of tester"
+    guest run "$vm" 330 'for i in $(seq 60); do
+        systemctl --user -M tester@ is-active --quiet graphical-session.target && exit 0; sleep 5; done; exit 1' \
+        || { shot no-session; echo "no graphical session" >&2; return 1; }
+    sleep 10  # the desktop finishes drawing
+    shot desktop
+}
+
+install_package() {
+    local deb="$1"
+    echo "--- apt install ./$(basename "$deb")"
+    guest copy "$vm" "$deb" /tmp/grinrip.deb || return 1
+    guest run "$vm" 1800 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq &&
+        apt-get install -y -q /tmp/grinrip.deb > /tmp/install.log 2>&1; status=$?;
+        grep -E "^(Setting up grinrip|Paramétrage de grinrip|grinrip )" /tmp/install.log; [ $status -eq 0 ] || tail -n 20 /tmp/install.log; exit $status' \
+        || return 1
+    guest run "$vm" 30 'printf "user service: "; systemctl --user -M tester@ is-active grinrip'
+}
+
+insert_dvd() {
+    local drive
+    drive="$(virsh domblklist "$vm" --details | awk '$2 == "cdrom" {print $3; exit}')"
+    echo "--- test DVD inserted in $drive"
+    virsh change-media "$vm" "$drive" "$vms/test-dvd.iso" --insert --live >/dev/null
+}
+
+# Waits for the film, with a screenshot every 15 s for the first two minutes, then every minute.
+wait_for_film() {
+    local second
+    for second in $(seq 15 15 $(( RIP_MINUTES * 60 ))); do
+        sleep 15
+        if [ "$second" -le 120 ] || [ $(( second % 60 )) -eq 0 ]; then shot "rip-${second}s"; fi
+        if guest run "$vm" 30 "$FIND_FILMS | grep -q ." >/dev/null 2>&1 \
+            && ! guest run "$vm" 30 'pgrep -f "grinrip(\.py)? rip" >/dev/null' >/dev/null 2>&1; then
+            sleep 10
+            shot finished
+            return 0
+        fi
+    done
+    echo "no film after $RIP_MINUTES minutes" >&2
+    return 1
+}
+
+report() {
+    echo "--- films"
+    guest run "$vm" 30 "$FIND_FILMS -exec ls -l {} +"
+    # An ejection by the VM opens the tray of the virtual drive (the image stays attached).
+    printf -- '--- virtual drive: '
+    if virsh dumpxml "$vm" | grep -q "tray='open'"; then echo "ejected (tray open)"; else echo "not ejected"; fi
+    echo "--- grinrip log"
+    guest run "$vm" 30 'cat /home/tester/.cache/grinrip/grinrip.log'
+}
+
+test_vm() {
+    local deb
+    vm="$1"
+    deb="$(latest_package)"
+    [ -n "$deb" ] || { echo "no package: run \"host.sh package\" first" >&2; return 1; }
+    [ -f "$vms/test-dvd.iso" ] || { echo "no test DVD: run \"host.sh dvd\" first" >&2; return 1; }
+    shots="$vms/shots/$vm"
+    rm -rf "$shots"
+    mkdir -p "$shots"
+    shot_number=0
+    echo "=== $vm: $(basename "$deb")"
+    start_clean && install_package "$deb" && insert_dvd && wait_for_film
+    local status=$?
+    report
+    echo "screenshots: $shots"
+    return "$status"
+}
