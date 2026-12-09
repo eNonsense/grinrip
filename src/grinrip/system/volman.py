@@ -2,7 +2,7 @@
 
 Until step 24, setup made thunar-volman start grinrip on insertion of a video
 DVD, after saving the original values. The user service now does it: only the
-restore of these values remains, until the Debian package (step 27).
+restore of these values remains, until the Debian package (step 28).
 """
 
 import json

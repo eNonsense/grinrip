@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs the grinrip user service from the sources, on the development PC,
-# until the Debian package does it (step 27): grinrip then starts when a video
+# until the Debian package does it (step 28): grinrip then starts when a video
 # DVD is inserted. With --remove, stops and removes it.
 # Run "grinrip.py setup --undo" first on a PC where setup configured
 # thunar-volman: otherwise both would start grinrip.

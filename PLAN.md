@@ -2,7 +2,7 @@
 
 The plan covers two versions:
 - **Version 0, proof of concept (steps 0 to 18)**: grinrip on Linux Mint Xfce, run from the sources. Reference: [docs/poc-design.md](docs/poc-design.md).
-- **Version 1, Debian package (steps 19 to 31)**: grinrip installable on Debian-based distributions, on several desktops. Reference: [docs/package.md](docs/package.md), in addition to poc-design.md.
+- **Version 1, Debian package (steps 19 to 32)**: grinrip installable on Debian-based distributions, on several desktops. Reference: [docs/package.md](docs/package.md), in addition to poc-design.md.
 
 Each step produces a short module and a way to test it. We only move on to the next step once the tests of the current step pass.
 
@@ -248,7 +248,7 @@ Graphical editor of `~/.grinrip_config` (see "Éditeur de configuration" in the 
 
 The proof of concept is conclusive: grinrip rips, chooses the tracks, copies to the network disk and is configured in a window, on Linux Mint Xfce. Version 1 turns it into a `.deb` package for the distributions and desktops targeted by [docs/package.md](docs/package.md): Ubuntu, Linux Mint and Debian; GNOME, Cinnamon, Xfce, KDE Plasma and MATE.
 
-Order of the steps: first the foundation (conventions, reorganization, dependency injection), which changes no behaviour; then the language (English, translation); then compatibility (launch, file manager, windows); finally the package and its tests. The remote test environment (desktop VMs on another PC) is set up as late as possible, just before the release (step 30): until then, everything is tested on the development PC (unit tests, containers, Xfce and real DVDs), and the manual checks under the other desktops are grouped in step 30. Step 13 (validation on other DVDs) stays open and continues with version 1 (step 29).
+Order of the steps: first the foundation (conventions, reorganization, dependency injection), which changes no behaviour; then the language (English, translation); then compatibility (launch, file manager, windows); finally the package and its tests. The remote test environment (desktop VMs on another PC) is set up as late as possible, just before the release (step 31): until then, everything is tested on the development PC (unit tests, containers, Xfce and real DVDs), and the manual checks under the other desktops are grouped in step 31. The container test environment (step 27) comes before the package (step 28): it checks on each targeted distribution that the unit tests pass and that the dependencies exist under the expected names, before `debian/control` lists them. Step 13 (validation on other DVDs) stays open and continues with version 1 (step 30).
 
 ## Manual tests left to do
 
@@ -257,7 +257,7 @@ Manual checks of finished code that could not be run yet. Remove an entry once i
 - **Step 24, launch by the user service** (needs a PC with a DVD drive): `python3 src/grinrip.py setup --undo` if setup was used there before, then `tools/install-user-service.sh`, then insert a video DVD: the rip question appears. Also check: an audio CD is ignored; a DVD left in the drive at login is not offered; if the desktop does not mount the disc, the service mounts it (otherwise `journalctl --user -u grinrip` says why). Under Xfce, check that the service starts at login (`systemctl --user status grinrip`).
 - **Step 26, notification of the rip question and title bars**:
   - Checked on 2026-12-09 under GNOME (this development PC, Wayland), by a script without clicks: the notification is sent with "Ignorer" and "Ripper" and the "critical" urgency, and it is closed when the window is answered ("Oui", "Non") and when the countdown ends; the rip question has the GTK title bar with the Grinrip icon under GNOME, and none drawn by grinrip with `XDG_CURRENT_DESKTOP=XFCE`; the progress window opens and closes normally with both.
-  - Left, under GNOME, by hand: `python3 src/grinrip.py demo-ui`, then "Ripper" and "Ignorer" in the notification answer and close the window; a click on the notification body brings the window forward (activation token); the notification stays on screen until answered. This also covers the GNOME check planned at step 30.
+  - Left, under GNOME, by hand: `python3 src/grinrip.py demo-ui`, then "Ripper" and "Ignorer" in the notification answer and close the window; a click on the notification body brings the window forward (activation token); the notification stays on screen until answered. This also covers the GNOME check planned at step 31.
   - Under Xfce (X11), 2026-12-09: "Ripper" in the notification was lost (xfce4-notifyd sent the body action instead), fixed; then the notification was limited to Wayland. Left: no notification under Xfce, and the windows have the Xfce title bar, with the Grinrip icon.
 
 ## Priority tasks (before step 19)
@@ -319,7 +319,7 @@ src/grinrip/
 │   ├── deps.py, check.py dependencies, check command
 │   ├── logs.py           log, single instance
 │   ├── desktop.py        menu entry, detached launch of the editor
-│   └── install.py, xfconf.py, volman.py   setup command (until step 27)
+│   └── install.py, xfconf.py, volman.py   setup command (until step 28)
 └── ui/                 GTK 3 interface
     ├── interaction.py    rip question, progress, error (formerly ui.py)
     ├── dialogs.py        GTK windows
@@ -364,7 +364,7 @@ src/grinrip/
 - The comments of the configuration file created by grinrip are translated too.
 - Implementation:
   - `i18n.py`: `_()`, `ngettext()`, `N_()`; language from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, as gettext reads them; chosen at the first translation, or with `use_language()`.
-  - From the sources, `po/fr.po` is compiled in memory (`po_file.py`, pure Python): no `.mo` to build or commit. Installed, the `.mo` files of `/usr/share/locale` are used (compiled with `msgfmt` by the package, step 27).
+  - From the sources, `po/fr.po` is compiled in memory (`po_file.py`, pure Python): no `.mo` to build or commit. Installed, the `.mo` files of `/usr/share/locale` are used (compiled with `msgfmt` by the package, step 28).
   - `tools/update-po.sh`: extracts the messages (`xgettext`) into `po/grinrip.pot` and merges them into `po/fr.po` (`msgmerge`).
   - Configuration file: built from translated comment blocks (`config/template.py`); the default films folder is in the user's videos folder (`XDG_VIDEOS_DIR`: `~/Vidéos/grinrip` in French, `~/Videos/grinrip` in English) instead of a fixed French path.
   - Track names written into the MKV (language names, forced and hearing-impaired tracks) follow the user's language.
@@ -378,7 +378,7 @@ src/grinrip/
 
 - Small program that watches udisks over D-Bus (with Gio, already present through PyGObject): when an optical disc is inserted, it waits for it to be mounted (or asks udisks to mount it), then launches `grinrip rip <mount point>` in the session.
 - systemd user service file (`grinrip.service`), started with the graphical session.
-- thunar-volman is no longer configured; `setup` and `setup --undo` remain until step 27.
+- thunar-volman is no longer configured; `setup` and `setup --undo` remain until step 28.
 - **Test (unit):** reaction to simulated udisks events (video DVD, audio CD, ejection, remount of the same DVD).
 - **Test (manual):** on the development PC, after `setup --undo`, the service launches grinrip when a DVD is inserted.
 
@@ -387,7 +387,7 @@ Done, except the manual test (the development PC has no DVD drive at the moment)
 - `disc/udisks.py`: reading of the udisks objects (Gio `DBusObjectManagerClient`, system bus) and mount request; `disc/watch.py`: `watch` command, GLib main loop, launch of the rip (`RipProcess`). Interfaces `DiscMonitor` and `RipLauncher` in `services.py`, fakes in `tests/fakes.py`.
 - `data/grinrip.service`: user service (`ExecStart=/usr/bin/grinrip watch`, `WantedBy=graphical-session.target`, `KillMode=process` so that a rip survives a restart of the watcher). On the development PC, `tools/install-user-service.sh` installs it with the path of the sources (`--remove` to remove it). Log: `journalctl --user -u grinrip`.
 - `setup` no longer configures thunar-volman; `setup --undo` still restores it. Dependencies: `udisks2` replaces `xfconf` and `thunar-volman`.
-- To check at step 29 (Xfce): Xfce may not start `graphical-session.target`, which GNOME and KDE start; if so, the package also needs an autostart entry that starts the service.
+- To check at step 30 (Xfce): Xfce may not start `graphical-session.target`, which GNOME and KDE start; if so, the package also needs an autostart entry that starts the service.
 
 ### Step 25: desktop file manager (`file_manager.py`) ✅ 🕐 2026-12-09 01:17
 
@@ -405,7 +405,7 @@ Done:
 - Title bar drawn by GTK under GNOME only; system title bar elsewhere.
 - Rip question accompanied, under Wayland only (GTK display `GdkWaylandDisplay`), by a desktop notification (D-Bus `org.freedesktop.Notifications`) with the "Ripper" ("Rip") and "Ignorer" ("Ignore") buttons; answering through the notification closes the window, and the other way round; the countdown still applies.
 - **Test (unit):** notification sent and answers received, with a fake bus; choice of the title bar according to the desktop.
-- **Test (manual):** under GNOME (Wayland), rip question hidden by another window: the notification makes it possible to answer (step 30). Under Xfce (X11): no notification.
+- **Test (manual):** under GNOME (Wayland), rip question hidden by another window: the notification makes it possible to answer (step 31). Under Xfce (X11): no notification.
 - Found under Xfce: xfce4-notifyd sends the body action ("default") instead of the button clicked when the notification has one; with this server (`GetServerInformation`), the body action is left out. Checked: "Ripper" in the notification answers "Yes".
 
 Done, except the manual tests (see "Manual tests left to do"):
@@ -446,7 +446,14 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 
 ## Package and tests
 
-### Step 27: Debian package (`debian/`)
+### Step 27: test environment in containers (`tests/containers/`)
+
+- One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13), with the dependencies planned for the package installed through `apt`, and a script that, in each one, runs the unit tests and `grinrip.py check` from the sources mounted in the container.
+- Docker, already installed on the development PC; the script stays usable with podman. Linux Mint has no official image: a community image, or Ubuntu 24.04 with the Mint repository, to be decided.
+- Purpose: check on each distribution, before the package (step 28), that the tests pass and that every dependency exists under the expected name (`handbrake-cli`, `mkvtoolnix`, `libdvdread8` or its later version…), so that `debian/control` lists names already confirmed.
+- **Test:** the script succeeds in the four containers.
+
+### Step 28: Debian package (`debian/`)
 
 - `debian/` folder: `control` (dependencies: `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `handbrake-cli`, `mkvtoolnix`, `libdvdread8` (or its later version), `udisks2`, `eject`, `openssh-client`; recommended: `libdvd-pkg`, `rsync`), `rules`, `changelog`, `copyright`.
 - Installation: program in `/usr/share/grinrip`, command `/usr/bin/grinrip`, menu entry and icon in `/usr/share`, service in `/usr/lib/systemd/user`, translations in `/usr/share/locale`.
@@ -455,28 +462,27 @@ The volume name can be misleading ("Affreux_DVD" for "Affreux, sales et méchant
 - Version number `1.0.0`.
 - **Test:** `dpkg-buildpackage` produces `grinrip_1.0.0_all.deb`; `lintian` reports no error.
 
-### Step 28: tests in containers (`tests/containers/`)
+### Step 29: package in the containers
 
-- One container file per targeted distribution (Ubuntu 24.04 and 26.04, Linux Mint 22, Debian 13) and a script that, in each one, builds the package, installs it with `apt install ./grinrip_*.deb` and runs `grinrip check` and the unit tests.
-- podman on the development PC (installing it requires `sudo`: to be confirmed).
+- The script of step 27 also builds the package in each container, checks it with `lintian`, installs it with `apt install ./grinrip_*.deb` (dependencies resolved by `apt`, in a container without them) and runs `grinrip check` and the unit tests.
 - **Test:** the script succeeds in the four containers.
 
-### Step 29: validation on the development PC
+### Step 30: validation on the development PC
 
 - On the development PC: `grinrip.py setup --undo` (former thunar-volman setting and menu entry removed), then installation of the package.
 - Complete rips of real DVDs, including those of step 13 still to do: Deadpool (forced subtitles in a dedicated track, to check while watching), protected DVDs, series DVDs.
 - **Test:** the installed package rips real DVDs end to end on the development PC.
 
-### Step 30: desktop VMs (other PC, under Linux)
+### Step 31: desktop VMs (other PC, under Linux)
 
 - KVM/QEMU and libvirt on the test PC; one VM per targeted distribution and desktop pair (Ubuntu GNOME; Mint Cinnamon, Xfce and MATE; LMDE Cinnamon; Debian GNOME and KDE Plasma), with a snapshot of the clean installation.
 - Test DVD as an ISO image, without protection: made from a `VIDEO_TS` folder (with, if possible, a foreign audio track and forced subtitles, to test the search).
 - Script that reverts to the snapshot, installs the package, inserts the virtual DVD (`virsh change-media`) and takes a screenshot (`virsh screenshot`).
 - Checklist per VM: automatic launch, rip question and notification (rip question hidden by another window, under Wayland), encoding, opening of the folder, configuration editor and network disk chooser, translation.
-- Defects found are fixed on `develop`, then checked again on the development PC (step 29) and in the VM concerned.
+- Defects found are fixed on `develop`, then checked again on the development PC (step 30) and in the VM concerned.
 - **Test:** the checklist is filled in for the seven VMs.
 
-### Step 31: release
+### Step 32: release
 
 - Merge of `develop` into `main`, git tag `v1.0.0` and publication of the `.deb` file for download.
-- **Test:** steps 28 (containers), 29 (development PC) and 30 (VMs) are validated with the version 1.0.0 package, before its release.
+- **Test:** steps 29 (containers), 30 (development PC) and 31 (VMs) are validated with the version 1.0.0 package, before its release.
