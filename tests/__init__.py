@@ -1,9 +1,14 @@
-"""Grinrip tests: make the src/grinrip package importable."""
+"""Grinrip tests: make the src/grinrip package importable.
 
+GRINRIP_CODE: folder holding the grinrip package to test instead of src/, such
+as /usr/share/grinrip once the Debian package is installed (tests/containers).
+"""
+
+import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, os.environ.get("GRINRIP_CODE") or str(Path(__file__).resolve().parent.parent / "src"))
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
