@@ -52,7 +52,7 @@ status_vms() {
             activity="installing for $(ps -o etime= -p "$started" | tr -d ' ')"
         elif [ -d "$vms/shots/$name" ] && pgrep -f "host.sh .* test .*$name" >/dev/null; then
             shots="$(ls "$vms/shots/$name" | tail -n 1)"
-            activity="testing: ${shots%.ppm}"
+            activity="testing: ${shots%.*}"
         elif virsh snapshot-info "$name" clean >/dev/null 2>&1; then
             activity="installed (snapshot clean)"
         fi

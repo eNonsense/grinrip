@@ -19,7 +19,7 @@ import sys
 import time
 
 from azerty import keys_for
-from screen import capture, ppm_size
+from screen import capture, image_size
 
 AXIS_MAX = 0x7FFF  # range of QEMU's absolute axes
 
@@ -37,7 +37,7 @@ def events(vm: str, *items: dict) -> None:
 
 def place(vm: str, x: int, y: int) -> None:
     """Moves the pointer to the pixel (x, y) of the current screen."""
-    width, height = ppm_size(capture(vm))
+    width, height = image_size(capture(vm))
     if not (0 <= x < width and 0 <= y < height):
         raise RuntimeError(f"({x}, {y}) is outside the screen ({width}x{height})")
     events(vm,

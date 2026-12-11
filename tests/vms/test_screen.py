@@ -4,7 +4,7 @@ import struct
 import unittest
 import zlib
 
-from tests.vms.screen import ppm_size, ppm_to_png
+from tests.vms.screen import as_png, image_size, ppm_size, ppm_to_png
 
 # 2x2 image: red, green / blue, white, with a comment in the header
 PPM = b"P6\n# virsh\n2 2\n255\n" + bytes([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
@@ -42,6 +42,19 @@ class PpmToPngTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ppm_to_png(b"P6\n1 1\n65535\n" + bytes(6))
 
+
+
+class PngTest(unittest.TestCase):
+    """libvirt 10 gives a PNG already."""
+
+    def test_png_kept_with_its_size(self) -> None:
+        png = ppm_to_png(PPM)
+        self.assertEqual(as_png(png), png)
+        self.assertEqual(image_size(png), (2, 2))
+
+    def test_ppm_converted(self) -> None:
+        self.assertEqual(as_png(PPM), ppm_to_png(PPM))
+        self.assertEqual(image_size(PPM), (2, 2))
 
 if __name__ == "__main__":
     unittest.main()

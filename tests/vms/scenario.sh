@@ -4,7 +4,7 @@
 # package installed by apt; the VM restarted (the next login); the test DVD inserted in the virtual drive
 # (virsh change-media), as a user would; then grinrip alone: preparation
 # window, rip question, encoding with no answer, ejection, films folder.
-# Screenshots along the way in $vms/shots/VM (PPM images), and the grinrip
+# Screenshots along the way in $vms/shots/VM (PNG images), and the grinrip
 # log at the end: the checklist of docs/testing.md is filled in from them.
 
 RIP_MINUTES=20  # longest wait for the film
@@ -15,9 +15,8 @@ guest() { python3 "$here/guest.py" "$@"; }
 
 shot() {
     shot_number=$(( shot_number + 1 ))
-    virsh send-key "$vm" KEY_LEFTSHIFT >/dev/null 2>&1  # wakes the screen up if it went to sleep
-    sleep 1
-    virsh screenshot "$vm" "$shots/$(printf '%02d' "$shot_number")-$1.ppm" >/dev/null 2>&1
+    # As PNG, whatever libvirt gives (screen.py; it wakes the screen up first)
+    python3 "$here/screen.py" "$vm" "$shots/$(printf '%02d' "$shot_number")-$1.png" >/dev/null 2>&1
 }
 
 # The package to test: the newest one built by "host.sh package".

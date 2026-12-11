@@ -2,8 +2,9 @@
 
 Usage: python3 screen.py VM OUTPUT.png
 
-`virsh screenshot` gives a PPM image; it is converted here with the standard
-library only, so that the test host needs nothing more than libvirt.
+`virsh screenshot` gives a PNG image with libvirt 10, a PPM image with older
+versions: a PPM is converted here with the standard library only, so that the
+test host needs nothing more than libvirt.
 Uses LIBVIRT_DEFAULT_URI (libvirt session mode).
 """
 
@@ -16,6 +17,22 @@ import tempfile
 import time
 import zlib
 from pathlib import Path
+
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def image_size(image: bytes) -> tuple[int, int]:
+    """Width and height of a PNG image (its IHDR chunk) or of a binary PPM image."""
+    if image.startswith(PNG_SIGNATURE):
+        width, height = struct.unpack(">II", image[16:24])
+        return width, height
+    return ppm_size(image)
+
+
+def as_png(image: bytes) -> bytes:
+    """The image as PNG: unchanged if it is one already."""
+    return image if image.startswith(PNG_SIGNATURE) else ppm_to_png(image)
 
 
 def ppm_size(ppm: bytes) -> tuple[int, int]:
@@ -57,15 +74,15 @@ def ppm_to_png(ppm: bytes) -> bytes:
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
+    return PNG_SIGNATURE + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
 
 
 def capture(vm: str) -> bytes:
-    """The screen of the VM, as PPM; a Shift press first wakes the screen up if it went to sleep."""
+    """The screen of the VM, as PNG or PPM (libvirt's choice); a Shift press first wakes the screen up if it went to sleep."""
     subprocess.run(["virsh", "send-key", vm, "KEY_LEFTSHIFT"], capture_output=True)
     time.sleep(0.5)
     with tempfile.TemporaryDirectory() as folder:
-        image = Path(folder) / "screen.ppm"
+        image = Path(folder) / "screen"
         result = subprocess.run(["virsh", "screenshot", vm, str(image)], capture_output=True, text=True)
         if result.returncode != 0:
             raise RuntimeError(result.stderr.strip())
@@ -78,13 +95,13 @@ def main() -> int:
         return 2
     vm, output = sys.argv[1], Path(sys.argv[2])
     try:
-        ppm = capture(vm)
+        image = capture(vm)
     except RuntimeError as error:
         print(f"{vm}: {error}", file=sys.stderr)
         return 1
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(ppm_to_png(ppm))
-    width, height = ppm_size(ppm)
+    output.write_bytes(as_png(image))
+    width, height = image_size(image)
     print(f"{output} {width}x{height}")
     return 0
 
