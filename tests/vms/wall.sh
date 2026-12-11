@@ -16,17 +16,16 @@
 # by name, 6 at most. Every 10 s: a viewer that closed is reopened, the choice
 # of VMs is updated (a VM started replaces one shut off) and the windows tiled again.
 #
-# GRINRIP_WALL_ACCOUNT: the test account (default grinrip-test)
 # GRINRIP_WALL_SSH:     the SSH alias that reaches it (default grinrip-vms)
 # GRINRIP_WALL_TILES:   number of windows (default 6), GRINRIP_WALL_COLUMNS (default 3)
 set -u
 
-account="${GRINRIP_WALL_ACCOUNT:-grinrip-test}"
 alias="${GRINRIP_WALL_SSH:-grinrip-vms}"
 tiles="${GRINRIP_WALL_TILES:-6}"
 columns="${GRINRIP_WALL_COLUMNS:-3}"
-socket="/run/user/$(id -u "$account")/libvirt/libvirt-sock"
-uri="qemu+ssh://$alias/session?socket=$socket"
+# No socket path: virt-ssh-helper (libvirt 6.8 or later) starts the libvirt
+# session of the test account when it is not running (it stops when idle).
+uri="qemu+ssh://$alias/session"
 declare -A viewers  # VM -> process of its viewer
 
 vms_running_first() {
