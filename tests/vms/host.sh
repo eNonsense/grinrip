@@ -11,7 +11,8 @@
 #   finish VM...    after an installation by hand (LMDE): guest agent, then snapshot "clean"
 #   dvd             builds the test DVD image, test-dvd.iso (make_test_dvd.sh)
 #   package         builds the package (container tests of Debian 13), kept for the VMs
-#   test VM...      the package in the VM, from its "clean" snapshot (scenario.sh)
+#   test VM...      the package in the VM, from its "clean" snapshot, then the VM
+#                   switched off (scenario.sh); GRINRIP_VM_PARALLEL VMs at a time (default 1)
 #   shot VM         screenshot, as PNG: $vms/view/VM.png (screen.py)
 #   click VM X Y [left|right|middle] [double], move VM X Y, scroll VM X Y up|down [N],
 #   key VM COMBO..., type VM TEXT
@@ -116,7 +117,7 @@ case "$command" in
     finish) for vm in "$@"; do finish_vm "$vm" || status=1; done ;;
     dvd) make_test_dvd || status=1 ;;
     package) build_package || status=1 ;;
-    test) for vm in "$@"; do test_vm "$vm" || status=1; done ;;
+    test) test_vms "$@" || status=1 ;;
     shot) python3 "$here/screen.py" "$1" "$vms/view/$1.png" || status=1 ;;
     click|move|scroll|key|type) python3 "$here/control.py" "$command" "$@" || status=1 ;;
     *) echo "unknown command: $command" >&2; status=2 ;;

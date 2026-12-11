@@ -126,5 +126,47 @@ test_vm() {
     local status=$?
     report
     echo "screenshots: $shots"
+    switch_off
     return "$status"
+}
+
+# The VM switched off after its test: running, each takes MEMORY_MB, and a few
+# exhaust the host's memory. Its disk keeps the state of the end of the test.
+switch_off() {
+    local second
+    virsh shutdown "$vm" >/dev/null 2>&1 || return 0
+    for second in $(seq 60); do
+        [ "$(virsh domstate "$vm" 2>/dev/null)" = "shut off" ] && { echo "--- VM switched off"; return 0; }
+        sleep 1
+    done
+    virsh destroy "$vm" >/dev/null 2>&1 && echo "--- VM switched off (forced)"
+}
+
+# The test of the VMs $@, PARALLEL at a time (GRINRIP_VM_PARALLEL, default 1): each
+# test also written to $vms/logs/test-VM.log. With several at a time, the logs are
+# shown at the end, VM by VM, so that they do not mix.
+test_vms() {
+    local parallel="${GRINRIP_VM_PARALLEL:-1}" vm_name failed=0 pid
+    declare -A tests  # process -> VM
+    mkdir -p "$vms/logs"
+    if [ "$parallel" -le 1 ]; then
+        for vm_name in "$@"; do
+            test_vm "$vm_name" 2>&1 | tee "$vms/logs/test-$vm_name.log"
+            [ "${PIPESTATUS[0]}" -eq 0 ] || failed=1
+        done
+        return "$failed"
+    fi
+    for vm_name in "$@"; do
+        while [ "$(jobs -rp | wc -l)" -ge "$parallel" ]; do wait -n; done
+        echo "=== $vm_name: test started, log $vms/logs/test-$vm_name.log"
+        test_vm "$vm_name" >"$vms/logs/test-$vm_name.log" 2>&1 &
+        tests[$!]="$vm_name"
+        sleep 30  # the start of the next VM after the busiest moment of this one
+    done
+    for pid in "${!tests[@]}"; do
+        if wait "$pid"; then echo "=== ${tests[$pid]}: test passed"
+        else echo "=== ${tests[$pid]}: test failed"; failed=1; fi
+    done
+    for vm_name in "$@"; do cat "$vms/logs/test-$vm_name.log"; done
+    return "$failed"
 }

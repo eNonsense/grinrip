@@ -134,6 +134,7 @@ tests/vms/run.sh install debian-13-kde     # unattended installation, then snaps
 tests/vms/run.sh dvd                       # the test DVD image (once)
 tests/vms/run.sh package                   # the package to test (container tests of Debian 13)
 tests/vms/run.sh test debian-13-kde        # the package in the VM, with the test DVD
+GRINRIP_VM_PARALLEL=2 tests/vms/run.sh test mint-22.3-xfce mint-22.3-mate   # two VMs at a time
 tests/vms/run.sh remove debian-13-kde
 ```
 
@@ -151,7 +152,7 @@ tests/vms/run.sh remove debian-13-kde
 
 ### Test
 
-`scenario.sh`: back to the snapshot `clean` and the desktop opened by automatic login; the package copied into the VM and installed by `apt` (its dependencies come from the distribution's mirrors); the test DVD inserted into the virtual drive (`virsh change-media`), as a user would; then grinrip alone, without any answer: preparation window, rip question, encoding after the countdown, ejection, films folder. Screenshots along the way go to `~/grinrip-vms/shots/<VM>/` (PPM images, `scp` them to look at them), and the output ends with the films, the state of the drive and the grinrip log.
+`scenario.sh`: back to the snapshot `clean` and the desktop opened by automatic login; the package copied into the VM and installed by `apt` (its dependencies come from the distribution's mirrors); the test DVD inserted into the virtual drive (`virsh change-media`), as a user would; then grinrip alone, without any answer: preparation window, rip question, encoding after the countdown, ejection, films folder. Screenshots along the way go to `~/grinrip-vms/shots/<VM>/` (PPM images, `scp` them to look at them), and the output ends with the films, the state of the drive and the grinrip log. The output is also kept in `~/grinrip-vms/logs/test-<VM>.log`. The VM is then switched off (each running VM takes 4 GB of memory); started again, it shows the state of the end of its test, films included; the next test starts again from the snapshot `clean`. `GRINRIP_VM_PARALLEL=2` tests two VMs at a time, the second started 30 s after the first: about twice as fast, with 8 GB of memory and twice the disk writes (watch the temperature with `run.sh status`); the logs are then shown at the end, VM by VM.
 
 The test DVD (`make_test_dvd.sh`, built in a Debian container): a 2-minute test pattern, PAL 16:9, English then French audio, French then English subtitles, volume name `BIG_BUCK_BUNNY` (TMDb finds the open film of the Blender Foundation, original language English). No copyrighted content, no protection.
 

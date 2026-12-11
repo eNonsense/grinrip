@@ -10,6 +10,7 @@
 #                    "local" runs host.sh here (on the test host itself).
 # GRINRIP_VMS: folder of the VMs on the test host (passed on).
 # GRINRIP_VM_WRITE_MB_S: limit of the VM disk writes, MB/s (passed on; see install.sh).
+# GRINRIP_VM_PARALLEL: VMs tested at a time by "test" (passed on; default 1).
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 host="${GRINRIP_TEST_HOST:-grinrip-test}"
@@ -52,4 +53,4 @@ case "${1:-}" in
 esac
 ssh "$host" "mkdir -p '$remote'"
 rsync -a --delete --exclude=.git --filter=':- .gitignore' "$root/" "$host:$remote/"
-exec ssh "$host" "GRINRIP_VMS='${GRINRIP_VMS:-}' GRINRIP_VM_WRITE_MB_S='${GRINRIP_VM_WRITE_MB_S:-}' bash '$remote/tests/vms/host.sh' '$remote' $*"
+exec ssh "$host" "GRINRIP_VMS='${GRINRIP_VMS:-}' GRINRIP_VM_WRITE_MB_S='${GRINRIP_VM_WRITE_MB_S:-}' GRINRIP_VM_PARALLEL='${GRINRIP_VM_PARALLEL:-}' bash '$remote/tests/vms/host.sh' '$remote' $*"
