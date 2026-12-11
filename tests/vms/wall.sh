@@ -1,6 +1,6 @@
 #!/bin/bash
 # Wall of the test VMs on the test host's own screen (docs/testing.md): one
-# virt-viewer window per VM, tiled 3 x 2, run in the graphical session of an
+# virt-viewer window per VM, tiled, as many as the host can run at a time, run in the graphical session of an
 # account of the test host (not the test account), which reaches the libvirt
 # session of the test account over SSH to localhost, through the alias
 # grinrip-vms of its ~/.ssh/config (virt-viewer opens its own SSH tunnel for
@@ -13,20 +13,34 @@
 #       StrictHostKeyChecking accept-new
 #
 # Shown: the running VMs first, then the others (each waits for its VM to start),
-# by name, 6 at most. Every 10 s: a viewer that closed is reopened, the choice
+# by name, as many as the host can run at a time (its memory and processors, read
+# through libvirt: same rule as vm_capacity in install.sh). Every 10 s: a viewer that closed is reopened, the choice
 # of VMs is updated (a VM started replaces one shut off) and the windows tiled again.
 #
 # GRINRIP_WALL_SSH:     the SSH alias that reaches it (default grinrip-vms)
-# GRINRIP_WALL_TILES:   number of windows (default 6), GRINRIP_WALL_COLUMNS (default 3)
+# GRINRIP_WALL_TILES:   number of windows (default: what the host can run)
+# GRINRIP_WALL_COLUMNS: (default: side by side up to 3 windows, 2 for 4, then 3)
 set -u
 
 alias="${GRINRIP_WALL_SSH:-grinrip-vms}"
-tiles="${GRINRIP_WALL_TILES:-6}"
-columns="${GRINRIP_WALL_COLUMNS:-3}"
 # No socket path: virt-ssh-helper (libvirt 6.8 or later) starts the libvirt
 # session of the test account when it is not running (it stops when idle).
 uri="qemu+ssh://$alias/session"
 declare -A viewers  # VM -> process of its viewer
+
+# The VMs the host can run at a time: as vm_capacity in install.sh (4 GB and 2
+# processors per VM, 4 GB left to the host); at least 1.
+vm_capacity() {
+    LC_ALL=C virsh -c "$uri" nodeinfo 2>/dev/null | awk '
+        /^CPU\(s\):/ {cpus = $2} /^Memory size:/ {mb = int($3 / 1024)}
+        END {n = int((mb - 4096) / 4096); c = int(cpus / 2); if (c < n) n = c; if (n < 1) n = 1; print n}'
+}
+
+# Until libvirt answers (the session of the test account starts on demand).
+until tiles="${GRINRIP_WALL_TILES:-$(vm_capacity)}" && virsh -c "$uri" uri >/dev/null 2>&1; do sleep 10; done
+if [ "$tiles" -le 3 ]; then columns="${GRINRIP_WALL_COLUMNS:-$tiles}"
+elif [ "$tiles" -le 4 ]; then columns="${GRINRIP_WALL_COLUMNS:-2}"
+else columns="${GRINRIP_WALL_COLUMNS:-3}"; fi
 
 vms_running_first() {
     local running all

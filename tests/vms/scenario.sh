@@ -101,6 +101,18 @@ wait_for_film() {
     return 1
 }
 
+# One film only: a DVD that the desktop mounts again after a failed ejection
+# must not be ripped a second time (unejected.py).
+check_single_film() {
+    local films
+    sleep 30  # long enough for a new rip to start
+    films="$(guest run "$vm" 30 "$FIND_FILMS | wc -l")"
+    if [ "${films:-0}" -gt 1 ] || guest run "$vm" 30 'pgrep -f "grinrip(\.py)? rip" >/dev/null' >/dev/null 2>&1; then
+        echo "the DVD was ripped again: $films films" >&2
+        return 1
+    fi
+}
+
 report() {
     echo "--- films"
     guest run "$vm" 30 "$FIND_FILMS -exec ls -l {} +"
@@ -122,7 +134,7 @@ test_vm() {
     mkdir -p "$shots"
     shot_number=0
     echo "=== $vm: $(basename "$deb")"
-    start_clean && install_package "$deb" && restart_session && insert_dvd && wait_for_film
+    start_clean && install_package "$deb" && restart_session && insert_dvd && wait_for_film && check_single_film
     local status=$?
     report
     echo "screenshots: $shots"
@@ -142,11 +154,14 @@ switch_off() {
     virsh destroy "$vm" >/dev/null 2>&1 && echo "--- VM switched off (forced)"
 }
 
-# The test of the VMs $@, PARALLEL at a time (GRINRIP_VM_PARALLEL, default 1): each
-# test also written to $vms/logs/test-VM.log. With several at a time, the logs are
-# shown at the end, VM by VM, so that they do not mix.
+# The test of the VMs $@, as many at a time as the host can run (vm_capacity;
+# GRINRIP_VM_PARALLEL sets another number): each test also written to
+# $vms/logs/test-VM.log. With several at a time, the logs are shown at the end,
+# VM by VM, so that they do not mix.
 test_vms() {
-    local parallel="${GRINRIP_VM_PARALLEL:-1}" vm_name failed=0 pid
+    local parallel="${GRINRIP_VM_PARALLEL:-$(vm_capacity)}" vm_name failed=0 pid
+    [ "$#" -lt "$parallel" ] && parallel=$#
+    [ "$#" -gt 1 ] && echo "=== $# VMs, $parallel at a time"
     declare -A tests  # process -> VM
     mkdir -p "$vms/logs"
     if [ "$parallel" -le 1 ]; then

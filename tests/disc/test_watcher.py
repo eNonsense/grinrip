@@ -53,6 +53,13 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(self.monitor.mount_requests, [KEY])
         self.assertEqual(self.launcher.launched, [])
 
+    def test_dvd_unmounted_by_the_ejection_is_not_mounted_again(self) -> None:
+        self.change(disc())
+        self.change(disc(mount_point=None), wait=MOUNT_DELAY_SECONDS)  # eject unmounted it, tray not open yet
+        self.change(disc(mount_point=None), wait=MOUNT_DELAY_SECONDS)
+        self.assertEqual(self.monitor.mount_requests, [])
+        self.assertEqual(self.launcher.launched, [MOUNT_POINT])
+
     def test_audio_cd_is_neither_mounted_nor_ripped(self) -> None:
         self.change(disc(mount_point=None, has_filesystem=False))
         self.change(disc(mount_point=None, has_filesystem=False), wait=60)
@@ -125,6 +132,20 @@ class WatcherTest(unittest.TestCase):
         self.monitor.discs = [disc()]
         watcher.refresh()
         self.assertEqual(self.launcher.launched, [MOUNT_POINT])
+
+
+class RemovalTest(unittest.TestCase):
+    def test_removal_reported(self) -> None:
+        monitor, clock, removals = FakeDiscMonitor(), FakeClock(), []
+        watcher = Watcher(monitor, FakeRipLauncher(), FakeDrive("FILM"), clock, on_removed=lambda: removals.append(1))
+        watcher.start()
+        monitor.discs = [disc()]
+        watcher.refresh()
+        watcher.refresh()
+        self.assertEqual(removals, [])
+        monitor.discs = []
+        watcher.refresh()
+        self.assertEqual(removals, [1])
 
 
 if __name__ == "__main__":

@@ -12,7 +12,8 @@
 #   dvd             builds the test DVD image, test-dvd.iso (make_test_dvd.sh)
 #   package         builds the package (container tests of Debian 13), kept for the VMs
 #   test VM...      the package in the VM, from its "clean" snapshot, then the VM
-#                   switched off (scenario.sh); GRINRIP_VM_PARALLEL VMs at a time (default 1)
+#                   switched off (scenario.sh); as many VMs at a time as the host can
+#                   run (memory and processors), or GRINRIP_VM_PARALLEL
 #   shot VM         screenshot, as PNG: $vms/view/VM.png (screen.py)
 #   click VM X Y [left|right|middle] [double], move VM X Y, scroll VM X Y up|down [N],
 #   key VM COMBO..., type VM TEXT
@@ -63,6 +64,7 @@ status_vms() {
              "$(du -h "$(ps -o args= -p "$started" | awk '{for (i = 1; i < NF; i++) if ($i == "-o") print $(i + 1)}')" | cut -f1)"
     done
     printf 'host: %s, memory free %s\n' "$(uptime | sed 's/.*load/load/')" "$(free -h | awk '/^Mem/ {print $7}')"
+    echo "VMs at a time: $(vm_capacity) (memory and processors of the host)"
     disk_temperature
 }
 

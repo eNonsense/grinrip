@@ -14,7 +14,12 @@ Rules:
 - a disc already in a drive when the watcher starts is left alone until it is
   ejected, so that no rip question comes at each login;
 - a disc that is still not mounted MOUNT_DELAY_SECONDS after its insertion is
-  mounted by the watcher, once (the desktop usually mounts it first);
+  mounted by the watcher, once (the desktop usually mounts it first); never
+  a disc unmounted after a mount, often by `eject` just before the tray
+  opens: mounting it again would close the tray (seen on Linux Mint MATE,
+  where the DVD was then ripped a second time);
+- a disc that leaves a drive is reported (on_removed): a DVD ripped but not
+  ejected is then ripped again if it is inserted again (unejected.py);
 - a disc without a file system (audio CD, blank disc, disc still being probed)
   is neither mounted nor ripped.
 """
@@ -22,6 +27,7 @@ Rules:
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -51,16 +57,19 @@ class _Insertion:
     inserted_at: float
     left_alone: bool = False  # already there when the watcher started
     mount_requested: bool = False
+    was_mounted: bool = False  # mounted at least once since its insertion
     mount_point: Path | None = None  # at the previous refresh
     rip_waiting: bool = False  # mounted while another rip was running
 
 
 class Watcher:
-    def __init__(self, monitor: DiscMonitor, launcher: RipLauncher, drive: Drive, clock: Clock) -> None:
+    def __init__(self, monitor: DiscMonitor, launcher: RipLauncher, drive: Drive, clock: Clock,
+                 on_removed: Callable[[], None] = lambda: None) -> None:
         self._monitor = monitor
         self._launcher = launcher
         self._drive = drive
         self._clock = clock
+        self._on_removed = on_removed  # a disc left a drive (unejected.py)
         self._insertions: dict[str, _Insertion] = {}
 
     def start(self) -> None:
@@ -75,6 +84,7 @@ class Watcher:
         for key in self._insertions.keys() - discs.keys():
             logger.info("Disc removed (%s).", key)
             del self._insertions[key]
+            self._on_removed()
         for disc in discs.values():
             if disc.key not in self._insertions:
                 logger.info("Disc inserted in %s.", disc.device)
@@ -86,6 +96,7 @@ class Watcher:
     def _handle(self, disc: OpticalDisc, insertion: _Insertion) -> None:
         newly_mounted = disc.mount_point is not None and disc.mount_point != insertion.mount_point
         insertion.mount_point = disc.mount_point
+        insertion.was_mounted = insertion.was_mounted or disc.mount_point is not None
         if disc.mount_point is None:
             insertion.rip_waiting = False
             self._mount_if_late(disc, insertion)
@@ -107,7 +118,8 @@ class Watcher:
             self._launcher.launch(mount_point)
 
     def _mount_if_late(self, disc: OpticalDisc, insertion: _Insertion) -> None:
-        if insertion.mount_requested or self._clock() - insertion.inserted_at < MOUNT_DELAY_SECONDS:
+        if insertion.mount_requested or insertion.was_mounted \
+                or self._clock() - insertion.inserted_at < MOUNT_DELAY_SECONDS:
             return
         insertion.mount_requested = True
         logger.info("%s is not mounted by the desktop: asking udisks to mount it.", disc.device)

@@ -18,8 +18,10 @@ from gi.repository import GLib
 from grinrip.config.settings import ensure_config_file
 from grinrip.disc.drive import SystemDrive
 from grinrip.disc.udisks import Udisks
+from grinrip.disc.unejected import forget_unejected
 from grinrip.disc.watcher import Watcher
 from grinrip.system.desktop import grinrip_command
+from grinrip.system.logs import default_log_dir
 
 logger = logging.getLogger("grinrip.watcher")
 
@@ -53,7 +55,8 @@ def run_watch(config_path: Path) -> int:
     except GLib.Error as error:
         logger.error("udisks is unreachable: %s", error.message)
         return EXIT_NO_UDISKS
-    watcher = Watcher(udisks, RipProcess(config_path), SystemDrive(), time.time)
+    watcher = Watcher(udisks, RipProcess(config_path), SystemDrive(), time.time,
+                      on_removed=lambda: forget_unejected(default_log_dir()))
     watcher.start()
     udisks.on_change(lambda: _refresh(watcher))
     GLib.timeout_add_seconds(REFRESH_SECONDS, lambda: _refresh(watcher) or True)

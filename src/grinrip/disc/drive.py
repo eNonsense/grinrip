@@ -1,7 +1,9 @@
 """The inserted disc: video DVD or not, device, volume name, ejection."""
 
+import logging
 import re
 import subprocess
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,11 +12,23 @@ Runner = Callable[[list[str]], tuple[int, str]]
 
 MOUNTS_FILE = Path("/proc/self/mounts")
 DEFAULT_NAME = "DVD"
+# Right after a rip, the desktop may still hold the DVD (file manager on its
+# folder) or mount it again: the ejection is tried again after a pause.
+EJECT_ATTEMPTS = 3
+EJECT_PAUSE_SECONDS = 3.0
+
+logger = logging.getLogger("grinrip")
 
 
 def run_command(args: list[str]) -> tuple[int, str]:
     result = subprocess.run(args, capture_output=True, text=True, check=False)
     return result.returncode, result.stdout
+
+
+def run_with_errors(args: list[str]) -> tuple[int, str]:
+    """Like run_command, but returns the error output, for the log."""
+    result = subprocess.run(args, capture_output=True, text=True, check=False)
+    return result.returncode, (result.stderr or result.stdout).strip()
 
 
 def is_video_dvd(mount_point: Path) -> bool:
@@ -63,10 +77,17 @@ def disc_name(mount_point: Path, device: str | None, run: Runner = run_command) 
     return file_name_from_label(label or mount_point.name)
 
 
-def eject(device: str, run: Runner = run_command) -> bool:
-    """Eject the disc; return False on failure."""
-    code, _ = run(["eject", device])
-    return code == 0
+def eject(device: str, run: Runner = run_with_errors, pause: Callable[[float], None] = time.sleep) -> bool:
+    """Eject the disc, in EJECT_ATTEMPTS attempts; return False if they all failed."""
+    for attempt in range(1, EJECT_ATTEMPTS + 1):
+        code, message = run(["eject", device])
+        if code == 0:
+            return True
+        logger.warning("eject %s, attempt %d of %d: %s", device, attempt, EJECT_ATTEMPTS,
+                       message or f"exit code {code}")
+        if attempt < EJECT_ATTEMPTS:
+            pause(EJECT_PAUSE_SECONDS)
+    return False
 
 
 class SystemDrive:

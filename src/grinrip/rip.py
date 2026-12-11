@@ -8,7 +8,8 @@ enabled). On failure: ejection and error message; a copy failure leaves the
 film on the local disk. On "No", "Ignore" during the preparation, or
 cancellation during encoding: stop without ejection or message. A DVD that the
 drive reloads (unmounted then remounted) asks nothing again after a "No" or an
-"Ignore" (see refusals.py) and causes no error if it disappears during the scan.
+"Ignore" (see refusals.py) and causes no error if it disappears during the scan;
+a DVD ripped but not ejected is not ripped again (see unejected.py).
 
 The external tools (drive, HandBrakeCLI, windows, copy, TMDb…) come through
 `services` (see services.py): the scenario never calls them directly.
@@ -26,6 +27,7 @@ from grinrip.disc.refusals import recently_refused, remember_refusal
 from grinrip.disc.scan import ScanError, Title
 from grinrip.disc.scan_runner import ScanCancelled
 from grinrip.disc.titles import select_titles
+from grinrip.disc.unejected import forget_unejected, remember_unejected, ripped_and_unejected
 from grinrip.encoding.encode import EncodeCancelled, EncodeError
 from grinrip.encoding.jobs import RipJob, describe_job, plan_jobs
 from grinrip.encoding.naming import clean_name, proposed_name
@@ -96,6 +98,11 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
          excerpt_seconds: int | None, log_dir: Path) -> int:
     config = load_config(config_path)
     name = services.drive.disc_name(mount_point, device)
+    if ripped_and_unejected(log_dir, name, services.clock()):
+        logger.info("DVD \"%s\" already ripped, not ejected (disc remounted by the system): ejecting it again.", name)
+        if device is not None and eject_disc(services.drive, device):
+            forget_unejected(log_dir)
+        return EXIT_OK
     if recently_refused(log_dir, name, services.clock()):
         logger.info("DVD \"%s\" refused recently (disc remounted by the system): stopping.", name)
         return EXIT_CANCELLED
@@ -116,8 +123,8 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     for job in jobs:
         logger.info("Planned encoding: %s", describe_job(job))
     encode_jobs(mount_point, film_name, jobs, config, excerpt_seconds, log_dir, services)
-    if device is not None:
-        eject_disc(services.drive, device)
+    if device is not None and not eject_disc(services.drive, device):
+        remember_unejected(log_dir, name, services.clock())
     outputs = [job.output for job in jobs]
     copied = config.transfer.enabled and copy_all(outputs, config, log_dir, services.ui, services.network_copy)
     if config.open_destination:

@@ -19,7 +19,7 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
    - Sur « Non », ou si la fenêtre est fermée, grinrip s'arrête sans éjecter le DVD.
    - Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre, comme en l'absence de réponse.
 7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode la vidéo et l'audio du titre, enfin lit ses sous-titres sur le DVD et les ajoute au film (voir « Sous-titres forcés » et « Sous-titres lus sur le DVD »).
-8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté.
+8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté. En cas d'échec, grinrip réessaie deux fois, à 3 secondes d'intervalle : juste après le rip, le bureau peut encore occuper le DVD. Le message d'erreur de `eject` va dans le journal.
 9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
 10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
 
@@ -33,6 +33,7 @@ En résumé : DVD vidéo ? → fenêtre de préparation : analyse, vérification
 - **Un seul rip à la fois :** un DVD inséré pendant un rip est ignoré.
 - **DVD rechargé par le lecteur :** certains lecteurs « rechargent » un DVD protégé pendant sa lecture. Le système le démonte puis le remonte, et thunar-volman relance grinrip comme pour un nouveau disque (constaté avec le DVD de Deadpool). Grinrip en tient compte :
   - après un « Non », le même DVD remonté dans les 10 minutes n'est pas proposé à nouveau ;
+  - après un rip dont l'éjection a échoué, le même DVD remonté par le bureau n'est pas rippé une deuxième fois : grinrip tente seulement de l'éjecter à nouveau. Il redevient proposable dès qu'il a quitté le lecteur, ou au bout de 10 minutes. Par ailleurs, le service de grinrip ne remonte jamais lui-même un DVD qui a déjà été monté depuis son insertion : `eject` le démonte avant d'ouvrir le tiroir, et un montage à ce moment referme le tiroir (constaté sur Linux Mint MATE et Cinnamon, où le film était alors rippé une deuxième fois) ;
   - si le DVD n'est plus monté à la fin de l'analyse, le résultat est écarté, car il peut être tronqué (un titre de 11 secondes a ainsi été pris pour le film). Grinrip s'arrête alors sans message ni éjection, et le lancement qui suit le remontage refait l'analyse.
 
 ### Choix des titres

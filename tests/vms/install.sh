@@ -11,6 +11,17 @@
 MEMORY_MB=4096
 CPUS=2
 DISK_GB=25
+HOST_RESERVE_MB=4096  # left to the host: its system, its desktop, its other services
+
+# How many VMs the host can run at a time: its memory (less HOST_RESERVE_MB) and its
+# processors, divided by those of a VM; at least 1. Read through libvirt, as wall.sh
+# does (same rule there): it also gives the right answer for a remote host.
+vm_capacity() {
+    LC_ALL=C virsh nodeinfo | awk -v vm_mb="$MEMORY_MB" -v vm_cpus="$CPUS" -v reserve="$HOST_RESERVE_MB" '
+        /^CPU\(s\):/ {cpus = $2} /^Memory size:/ {mb = int($3 / 1024)}
+        END {n = int((mb - reserve) / vm_mb); c = int(cpus / vm_cpus); if (c < n) n = c; if (n < 1) n = 1; print n}'
+}
+
 # Writes of a VM to its disk, at most (MB/s; 0: no limit). An installation writes
 # about 10 GB at once: unbridled, it can overheat the SSD of a small test host
 # until the whole host freezes (docs/testing.md).

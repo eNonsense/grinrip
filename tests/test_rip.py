@@ -282,6 +282,27 @@ class RipTest(unittest.TestCase):
         self.assertIn("unexpected error", self.error_message())
         self.assertIn("RuntimeError: bug", self.journal())
 
+    def test_disc_not_ejected_then_remounted_is_not_ripped_again(self) -> None:
+        self.drive.eject_works = False
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)
+        self.assertEqual(self.run_rip(), rip.EXIT_OK)  # started again by the DVD remount
+        self.assertEqual((len(self.ui.questions), self.handbrake.scans), (1, 1))
+        self.assertEqual(self.drive.ejected, ["/dev/sr0", "/dev/sr0"])  # ejection tried again
+        self.assertIn("already ripped, not ejected", self.journal())
+
+    def test_disc_ejected_at_the_second_start_is_ripped_again_when_inserted_again(self) -> None:
+        self.drive.eject_works = False
+        self.run_rip()
+        self.drive.eject_works = True
+        self.run_rip()  # remounted: ejected this time
+        self.run_rip()  # inserted again by the user
+        self.assertEqual(len(self.ui.questions), 2)
+
+    def test_ejected_disc_inserted_again_is_ripped_again(self) -> None:
+        self.run_rip()
+        self.run_rip()
+        self.assertEqual(len(self.ui.questions), 2)
+
     def test_failed_ejection_is_not_announced(self) -> None:
         self.drive.eject_works = False
         self.handbrake.encode_error = EncodeError("failure")

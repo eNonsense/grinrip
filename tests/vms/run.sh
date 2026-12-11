@@ -10,7 +10,7 @@
 #                    "local" runs host.sh here (on the test host itself).
 # GRINRIP_VMS: folder of the VMs on the test host (passed on).
 # GRINRIP_VM_WRITE_MB_S: limit of the VM disk writes, MB/s (passed on; see install.sh).
-# GRINRIP_VM_PARALLEL: VMs tested at a time by "test" (passed on; default 1).
+# GRINRIP_VM_PARALLEL: VMs tested at a time by "test" (passed on; default: what the host can run).
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 host="${GRINRIP_TEST_HOST:-grinrip-test}"

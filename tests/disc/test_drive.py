@@ -83,9 +83,29 @@ class NameTest(unittest.TestCase):
 class EjectTest(unittest.TestCase):
     def test_eject(self) -> None:
         run = runner(0)
-        self.assertTrue(drive.eject("/dev/sr0", run))
+        self.assertTrue(drive.eject("/dev/sr0", run, pause=lambda seconds: None))
         self.assertEqual(run.calls, [["eject", "/dev/sr0"]])
-        self.assertFalse(drive.eject("/dev/sr0", runner(1)))
+
+    def test_eject_tried_again_with_the_error_in_the_log(self) -> None:
+        run, pauses = runner(1, "eject: unable to eject"), []
+        with self.assertLogs("grinrip", "WARNING") as logs:
+            self.assertFalse(drive.eject("/dev/sr0", run, pause=pauses.append))
+        self.assertEqual(len(run.calls), drive.EJECT_ATTEMPTS)
+        self.assertEqual(pauses, [drive.EJECT_PAUSE_SECONDS] * (drive.EJECT_ATTEMPTS - 1))
+        self.assertIn("attempt 1 of 3: eject: unable to eject", logs.output[0])
+
+    def test_eject_succeeds_at_the_second_attempt(self) -> None:
+        answers = [(1, ""), (0, "")]
+        calls: list[list[str]] = []
+
+        def run(args: list[str]) -> tuple[int, str]:
+            calls.append(args)
+            return answers.pop(0)
+
+        with self.assertLogs("grinrip", "WARNING") as logs:
+            self.assertTrue(drive.eject("/dev/sr0", run, pause=lambda seconds: None))
+        self.assertEqual(len(calls), 2)
+        self.assertIn("exit code 1", logs.output[0])
 
 
 if __name__ == "__main__":
