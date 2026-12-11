@@ -61,6 +61,18 @@ status_vms() {
              "$(du -h "$(ps -o args= -p "$started" | awk '{for (i = 1; i < NF; i++) if ($i == "-o") print $(i + 1)}')" | cut -f1)"
     done
     printf 'host: %s, memory free %s\n' "$(uptime | sed 's/.*load/load/')" "$(free -h | awk '/^Mem/ {print $7}')"
+    disk_temperature
+}
+
+# Temperature of the drive holding the VMs (smartctl, through sudo without password),
+# if it can be read: an SSD in a small host overheats under long writes (docs/testing.md).
+disk_temperature() {
+    local device temperature
+    device="$(lsblk -no PKNAME "$(df --output=source "$vms/" | tail -n 1)" 2>/dev/null | head -n 1)"
+    [ -n "$device" ] || return 0
+    temperature="$(sudo -n smartctl -A "/dev/$device" 2>/dev/null | awk '/Temperature_Celsius|^Temperature:/ {print ($10 != "" ? $10 : $2); exit}')"
+    [ -n "$temperature" ] && printf 'disk of the VMs: %s, %s °C%s\n' "$device" "$temperature" \
+        "$( [ "$temperature" -ge 75 ] && echo " (hot: wait before an installation)")"
 }
 
 # Builds $vms/test-dvd.iso in a Debian container (make_test_dvd.sh), with the

@@ -139,9 +139,10 @@ tests/vms/run.sh remove debian-13-kde
 
 ### On the test host
 
-- Packages, installed once without their recommendations (no system libvirt daemon, no bridged network): `sudo apt-get install --no-install-recommends qemu-kvm qemu-utils libvirt-daemon libvirt-clients virtinst xorriso`, then `sudo usermod -aG kvm grinrip-test` (log in again).
+- Packages, installed once without their recommendations (no system libvirt daemon, no bridged network): `sudo apt-get install --no-install-recommends qemu-kvm qemu-utils libvirt-daemon libvirt-clients virtinst xorriso smartmontools`, then `sudo usermod -aG kvm grinrip-test` (log in again).
 - The VMs run in libvirt's session mode (`qemu:///session`): they belong to the test account, use the user-mode network (outgoing only) and show their screen over VNC on `127.0.0.1` only.
-- Disk: about 10 GB per installed VM (25 GB at most), plus the installer images (1 to 6 GB each). They go to `~/grinrip-vms` (`GRINRIP_VMS` changes it), which can be a link to a larger disk; on btrfs, create the folder with `chattr +C` (no copy-on-write for the VM disks).
+- Disk: about 10 GB per installed VM (25 GB at most), plus the installer images (1 to 6 GB each). They go to `~/grinrip-vms` (`GRINRIP_VMS` changes it), which can be a link to another folder. Put the VM disks on an SSD: a desktop VM reaches its desktop about three times sooner than from a hard disk (27 s against 73 s from the snapshot `clean`, measured on the test host). The installer images are only read during installations: `~/grinrip-vms/isos` can be a link to a slower disk. On btrfs, create the folder of the VM disks with `chattr +C` (no copy-on-write).
+- Heat: a long write can overheat the SSD of a small test host (a mini-PC) until the whole host freezes; it was seen during a 50 GB copy. The VMs therefore write to their disk at 40 MB/s at most (`GRINRIP_VM_WRITE_MB_S`, 0 for no limit): set at installation and again before each test, since `snapshot-revert` brings back the definition saved in the snapshot. `run.sh status` shows the temperature of the drive of the VMs when `smartctl` can read it (package `smartmontools`, through `sudo` without password); above 75 °C, wait before an installation. Copy large files to that drive slowly (`ionice -c3`, `rsync --bwlimit`).
 - Memory: 4 GB per running VM; the tests run one VM at a time.
 
 ### Installation
@@ -166,7 +167,7 @@ tests/vms/run.sh key debian-13-kde ctrl-alt-t ret   # QEMU key codes (qcodes), p
 tests/vms/run.sh type debian-13-kde "Big Buck Bunny"  # on the French AZERTY keyboard of the VMs (azerty.py)
 ```
 
-`screen.py` takes the screenshot (`virsh screenshot`, converted from PPM to PNG with the standard library); `control.py` drives the VM's USB tablet and keyboard through QEMU's monitor (`virsh qemu-monitor-command`, `input-send-event` and `send-key`). These commands copy the working tree only when the VM scripts changed. The test host has Python 3.8: these modules start with `from __future__ import annotations`.
+`screen.py` takes the screenshot (`virsh screenshot`, converted from PPM to PNG with the standard library); `control.py` drives the VM's USB tablet and keyboard through QEMU's monitor (`virsh qemu-monitor-command`, `input-send-event` and `send-key`). These commands copy the working tree only when the VM scripts changed. These modules start with `from __future__ import annotations`, so that they also run with the Python 3.8 of older test hosts.
 
 To watch the VMs on the test host's own screen: `wall.sh`, run in the graphical session of an account of the test host other than the test account, tiles one `virt-viewer` window per VM, 3 x 2: the running VMs first, then the others, which wait for their VM to start; a closed viewer is reopened 10 s later. That account reaches the libvirt session of the test account over SSH to `localhost`, with a key of its own allowed from the test host only. Set up once (as an administrator of the test host; `<account>` is that account):
 

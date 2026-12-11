@@ -11,6 +11,19 @@
 MEMORY_MB=4096
 CPUS=2
 DISK_GB=25
+# Writes of a VM to its disk, at most (MB/s; 0: no limit). An installation writes
+# about 10 GB at once: unbridled, it can overheat the SSD of a small test host
+# until the whole host freezes (docs/testing.md).
+WRITE_MB_S="${GRINRIP_VM_WRITE_MB_S:-40}"
+
+# The limit of the VM $1's disk writes, kept in its definition (also after
+# snapshot-revert, which brings back the definition saved in the snapshot).
+limit_disk_writes() {
+    local target
+    [ "$WRITE_MB_S" -gt 0 ] || return 0
+    target="$(virsh domblklist "$1" --details | awk '$2 == "disk" {print $3; exit}')"
+    [ -n "$target" ] && virsh blkdeviotune "$1" "$target" --write-bytes-sec $(( WRITE_MB_S * 1024 * 1024 )) --config >/dev/null
+}
 
 # Serves the folder $1 on 127.0.0.1 (seen as 10.0.2.2 by the VM); sets $http_pid and $http_port.
 serve_answers() {
@@ -68,7 +81,7 @@ install_vm() {
     qemu-img create -q -f qcow2 "$vms/disks/$name.qcow2" "${DISK_GB}G" || return 1
     echo "--- installation of $name (VNC on 127.0.0.1, see: virsh vncdisplay $name)"
     virt-install --name "$name" --memory "$MEMORY_MB" --vcpus "$CPUS" --cpu host-passthrough \
-        --disk "path=$vms/disks/$name.qcow2,format=qcow2,bus=virtio,cache=unsafe,discard=unmap" \
+        --disk "path=$vms/disks/$name.qcow2,format=qcow2,bus=virtio,cache=unsafe,discard=unmap$(write_limit_option)" \
         --disk "device=cdrom,bus=sata" \
         --network user,model=virtio --graphics vnc,listen=127.0.0.1 --video virtio \
         --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
@@ -79,6 +92,11 @@ install_vm() {
     [ "$status" -eq 0 ] || { echo "installation of $name failed (code $status)" >&2; return 1; }
     eject_installer "$name"
     virsh snapshot-create-as "$name" clean "fresh installation" >/dev/null && echo "$name installed, snapshot \"clean\""
+}
+
+# The write limit, as an option of virt-install --disk (the VM is created running).
+write_limit_option() {
+    [ "$WRITE_MB_S" -gt 0 ] && echo ",iotune.write_bytes_sec=$(( WRITE_MB_S * 1024 * 1024 ))"
 }
 
 # Removes the installer image from the VM (live installers: second CD drive), keeping the empty test drive.

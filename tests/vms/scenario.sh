@@ -33,6 +33,7 @@ build_package() {
 start_clean() {
     virsh destroy "$vm" >/dev/null 2>&1
     virsh snapshot-revert "$vm" clean || return 1
+    limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
     virsh start "$vm" >/dev/null || return 1
     guest wait "$vm" 300 || return 1
     echo "--- waiting for the graphical session of tester"
