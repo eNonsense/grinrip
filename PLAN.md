@@ -530,8 +530,10 @@ Done so far (2026-12-11):
 - Mint: ubiquity ignores `ubiquity/success_command`; the guest agent is added to the disk after the installation with `virt-customize` (`finish_mint`; `run.sh finish` after an installation by hand, for LMDE).
 - Found on Mint 22.3 Cinnamon: the X11 session does not start `graphical-session.target`, so grinrip's service would not have started at the next login after the installation. Fixed with an XDG autostart entry in the package; the scenario now restarts the VM after the installation, to test the next login.
 - Observation and control from the development PC: screenshots, mouse clicks, keys and text typed in a VM (`run.sh shot|click|move|scroll|key|type`, through the QEMU monitor); VNC windows of the VMs (skills `grinrip-vm-vnc-*`); a wall of VM viewers on the test host's own screen, as many as it can run at a time (`wall.sh`); the tests also run as many VMs at a time as the host can (2 on the test host). `run.sh status` also shows the temperature of the VMs' disk.
-- Installed with their snapshot `clean`: Debian 13 KDE and GNOME, Ubuntu 24.04 GNOME, Mint 22.3 Cinnamon, Xfce and MATE.
-- Left: the scenario on Debian GNOME and the three Mint VMs (after the fix of the next login), LMDE (installed by hand), and the checks by hand of the checklist for the seven VMs.
+- The seven VMs installed with their snapshot `clean`: Debian 13 KDE and GNOME, Ubuntu 24.04 GNOME, Mint 22.3 Cinnamon, Xfce and MATE unattended; LMDE 7 Cinnamon by hand (family `manual` in `machines`: `install` boots the installer, `finish` adds the guest agent and takes the snapshot).
+- The scenario passes on the seven VMs (2026-12-11), two at a time on the test host: package installed, service active after the next login, one film with both audio tracks and both subtitle tracks, DVD ejected, folder opened. On Mint and LMDE (X11 sessions), `graphical-session.target` does not start: the XDG autostart entry starts the service there.
+- Found and fixed on the way: on Mint MATE and Cinnamon, the DVD was sometimes ripped twice: the watcher mounted again the disc that `eject` had just unmounted, which closed the tray (see the watcher rule above). The scenario now fails if the DVD is ripped twice.
+- Left: the checks by hand of the checklist (`docs/vm-checklist.md`) for the seven VMs.
 
 ### Step 32: release
 

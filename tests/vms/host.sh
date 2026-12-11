@@ -79,11 +79,12 @@ disk_temperature() {
         "$( [ "$temperature" -ge 75 ] && echo " (hot: wait before an installation)")"
 }
 
-# After an installation by hand (LMDE), VM switched off: guest agent and setup of
-# finish_mint, then the snapshot "clean" (replaced if there is one).
+# After an installation by hand (LMDE), VM switched off: installer image removed,
+# guest agent and setup of finish_mint, then the snapshot "clean" (replaced if there is one).
 finish_vm() {
     [ "$(virsh domstate "$1" 2>/dev/null | head -n 1)" = "shut off" ] || {
         echo "$1 must exist and be switched off" >&2; return 1; }
+    eject_installer "$1"
     finish_mint "$1" || return 1
     virsh snapshot-delete "$1" clean >/dev/null 2>&1
     virsh snapshot-create-as "$1" clean "fresh installation" >/dev/null && echo "$1 finished, snapshot \"clean\""

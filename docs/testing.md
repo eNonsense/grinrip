@@ -148,7 +148,14 @@ tests/vms/run.sh remove debian-13-kde
 
 ### Installation
 
-`install.sh` boots the installer of the image directly on its kernel (`virt-install --location`), with the answers of `tests/vms/unattended/`: a preseed for Debian (injected into the initrd), autoinstall for Ubuntu and a ubiquity preseed for Linux Mint (served over HTTP to the live installer). The images and their SHA-256 come from the official sites (`iso.sh`); the newest point release is taken. The systems are installed in French, with the account `tester` (password `grinrip`: a disposable VM reachable only from the test host), logged in automatically, and the QEMU guest agent, through which the tests drive the VM without network access to it (`guest.py`). Mint's installer reads the preseed but ignores `ubiquity/success_command`: the guest agent is added afterwards to the disk of the VM switched off, with `virt-customize`, which also turns off Mint's welcome screen (`finish_mint`, before the snapshot). LMDE has no unattended installation: install it by hand (account `tester`, password `grinrip`, automatic login), switch it off, then `tests/vms/run.sh finish <VM>` adds the guest agent the same way and takes the snapshot `clean`.
+`install.sh` boots the installer of the image directly on its kernel (`virt-install --location`), with the answers of `tests/vms/unattended/`: a preseed for Debian (injected into the initrd), autoinstall for Ubuntu and a ubiquity preseed for Linux Mint (served over HTTP to the live installer). The images and their SHA-256 come from the official sites (`iso.sh`); the newest point release is taken. The systems are installed in French, with the account `tester` (password `grinrip`: a disposable VM reachable only from the test host), logged in automatically, and the QEMU guest agent, through which the tests drive the VM without network access to it (`guest.py`). Mint's installer reads the preseed but ignores `ubiquity/success_command`: the guest agent is added afterwards to the disk of the VM switched off, with `virt-customize`, which also turns off Mint's welcome screen (`finish_mint`, before the snapshot). LMDE has no unattended installation (family `manual` in `machines`): `run.sh install lmde-7-cinnamon` creates the VM and boots it on the installer, put in the first CD drive (the only one the BIOS boots from). Install it by hand from its window (VNC, or the wall below), with the same choices as the other VMs:
+
+- language French (France), time zone Europe/Paris, keyboard French (standard AZERTY);
+- full name `Tester`, user name `tester`, computer name `grinrip-vm`, password `grinrip`; automatic login ticked, home folder not encrypted;
+- automatic partitioning on the whole disk, without LVM or encryption; GRUB on `/dev/vda`; no multimedia codecs (a base system, as on Mint);
+- no update after the installation, so that the VM stays comparable to the others.
+
+At the end, switch the VM off rather than restart it (it would boot on the installer again), then `tests/vms/run.sh finish lmde-7-cinnamon` empties the CD drive, adds the guest agent the same way as on Mint and takes the snapshot `clean`.
 
 ### Test
 

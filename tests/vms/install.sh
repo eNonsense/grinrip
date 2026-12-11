@@ -72,12 +72,16 @@ install_options() {
                           --disk "path=$iso,device=cdrom,bus=sata,readonly=on"
                           --extra-args "boot=casper automatic-ubiquity noprompt url=http://10.0.2.2:$http_port/mint.preseed locale=fr_FR keyboard-configuration/layoutcode=fr ---")
             ;;
+        manual)  # the installer in the first drive: the only one the BIOS boots from
+            first_drive="path=$iso,device=cdrom,bus=sata,readonly=on"
+            install_args=(--os-variant debian10 --boot cdrom,hd)
+            ;;
         *) echo "unknown family: $family" >&2; return 1 ;;
     esac
 }
 
 install_vm() {
-    local name="$1" iso answers status
+    local name="$1" iso answers status first_drive="device=cdrom,bus=sata"
     read_machine "$name" || return 1
     if virsh dominfo "$name" >/dev/null 2>&1; then
         echo "$name already exists (remove it first: host.sh remove $name)" >&2
@@ -94,11 +98,15 @@ install_vm() {
     echo "--- installation of $name (VNC on 127.0.0.1, see: virsh vncdisplay $name)"
     virt-install --name "$name" --memory "$MEMORY_MB" --vcpus "$CPUS" --cpu host-passthrough \
         --disk "path=$vms/disks/$name.qcow2,format=qcow2,bus=virtio,cache=unsafe,discard=unmap$(write_limit_option)" \
-        --disk "device=cdrom,bus=sata" \
+        --disk "$first_drive" \
         --network user,model=virtio --graphics vnc,listen=127.0.0.1 --video virtio \
         --channel unix,target_type=virtio,name=org.qemu.guest_agent.0 \
-        "${install_args[@]}" --noautoconsole --wait -1 --noreboot
+        "${install_args[@]}" --noautoconsole $([ "$family" = manual ] || echo "--wait -1 --noreboot")
     status=$?
+    if [ "$family" = manual ] && [ "$status" -eq 0 ]; then
+        echo "$name started on its installer: install it by hand (docs/testing.md), switch it off, then: host.sh finish $name"
+        return 0
+    fi
     [ -n "$http_pid" ] && kill "$http_pid" 2>/dev/null
     rm -rf "$answers"
     [ "$status" -eq 0 ] || { echo "installation of $name failed (code $status)" >&2; return 1; }
@@ -124,10 +132,14 @@ finish_mint() {
         --run-command "chown -R tester:tester /home/tester/.linuxmint"
 }
 
-# Removes the installer image from the VM (live installers: second CD drive), keeping the empty test drive.
+# Removes the installer image from the VM, keeping the test drive (the first CD
+# drive) empty: the second drive of the live installers is removed, the first
+# one emptied (installation by hand).
 eject_installer() {
-    local target
+    local target first
+    first="$(virsh domblklist "$1" --details | awk '$2 == "cdrom" {print $3; exit}')"
     for target in $(virsh domblklist "$1" --details | awk '$2 == "cdrom" && $4 ~ /\.iso$/ {print $3}'); do
-        virsh detach-disk "$1" "$target" --config >/dev/null
+        if [ "$target" = "$first" ]; then virsh change-media "$1" "$target" --eject --config >/dev/null
+        else virsh detach-disk "$1" "$target" --config >/dev/null; fi
     done
 }
