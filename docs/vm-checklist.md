@@ -2,7 +2,7 @@
 
 One column per VM of `tests/vms/machines` (and LMDE, installed by hand). Each VM starts from its snapshot `clean`; the package is the one to release. See [testing.md](testing.md), "Running the desktop VM tests", for the commands.
 
-**How:** *auto*: checked by `tests/vms/run.sh test <VM>` (output, grinrip log, screenshots in `~/grinrip-vms/shots/<VM>/` on the test host); *VNC*: by hand, looking at the VM (`ssh -L 5900:127.0.0.1:5900 grinrip-test`, then `vncviewer localhost:5900`). Between two manual checks that change the system, revert: `virsh snapshot-revert <VM> clean`.
+**How:** *auto*: checked by `tests/vms/run.sh test <VM>` (output, grinrip log, screenshots in `~/grinrip-vms/shots/<VM>/` on the test host); *VNC*: looking at the VM, by hand (`ssh -L 5900:127.0.0.1:5900 grinrip-test`, then `vncviewer localhost:5900`) or with `tests/vms/run.sh shot|click|key|type <VM>` (docs/testing.md). Between two manual checks that change the system, revert: `virsh snapshot-revert <VM> clean`.
 
 **Marks:** ✅ passes, ❌ fails (with a note below), ➖ does not apply, blank: not checked yet.
 

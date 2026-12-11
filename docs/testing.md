@@ -156,4 +156,29 @@ The test DVD (`make_test_dvd.sh`, built in a Debian container): a 2-minute test 
 
 To watch a VM: `ssh -L 5900:127.0.0.1:5900 grinrip-test`, then a VNC viewer on `localhost:5900` (`virsh vncdisplay <VM>` gives the display: `:1` is port 5901).
 
+To look at a VM and act in it from a client, without a viewer (used by Claude Code to check the checklist itself):
+
+```bash
+tests/vms/run.sh shot debian-13-kde                 # PNG copied to ~/.cache/grinrip-vms/ (GRINRIP_VM_SHOTS), path and screen size printed
+tests/vms/run.sh click debian-13-kde 540 380        # X Y in pixels of the screenshot; [left|right|middle] [double]
+tests/vms/run.sh scroll debian-13-kde 540 380 down 3
+tests/vms/run.sh key debian-13-kde ctrl-alt-t ret   # QEMU key codes (qcodes), pressed together within a combination
+tests/vms/run.sh type debian-13-kde "Big Buck Bunny"  # on the French AZERTY keyboard of the VMs (azerty.py)
+```
+
+`screen.py` takes the screenshot (`virsh screenshot`, converted from PPM to PNG with the standard library); `control.py` drives the VM's USB tablet and keyboard through QEMU's monitor (`virsh qemu-monitor-command`, `input-send-event` and `send-key`). These commands copy the working tree only when the VM scripts changed. The test host has Python 3.8: these modules start with `from __future__ import annotations`.
+
+To watch the VMs on the test host's own screen: `wall.sh`, run in the graphical session of an account of the test host other than the test account, tiles one `virt-viewer` window per VM, 3 x 2: the running VMs first, then the others, which wait for their VM to start; a closed viewer is reopened 10 s later. That account reaches the libvirt session of the test account over SSH to `localhost`, with a key of its own allowed from the test host only. Set up once (as an administrator of the test host; `<account>` is that account):
+
+```bash
+sudo apt-get install --no-install-recommends virt-viewer wmctrl
+sudo -u <account> ssh-keygen -t ed25519 -N '' -f /home/<account>/.ssh/grinrip_vms
+# its public key, allowed from the test host only
+echo "from=\"127.0.0.1,::1\" $(sudo cat /home/<account>/.ssh/grinrip_vms.pub)" | sudo tee -a /home/grinrip-test/.ssh/authorized_keys
+# the alias grinrip-vms in its ~/.ssh/config (block at the top of wall.sh): virt-viewer reads the key only from there
+sudo -u <account> install -D -m 755 tests/vms/wall.sh /home/<account>/.local/bin/grinrip-vm-wall
+```
+
+then a launcher or an autostart entry (`~/.config/autostart/grinrip-vm-wall.desktop`) running `~/.local/bin/grinrip-vm-wall` in that account's session. If the screen is normally used by another account, switch to that one without closing it: `dm-tool switch-to-user <account>` (LightDM), or "Switch user" in the menu.
+
 The checklist of step 31 is filled in by hand from the screenshots and the log, and by looking at the VM for what they cannot show (notification under Wayland, configuration editor).
