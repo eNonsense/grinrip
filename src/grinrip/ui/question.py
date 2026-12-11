@@ -1,5 +1,6 @@
 """Rip question: Yes and No buttons, countdown, text field for the name of the file (dialogs.py: the other windows)."""
 
+import logging
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -8,6 +9,8 @@ from grinrip.i18n import _, ngettext
 from grinrip.ui.dialogs import bring_forward, load_gtk, run_dialog
 from grinrip.ui.notification import QuestionNotification, SessionNotifications, is_wanted
 from grinrip.ui.title_bar import ICON_PATH, add_header, icon_pixbuf
+
+logger = logging.getLogger("grinrip")
 
 
 class Answer(Enum):
@@ -81,18 +84,27 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
         combo.connect("notify::popup-shown", stop_countdown)
         combo.connect("changed", stop_countdown)
         dialog.connect("response", lambda _dialog, _response: state.update(text=combo.get_child().get_text()))
+    # In the log, whether the window gets the keyboard focus: under Wayland, the
+    # desktop may open it without (docs/detection-behaviour.md).
+    dialog.connect("notify::is-active", lambda window, _spec:
+                   logger.info("Rip question: window %s.", "active" if window.is_active() else "inactive"))
+    display = type(dialog.get_display()).__gtype__.name
+    logger.info("Rip question shown (%s).", display)
     notification = QuestionNotification(SessionNotifications)
-    if is_wanted(type(dialog.get_display()).__gtype__.name):
+    if is_wanted(display):
         notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
                           on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO),
                           on_show=lambda token: bring_forward(dialog, token))
     response = run_dialog(Gtk, dialog)
     notification.close()
     if state["timed_out"]:
-        return Reply(Answer.TIMEOUT, state["text"])
-    if state["counting"]:
-        GLib.source_remove(timer)
-    return Reply(Answer.YES if response == Gtk.ResponseType.YES else Answer.NO, state["text"])
+        reply = Reply(Answer.TIMEOUT, state["text"])
+    else:
+        if state["counting"]:
+            GLib.source_remove(timer)
+        reply = Reply(Answer.YES if response == Gtk.ResponseType.YES else Answer.NO, state["text"])
+    logger.info("Rip question answered: %s.", reply.answer.value)
+    return reply
 
 
 def _add_field(Gtk: Any, dialog: Any, label: str, choices: tuple[str, ...]) -> Any:

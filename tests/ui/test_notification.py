@@ -55,6 +55,8 @@ class WantedTest(unittest.TestCase):
         """Under X11 the window stays above the others: no notification."""
         self.assertTrue(is_wanted("GdkWaylandDisplay"))
         self.assertFalse(is_wanted("GdkX11Display"))
+        self.assertFalse(is_wanted("GdkWaylandDisplay", {"GRINRIP_NOTIFICATION": "off"}))  # VM tests
+        self.assertTrue(is_wanted("GdkWaylandDisplay", {"GRINRIP_NOTIFICATION": "on"}))
 
 
 class QuestionNotificationTest(unittest.TestCase):

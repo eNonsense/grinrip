@@ -14,6 +14,11 @@
 #   test VM...      the package in the VM, from its "clean" snapshot, then the VM
 #                   switched off (scenario.sh); as many VMs at a time as the host can
 #                   run (memory and processors), or GRINRIP_VM_PARALLEL
+#   desktop VM...   snapshot "desktop", with the memory, at the opened desktop: the
+#                   tests start from it without booting (one VM at a time)
+#   customize VM OPTION...  the fresh system changed with virt-customize, "clean" taken again
+#   front VM...     the rip question while text is typed in an editor in front (front.sh);
+#                   GRINRIP_VM_NOTIFICATION=off: without the notification
 #   shot VM         screenshot, as PNG: $vms/view/VM.png (screen.py)
 #   click VM X Y [left|right|middle] [double], move VM X Y, scroll VM X Y up|down [N],
 #   key VM COMBO..., type VM TEXT
@@ -29,6 +34,8 @@ export LIBVIRT_DEFAULT_URI=qemu:///session
 source "$here/iso.sh"
 source "$here/install.sh"
 source "$here/scenario.sh"
+source "$here/front.sh"
+source "$here/snapshots.sh"
 
 list_vms() {
     local name state
@@ -71,12 +78,22 @@ status_vms() {
 # Temperature of the drive holding the VMs (smartctl, through sudo without password),
 # if it can be read: an SSD in a small host overheats under long writes (docs/testing.md).
 disk_temperature() {
-    local device temperature
-    device="$(lsblk -no PKNAME "$(df --output=source "$vms/" | tail -n 1)" 2>/dev/null | head -n 1)"
-    [ -n "$device" ] || return 0
-    temperature="$(sudo -n smartctl -A "/dev/$device" 2>/dev/null | awk '/Temperature_Celsius|^Temperature:/ {print ($10 != "" ? $10 : $2); exit}')"
-    [ -n "$temperature" ] && printf 'disk of the VMs: %s, %s °C%s\n' "$device" "$temperature" \
+    local temperature
+    temperature="$(disk_celsius)"
+    [ -n "$temperature" ] && printf 'disk of the VMs: %s, %s °C%s\n' "$(vm_drive)" "$temperature" \
         "$( [ "$temperature" -ge 75 ] && echo " (hot: wait before an installation)")"
+}
+
+vm_drive() {
+    lsblk -no PKNAME "$(df --output=source "$vms/" | tail -n 1)" 2>/dev/null | head -n 1
+}
+
+# The temperature alone, empty if it cannot be read.
+disk_celsius() {
+    local device
+    device="$(vm_drive)"
+    [ -n "$device" ] && sudo -n smartctl -A "/dev/$device" 2>/dev/null \
+        | awk '/Temperature_Celsius|^Temperature:/ {print ($10 != "" ? $10 : $2); exit}'
 }
 
 # After an installation by hand (LMDE), VM switched off: installer image removed,
@@ -86,6 +103,7 @@ finish_vm() {
         echo "$1 must exist and be switched off" >&2; return 1; }
     eject_installer "$1"
     finish_mint "$1" || return 1
+    virsh snapshot-delete "$1" desktop >/dev/null 2>&1  # out of date
     virsh snapshot-delete "$1" clean >/dev/null 2>&1
     virsh snapshot-create-as "$1" clean "fresh installation" >/dev/null && echo "$1 finished, snapshot \"clean\""
 }
@@ -121,6 +139,9 @@ case "$command" in
     dvd) make_test_dvd || status=1 ;;
     package) build_package || status=1 ;;
     test) test_vms "$@" || status=1 ;;
+    front) run_tests front_vm front "$@" || status=1 ;;
+    desktop) for vm in "$@"; do desktop_snapshot "$vm" || status=1; done ;;
+    customize) customize_vm "$@" || status=1 ;;
     shot) python3 "$here/screen.py" "$1" "$vms/view/$1.png" || status=1 ;;
     click|move|scroll|key|type) python3 "$here/control.py" "$command" "$@" || status=1 ;;
     *) echo "unknown command: $command" >&2; status=2 ;;

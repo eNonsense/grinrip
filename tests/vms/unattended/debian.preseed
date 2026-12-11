@@ -40,6 +40,8 @@ d-i pkgsel/upgrade select full-upgrade
 popularity-contest popularity-contest/participate boolean false
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string default
+# No wait in the boot menu: each test boots the VM twice.
+d-i grub-installer/timeout string 0
 # The account in sudo, and automatic login: debian-late.sh, injected into the initrd next to this file.
 d-i preseed/late_command string cp /debian-late.sh /target/tmp/debian-late.sh; in-target sh /tmp/debian-late.sh
 d-i finish-install/reboot_in_progress note

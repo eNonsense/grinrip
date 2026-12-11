@@ -19,7 +19,8 @@ The notification server is reached over the session D-Bus
 a fake one. Without a server, the window stays alone: it is not an error.
 """
 
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Protocol
 from xml.sax.saxutils import escape
@@ -34,9 +35,13 @@ URGENCY_CRITICAL = 2  # stays on screen until answered, instead of going to the 
 SERVERS_WITHOUT_BODY_ACTION = ("Xfce Notify Daemon",)
 
 
-def is_wanted(display_type: str) -> bool:
+# "off" turns the notification off: the VM tests watch the question window alone.
+SWITCH_VARIABLE = "GRINRIP_NOTIFICATION"
+
+
+def is_wanted(display_type: str, environ: Mapping[str, str] = os.environ) -> bool:
     """True if GTK draws under Wayland; `display_type` is the GType name of the display ("GdkX11Display"…)."""
-    return display_type.startswith("GdkWayland")
+    return display_type.startswith("GdkWayland") and environ.get(SWITCH_VARIABLE) != "off"
 
 
 class NotificationError(Exception):

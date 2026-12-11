@@ -56,11 +56,22 @@ restart_session() {
         printf "user service after the restart: "; systemctl --user -M tester@ is-active grinrip'
 }
 
+# Back to the fresh system: from the snapshot "desktop" if there is one, taken
+# with the memory at the opened desktop (host.sh desktop): no boot, the VM's
+# clock set again; otherwise from "clean", booted.
 start_clean() {
     virsh destroy "$vm" >/dev/null 2>&1
-    virsh snapshot-revert "$vm" clean || return 1
-    limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
-    virsh start "$vm" >/dev/null || return 1
+    if virsh snapshot-info "$vm" desktop >/dev/null 2>&1; then
+        virsh snapshot-revert "$vm" desktop || return 1  # running again
+        limit_disk_writes "$vm"
+        guest wait "$vm" 60 || return 1
+        # Otherwise apt may refuse its lists, dated in the future of the VM's clock
+        virsh domtime "$vm" --sync >/dev/null || echo "clock of $vm not set" >&2
+    else
+        virsh snapshot-revert "$vm" clean || return 1
+        limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
+        virsh start "$vm" >/dev/null || return 1
+    fi
     wait_for_session || return 1
     shot desktop
 }
@@ -158,29 +169,36 @@ switch_off() {
 # $vms/logs/test-VM.log. With several at a time, the logs are shown at the end,
 # VM by VM, so that they do not mix.
 test_vms() {
-    local parallel="${GRINRIP_VM_PARALLEL:-$(vm_capacity)}" vm_name failed=0 pid
+    run_tests test_vm test "$@"
+}
+
+# FUNCTION run on the VMs $@ (test_vm, front_vm…), KIND naming their logs.
+run_tests() {
+    local function="$1" kind="$2" parallel vm_name failed=0 pid
+    shift 2
+    parallel="${GRINRIP_VM_PARALLEL:-$(vm_capacity)}"
     [ "$#" -lt "$parallel" ] && parallel=$#
     [ "$#" -gt 1 ] && echo "=== $# VMs, $parallel at a time"
     declare -A tests  # process -> VM
     mkdir -p "$vms/logs"
     if [ "$parallel" -le 1 ]; then
         for vm_name in "$@"; do
-            test_vm "$vm_name" 2>&1 | tee "$vms/logs/test-$vm_name.log"
+            "$function" "$vm_name" 2>&1 | tee "$vms/logs/$kind-$vm_name.log"
             [ "${PIPESTATUS[0]}" -eq 0 ] || failed=1
         done
         return "$failed"
     fi
     for vm_name in "$@"; do
         while [ "$(jobs -rp | wc -l)" -ge "$parallel" ]; do wait -n; done
-        echo "=== $vm_name: test started, log $vms/logs/test-$vm_name.log"
-        test_vm "$vm_name" >"$vms/logs/test-$vm_name.log" 2>&1 &
+        echo "=== $vm_name: $kind started, log $vms/logs/$kind-$vm_name.log"
+        "$function" "$vm_name" >"$vms/logs/$kind-$vm_name.log" 2>&1 &
         tests[$!]="$vm_name"
         sleep 30  # the start of the next VM after the busiest moment of this one
     done
     for pid in "${!tests[@]}"; do
-        if wait "$pid"; then echo "=== ${tests[$pid]}: test passed"
-        else echo "=== ${tests[$pid]}: test failed"; failed=1; fi
+        if wait "$pid"; then echo "=== ${tests[$pid]}: $kind passed"
+        else echo "=== ${tests[$pid]}: $kind failed"; failed=1; fi
     done
-    for vm_name in "$@"; do cat "$vms/logs/test-$vm_name.log"; done
+    for vm_name in "$@"; do cat "$vms/logs/$kind-$vm_name.log"; done
     return "$failed"
 }

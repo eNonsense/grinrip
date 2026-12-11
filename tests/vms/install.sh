@@ -33,7 +33,9 @@ limit_disk_writes() {
     local target
     [ "$WRITE_MB_S" -gt 0 ] || return 0
     target="$(virsh domblklist "$1" --details | awk '$2 == "disk" {print $3; exit}')"
-    [ -n "$target" ] && virsh blkdeviotune "$1" "$target" --write-bytes-sec $(( WRITE_MB_S * 1024 * 1024 )) --config >/dev/null
+    [ -n "$target" ] || return 0
+    virsh blkdeviotune "$1" "$target" --write-bytes-sec $(( WRITE_MB_S * 1024 * 1024 )) --config \
+        $([ "$(virsh domstate "$1" 2>/dev/null)" = running ] && echo --live) >/dev/null
 }
 
 # Serves the folder $1 on 127.0.0.1 (seen as 10.0.2.2 by the VM); sets $http_pid and $http_port.
@@ -123,13 +125,15 @@ write_limit_option() {
 # End of a Mint installation, on the disk of the VM switched off (virt-customize,
 # package libguestfs-tools): Mint's ubiquity ignores ubiquity/success_command.
 # - QEMU guest agent: the tests drive the VM through it (guest.py);
-# - no welcome screen, which would hide the windows in the screenshots.
+# - no welcome screen, which would hide the windows in the screenshots;
+# - no wait in the boot menu (LMDE waits 5 s, Mint does not).
 # Also usable after an installation by hand (LMDE): host.sh finish VM.
 finish_mint() {
     echo "--- guest agent and setup added to the disk of $1"
     virt-customize -q -a "$vms/disks/$1.qcow2" --install qemu-guest-agent,spice-vdagent \
         --mkdir /home/tester/.linuxmint/mintwelcome --touch /home/tester/.linuxmint/mintwelcome/norun.flag \
-        --run-command "chown -R tester:tester /home/tester/.linuxmint"
+        --run-command "chown -R tester:tester /home/tester/.linuxmint" \
+        --run-command "sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub && update-grub"
 }
 
 # Removes the installer image from the VM, keeping the test drive (the first CD

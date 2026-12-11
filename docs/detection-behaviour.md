@@ -8,10 +8,21 @@ Grinrip sends a system notification with the rip question when a DVD is inserted
 
 Already in place: the notification is only sent under Wayland (`ui/notification.py`, `is_wanted`); under X11 it is not sent, since it would repeat the question. In the VMs it appears on Debian 13 GNOME, Ubuntu 24.04 GNOME and Debian 13 KDE (Wayland sessions), and not on the three Mint VMs or LMDE (X11 sessions).
 
-Left to check: the defect itself has not been observed yet. In the scenario, no other window is open when the DVD is inserted, and the question always appears in front.
+Tested on 2026-12-11 (`tests/vms/run.sh front`, step 32 of PLAN.md): the desktop's text editor in front with the keyboard focus, text typed in it every 2 s while the DVD is inserted and until the question gets an answer; grinrip's log tells whether the question window becomes active.
 
-- Check in the Wayland VMs, with another application in front at the insertion, whether the question opens behind it.
-- If it does, keep the notification under Wayland. If it does not, consider removing it.
+| VM | Session | Notification | Question |
+|---|---|---|---|
+| Debian 13 GNOME | Wayland | on, off | in front, active |
+| Ubuntu 24.04 GNOME | Wayland | on, off | in front, active |
+| Debian 13 KDE | Wayland | on, off | in front, active |
+| Mint 22.3 Cinnamon | X11 | (none) | in front, active |
+
+The supposed defect does not occur: under Wayland too, the question opens in front of the window in use and takes the keyboard focus, with or without the notification (which only brings the window forward when its body is clicked). The notification is therefore not needed to see the question.
+
+Found instead, in the four VMs: the user's typing goes into the question. It stops the countdown and changes the file name (Mint: replaces the proposed name, which is selected; GNOME and KDE: added to it, or replaces it). Nothing is lost: the drop-down list still offers the TMDb name and the volume name, and nothing starts without the user, since typing stops the countdown. Only two keys typed by accident matter: Enter starts the rip under the typed text (the file can be renamed afterwards), and Escape answers "No", after which the same DVD is not offered again for 10 minutes (refusals.py).
+
+- Decide whether to keep the notification (a second way to answer, also seen when the question is covered later) or to remove it.
+- Low priority: ignore the keyboard for about a second after the question opens, so that typing meant for another window cannot answer it by accident (the same protection as Firefox's confirmation windows).
 
 ## Choice offered by the system on insertion
 

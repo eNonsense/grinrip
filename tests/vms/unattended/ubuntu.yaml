@@ -27,4 +27,6 @@ autoinstall:
     # A quiet desktop for the screenshots: no welcome assistant, no offer to upgrade Ubuntu.
     - curtin in-target -- sh -c 'mkdir -p /home/tester/.config && echo yes > /home/tester/.config/gnome-initial-setup-done && chown -R tester:tester /home/tester/.config'
     - curtin in-target -- sed -i 's/^Prompt=.*/Prompt=never/' /etc/update-manager/release-upgrades
+    # Nor the window of the updates, which takes the keyboard focus during the tests.
+    - curtin in-target -- sh -c 'echo Hidden=true >> /etc/xdg/autostart/update-notifier.desktop'
   shutdown: poweroff
