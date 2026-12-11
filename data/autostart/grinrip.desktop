@@ -1,0 +1,10 @@
+[Desktop Entry]
+# Starts grinrip's user service when the desktop session opens. The service is
+# also wanted by graphical-session.target, but X11 desktops such as Cinnamon,
+# Xfce or MATE do not start that target; under GNOME, which does, this second
+# start does nothing. Installed by the Debian package in /etc/xdg/autostart.
+Type=Application
+Name=Grinrip
+Exec=systemctl --user start grinrip.service
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

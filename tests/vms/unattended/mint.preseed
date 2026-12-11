@@ -22,6 +22,6 @@ d-i partman/confirm boolean true
 d-i partman/confirm_nooverwrite boolean true
 ubiquity ubiquity/use_nonfree boolean false
 ubiquity ubiquity/summary note
-# Guest agent (commands of the tests), then switch off instead of rebooting.
-ubiquity ubiquity/success_command string in-target apt-get install -y qemu-guest-agent spice-vdagent
+# Switch off instead of rebooting. The guest agent and the end of the setup are added to
+# the disk afterwards (install.sh, finish_mint): Mint's ubiquity ignores ubiquity/success_command.
 ubiquity ubiquity/poweroff boolean true

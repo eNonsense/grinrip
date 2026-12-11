@@ -1,7 +1,7 @@
 # Sourced by host.sh: the test of the package in a VM, from its "clean" snapshot.
 #
 # Back to the fresh system, graphical session opened by automatic login; the
-# package installed by apt; the test DVD inserted in the virtual drive
+# package installed by apt; the VM restarted (the next login); the test DVD inserted in the virtual drive
 # (virsh change-media), as a user would; then grinrip alone: preparation
 # window, rip question, encoding with no answer, ejection, films folder.
 # Screenshots along the way in $vms/shots/VM (PPM images), and the grinrip
@@ -30,17 +30,39 @@ build_package() {
     GRINRIP_PACKAGE_OUT="$vms" bash "$sources/tests/containers/host.sh" "$sources" --package debian-13
 }
 
+# Waits for the desktop opened by automatic login, with the display known to tester's systemd.
+wait_for_session() {
+    guest wait "$vm" 300 || return 1
+    echo "--- waiting for the graphical session of tester"
+    guest run "$vm" 330 'for i in $(seq 60); do
+        systemctl --user -M tester@ show-environment 2>/dev/null | grep -q -E "^(WAYLAND_)?DISPLAY=" && exit 0
+        sleep 5; done; exit 1' \
+        || { shot no-session; echo "no graphical session" >&2; return 1; }
+    # graphical-session.target is only reported: X11 desktops such as Cinnamon may not start it.
+    guest run "$vm" 30 'printf "graphical-session.target: "; systemctl --user -M tester@ is-active graphical-session.target'
+    sleep 10  # the desktop finishes drawing
+}
+
+# After the installation, a new session, as the user will have at the next login: the
+# service must start by itself there (the package only starts it in the sessions already open).
+restart_session() {
+    echo "--- VM restarted: next login"
+    virsh reboot "$vm" >/dev/null || return 1
+    sleep 20
+    wait_for_session || return 1
+    shot desktop-after-restart
+    # Up to a minute: under GNOME the display is known before graphical-session.target starts it.
+    guest run "$vm" 90 'for i in $(seq 30); do
+        systemctl --user -M tester@ is-active --quiet grinrip && break; sleep 2; done
+        printf "user service after the restart: "; systemctl --user -M tester@ is-active grinrip'
+}
+
 start_clean() {
     virsh destroy "$vm" >/dev/null 2>&1
     virsh snapshot-revert "$vm" clean || return 1
     limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
     virsh start "$vm" >/dev/null || return 1
-    guest wait "$vm" 300 || return 1
-    echo "--- waiting for the graphical session of tester"
-    guest run "$vm" 330 'for i in $(seq 60); do
-        systemctl --user -M tester@ is-active --quiet graphical-session.target && exit 0; sleep 5; done; exit 1' \
-        || { shot no-session; echo "no graphical session" >&2; return 1; }
-    sleep 10  # the desktop finishes drawing
+    wait_for_session || return 1
     shot desktop
 }
 
@@ -100,7 +122,7 @@ test_vm() {
     mkdir -p "$shots"
     shot_number=0
     echo "=== $vm: $(basename "$deb")"
-    start_clean && install_package "$deb" && insert_dvd && wait_for_film
+    start_clean && install_package "$deb" && restart_session && insert_dvd && wait_for_film
     local status=$?
     report
     echo "screenshots: $shots"
