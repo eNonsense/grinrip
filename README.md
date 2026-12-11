@@ -125,4 +125,4 @@ python3 -m unittest discover -s tests -t .
 
 The messages are written in English in the code and translated in `po/fr.po`. After adding or changing a message, run `tools/update-po.sh` (needs the `gettext` package), translate the new entries, then run the tests: they check that every message is translated.
 
-To go further: [docs/poc-design.md](docs/poc-design.md) (in French) describes the expected behaviour in detail, [PLAN.md](PLAN.md) the development steps, and [CLAUDE.md](CLAUDE.md) the coding conventions.
+To go further: [docs/poc-design.md](docs/poc-design.md) (in French) describes the expected behaviour in detail, [docs/track-selection.md](docs/track-selection.md) draws the choice of the audio and subtitle tracks as flowcharts, [PLAN.md](PLAN.md) the development steps, and [CLAUDE.md](CLAUDE.md) the coding conventions.

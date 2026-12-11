@@ -188,6 +188,7 @@ test_vms() {
 run_tests() {
     local function="$1" kind="$2" parallel vm_name failed=0 pid
     shift 2
+    [ "$#" -gt 0 ] || { echo "no VM named: give the VMs to test" >&2; return 1; }
     parallel="${GRINRIP_VM_PARALLEL:-$(vm_capacity)}"
     [ "$#" -lt "$parallel" ] && parallel=$#
     [ "$#" -gt 1 ] && echo "=== $# VMs, $parallel at a time"
