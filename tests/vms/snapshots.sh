@@ -5,7 +5,8 @@ wait_cool() {
     local minute temperature
     for minute in $(seq 10); do
         temperature="$(disk_celsius)"
-        [ -z "$temperature" ] || [ "$temperature" -lt "$1" ] && return 0
+        [ -z "$temperature" ] && return 0
+        [ "$temperature" -lt "$1" ] && { echo "--- disk at $temperature °C"; return 0; }
         echo "--- disk at $temperature °C: waiting a minute"
         sleep 60
     done
@@ -37,7 +38,7 @@ desktop_snapshot() {
     python3 "$here/control.py" key "$vm" esc 2>/dev/null
     sleep 20  # the tasks of the session start settle
     shot desktop
-    wait_cool 65
+    wait_cool 70
     virsh snapshot-create-as "$vm" desktop "desktop opened, with the memory" >/dev/null \
         && echo "$vm: snapshot \"desktop\""
     local status=$?

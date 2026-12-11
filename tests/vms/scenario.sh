@@ -8,6 +8,7 @@
 # log at the end: the checklist of docs/testing.md is filled in from them.
 
 RIP_MINUTES=20  # longest wait for the film
+QUESTION_SECONDS=10  # delay of the rip question in the test VMs (30 s by default)
 # The films ripped (default folder: ~/Vidéos/grinrip), without the hidden work files.
 FIND_FILMS="find /home/tester -name '*.mkv' -not -name '.*'"
 
@@ -65,8 +66,9 @@ start_clean() {
         virsh snapshot-revert "$vm" desktop || return 1  # running again
         limit_disk_writes "$vm"
         guest wait "$vm" 60 || return 1
-        # Otherwise apt may refuse its lists, dated in the future of the VM's clock
-        virsh domtime "$vm" --sync >/dev/null || echo "clock of $vm not set" >&2
+        # Otherwise apt may refuse its lists, dated in the future of the VM's clock.
+        # Through "date": the guest agent of Mint refuses guest-set-time.
+        guest run "$vm" 30 "date -u -s @$(date +%s) >/dev/null" || echo "clock of $vm not set" >&2
     else
         virsh snapshot-revert "$vm" clean || return 1
         limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
@@ -87,6 +89,13 @@ install_package() {
     guest run "$vm" 30 'printf "user service: "; systemctl --user -M tester@ is-active grinrip'
 }
 
+# A shorter question delay than the 30 s of a new installation: the rip starts sooner.
+# The test VM's own configuration file, created by grinrip at the start of the session.
+short_question_delay() {
+    guest run "$vm" 30 "sed -i 's/^dialog_timeout *=.*/dialog_timeout = $QUESTION_SECONDS/' /home/tester/.grinrip_config &&
+        grep '^dialog_timeout' /home/tester/.grinrip_config"
+}
+
 insert_dvd() {
     local drive
     drive="$(virsh domblklist "$vm" --details | awk '$2 == "cdrom" {print $3; exit}')"
@@ -94,16 +103,16 @@ insert_dvd() {
     virsh change-media "$vm" "$drive" "$vms/test-dvd.iso" --insert --live >/dev/null
 }
 
-# Waits for the film, with a screenshot every 15 s for the first two minutes, then every minute.
+# Waits for the film, checked every 5 s, with a screenshot every 15 s for the first two minutes, then every minute.
 wait_for_film() {
     local second
-    for second in $(seq 15 15 $(( RIP_MINUTES * 60 ))); do
-        sleep 15
-        if [ "$second" -le 120 ] || [ $(( second % 60 )) -eq 0 ]; then shot "rip-${second}s"; fi
+    for second in $(seq 5 5 $(( RIP_MINUTES * 60 ))); do
+        sleep 5
+        if { [ "$second" -le 120 ] && [ $(( second % 15 )) -eq 0 ]; } || [ $(( second % 60 )) -eq 0 ]; then
+            shot "rip-${second}s"
+        fi
         if guest run "$vm" 30 "$FIND_FILMS | grep -q ." >/dev/null 2>&1 \
             && ! guest run "$vm" 30 'pgrep -f "grinrip(\.py)? rip" >/dev/null' >/dev/null 2>&1; then
-            sleep 10
-            shot finished
             return 0
         fi
     done
@@ -112,10 +121,13 @@ wait_for_film() {
 }
 
 # One film only: a DVD that the desktop mounts again after a failed ejection
-# must not be ripped a second time (unejected.py).
+# must not be ripped a second time (unejected.py). That second rip started less
+# than a second after the ejection: 15 s are enough.
 check_single_film() {
     local films
-    sleep 30  # long enough for a new rip to start
+    sleep 5  # the films folder opens
+    shot finished
+    sleep 10
     films="$(guest run "$vm" 30 "$FIND_FILMS | wc -l")"
     if [ "${films:-0}" -gt 1 ] || guest run "$vm" 30 'pgrep -f "grinrip(\.py)? rip" >/dev/null' >/dev/null 2>&1; then
         echo "the DVD was ripped again: $films films" >&2
@@ -144,7 +156,7 @@ test_vm() {
     mkdir -p "$shots"
     shot_number=0
     echo "=== $vm: $(basename "$deb")"
-    start_clean && install_package "$deb" && restart_session && insert_dvd && wait_for_film && check_single_film
+    start_clean && install_package "$deb" && restart_session && short_question_delay && insert_dvd && wait_for_film && check_single_film
     local status=$?
     report
     echo "screenshots: $shots"
