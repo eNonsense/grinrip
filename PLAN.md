@@ -2,7 +2,7 @@
 
 The plan covers two versions:
 - **Version 0, proof of concept (steps 0 to 18)**: grinrip on Linux Mint Xfce, run from the sources. Reference: [docs/poc-design.md](docs/poc-design.md).
-- **Version 1, Debian package (steps 19 to 32)**: grinrip installable on Debian-based distributions, on several desktops. Reference: [docs/package.md](docs/package.md), in addition to poc-design.md.
+- **Version 1, Debian package (steps 19 to 33)**: grinrip installable on Debian-based distributions, on several desktops. Reference: [docs/package.md](docs/package.md), in addition to poc-design.md.
 
 Each step produces a short module and a way to test it. We only move on to the next step once the tests of the current step pass.
 
@@ -535,7 +535,30 @@ Done so far (2026-12-11):
 - Found and fixed on the way: on Mint MATE and Cinnamon, the DVD was sometimes ripped twice: the watcher mounted again the disc that `eject` had just unmounted, which closed the tray (see the watcher rule above). The scenario now fails if the DVD is ripped twice.
 - Left: the checks by hand of the checklist (`docs/vm-checklist.md`) for the seven VMs.
 
-### Step 32: release
+### Step 32: behaviour on detection, by desktop
+
+Brief: [docs/detection-behaviour.md](docs/detection-behaviour.md). The first item comes first: its result may change the others, and the brief is updated with it.
+
+1. **The Wayland defect, tested.** Does the rip question open behind another window under Wayland?
+   - Variant of the VM scenario, `run.sh test-front VM`: after the package, the desktop's text editor (GNOME Text Editor, Kate, Xed, Pluma, Mousepad) opened in front, maximized, in tester's session (`systemd-run --user`); text typed in it (`control.py type`) while the DVD is inserted and during the whole preparation, which is when focus-stealing prevention acts; a screenshot every 5 s until the question, then until the end of the countdown.
+   - With and without the notification: a way to turn it off for the tests only (an environment variable), to see the window alone.
+   - Verdict for each VM, from the screenshots: question in front, behind, or without focus (later, maybe automatic: the active state of the window through AT-SPI).
+   - VMs: the three Wayland ones (Debian 13 GNOME, Ubuntu 24.04 GNOME, Debian 13 KDE), and Mint 22.3 Cinnamon as an X11 control; each case twice.
+   - The scenario report also gives the session type (`wayland` or `x11`), read in the VM.
+   - Then decide: keep the notification under Wayland, remove it, or look for another way.
+2. **Notification**, from the result of item 1: kept under Wayland as today, or removed, with its unit tests; the VM scenario checks the choice.
+3. **The file manager's own window on insertion** (Nemo on Mint Cinnamon and LMDE, Caja on Mint MATE):
+   - in the VMs: the settings that drive that window ("ask what to do", "never start anything") for Nemo and Caja, and how to read them; what GNOME, KDE and Xfce offer with the same settings;
+   - grinrip declared for `x-content/video-dvd`: a "Rip with grinrip" `.desktop` entry, which receives the mount point; unit tests of the entry and of what it starts;
+   - the user service holds back its question when the desktop shows its own window; unit tests for each setting;
+   - a "This is not a video DVD" message when the user starts grinrip on another disc (new message, translated, tested);
+   - VM scenario: "Rip with grinrip" clicked in the window of Nemo or Caja (`control.py`), then one question at most.
+4. **Menu and configuration editor:** the menu entry moves to `AudioVideo` (Multimedia), with its test; the settings that depend on the desktop, born of items 2 and 3 (for example the question delay where the system window replaces the question), greyed out where they do not apply.
+5. **End:** the VM checklist (`docs/vm-checklist.md`) gets the new checks; the seven VMs pass the scenario again.
+
+- **Test:** the result of item 1 is written in the brief; unit tests and the VM scenario cover items 2 to 4 on the seven VMs.
+
+### Step 33: release
 
 - Merge of `develop` into `main`, git tag `v1.0.0` and publication of the `.deb` file for download.
-- **Test:** steps 29 (containers), 30 (development PC) and 31 (VMs) are validated with the version 1.0.0 package, before its release.
+- **Test:** steps 29 (containers), 30 (development PC), 31 (VMs) and 32 (behaviour on detection) are validated with the version 1.0.0 package, before its release.
