@@ -75,7 +75,7 @@ All of them accept `--config FILE` to use a file other than `~/.grinrip_config`.
 
 ## Configuration
 
-The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Settings), with the `grinrip config` command, or with the "Edit configuration" button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
+The configuration is edited in the "Grinrip – Configuration" window: from the applications menu (Multimedia), with the `grinrip config` command, or with the "Edit configuration" button of a configuration error message. Only the changed lines change in the file, after a `.bak` backup copy.
 
 The `~/.grinrip_config` file (INI format) is created at the first login after the installation, with its default values and comments. It is never overwritten. A deleted setting goes back to its default value; an unknown setting, for example a typo, causes a clear error.
 

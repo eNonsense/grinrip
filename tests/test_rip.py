@@ -57,9 +57,9 @@ class RipTest(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def run_rip(self) -> int:
+    def run_rip(self, from_desktop: bool = False) -> int:
         return rip.run_rip(MOUNT, self.config, self.services, excerpt_seconds=30, log_dir=self.log_dir,
-                           console=False)
+                           console=False, from_desktop=from_desktop)
 
     def error_message(self) -> str:
         self.assertEqual(len(self.ui.errors), 1)
@@ -176,6 +176,19 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.run_rip(), rip.EXIT_OK)
         self.assertEqual(self.ui.questions, [])
         self.assertEqual(self.drive.ejected, [])
+        self.assertEqual(self.ui.errors, [])  # started by the service: silent
+
+    def test_not_a_video_dvd_started_from_the_desktop(self) -> None:
+        self.drive.video_dvd = False
+        self.assertEqual(self.run_rip(from_desktop=True), rip.EXIT_OK)
+        self.assertIn("is not a video DVD", self.error_message())
+        self.assertEqual(self.ui.questions, [])
+
+    def test_from_the_desktop_asks_with_the_countdown(self) -> None:
+        """"Rip with grinrip" asks the usual question, with its delay: the rip starts without the user."""
+        self.assertEqual(self.run_rip(from_desktop=True), rip.EXIT_OK)
+        self.assertEqual(len(self.ui.questions), 1)
+        self.assertEqual(self.ui.questions[0][2], 30)  # the default delay
 
     def test_refused_stops_without_ejecting(self) -> None:
         self.ui.answer = False

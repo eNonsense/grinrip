@@ -18,6 +18,9 @@ Rules:
   a disc unmounted after a mount, often by `eject` just before the tray
   opens: mounting it again would close the tray (seen on Linux Mint MATE,
   where the DVD was then ripped a second time);
+- a video DVD for which the desktop starts grinrip itself ("Always do this"
+  with "Rip with grinrip" in the window of Nemo or Caja) starts nothing here:
+  one question only (system/autorun.py);
 - a disc that leaves a drive is reported (on_removed): a DVD ripped but not
   ejected is then ripped again if it is inserted again (unejected.py);
 - a disc without a file system (audio CD, blank disc, disc still being probed)
@@ -33,7 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from grinrip.services import Clock, DiscMonitor, Drive, RipLauncher
+    from grinrip.services import Clock, DesktopAutorun, DiscMonitor, Drive, RipLauncher
 
 logger = logging.getLogger("grinrip.watcher")
 
@@ -64,12 +67,13 @@ class _Insertion:
 
 class Watcher:
     def __init__(self, monitor: DiscMonitor, launcher: RipLauncher, drive: Drive, clock: Clock,
-                 on_removed: Callable[[], None] = lambda: None) -> None:
+                 on_removed: Callable[[], None] = lambda: None, autorun: DesktopAutorun | None = None) -> None:
         self._monitor = monitor
         self._launcher = launcher
         self._drive = drive
         self._clock = clock
         self._on_removed = on_removed  # a disc left a drive (unejected.py)
+        self._autorun = autorun  # None: the desktop never starts grinrip
         self._insertions: dict[str, _Insertion] = {}
 
     def start(self) -> None:
@@ -110,6 +114,8 @@ class Watcher:
     def _on_mounted(self, mount_point: Path, insertion: _Insertion) -> None:
         if not self._drive.is_video_dvd(mount_point):
             logger.info("%s is not a video DVD: ignored.", mount_point)
+        elif self._autorun is not None and self._autorun.starts_grinrip():
+            logger.info("Video DVD mounted on %s: the desktop starts grinrip itself.", mount_point)
         elif self._launcher.is_running():
             logger.info("Video DVD mounted on %s while a rip is running: waiting for its end.", mount_point)
             insertion.rip_waiting = True

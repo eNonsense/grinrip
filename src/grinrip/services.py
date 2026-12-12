@@ -128,6 +128,12 @@ class RipLauncher(Protocol):
     def is_running(self) -> bool: ...
 
 
+class DesktopAutorun(Protocol):
+    """Whether the desktop starts grinrip itself for a video DVD (system/autorun.py), for the watch command."""
+
+    def starts_grinrip(self) -> bool: ...
+
+
 @dataclass(frozen=True)
 class Services:
     """All the external tools of the rip, gathered to be passed as one block."""

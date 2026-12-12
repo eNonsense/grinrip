@@ -535,7 +535,7 @@ Done so far (2026-12-11):
 - Found and fixed on the way: on Mint MATE and Cinnamon, the DVD was sometimes ripped twice: the watcher mounted again the disc that `eject` had just unmounted, which closed the tray (see the watcher rule above). The scenario now fails if the DVD is ripped twice.
 - Left: the checks by hand of the checklist (`docs/vm-checklist.md`) for the seven VMs.
 
-### Step 32: behaviour on detection, by desktop
+### Step 32: behaviour on detection, by desktop ✅ 🕐 2026-12-12 02:12
 
 Brief: [docs/detection-behaviour.md](docs/detection-behaviour.md). The first item comes first: its result may change the others, and the brief is updated with it.
 
@@ -548,14 +548,14 @@ Brief: [docs/detection-behaviour.md](docs/detection-behaviour.md). The first ite
    - Decision: the notification is removed.
    - Along the way, faster VM tests: snapshot "desktop" with the memory (`run.sh desktop`), no GRUB menu delay, no update window on Ubuntu, shorter waits at the end of the scenario, a 10 s question in the test VMs; the seven VMs pass in 11 minutes.
 2. **Notification removed** (`ui/notification.py` and its tests, the switch of the VM tests, the "Rip" message); the question window alone on every desktop; the VM checklist checks it with `run.sh front`; passed on Debian 13 GNOME and KDE (Wayland): question in front, active, no notification. ✅ 🕐 2026-12-12 01:03
-3. **The file manager's own window on insertion** (Nemo on Mint Cinnamon and LMDE, Caja on Mint MATE):
-   - in the VMs: the settings that drive that window ("ask what to do", "never start anything") for Nemo and Caja, and how to read them; what GNOME, KDE and Xfce offer with the same settings;
-   - grinrip declared for `x-content/video-dvd`: a "Rip with grinrip" `.desktop` entry, which receives the mount point; unit tests of the entry and of what it starts;
-   - the user service holds back its question when the desktop shows its own window; unit tests for each setting;
-   - a "This is not a video DVD" message when the user starts grinrip on another disc (new message, translated, tested);
-   - VM scenario: "Rip with grinrip" clicked in the window of Nemo or Caja (`control.py`), then one question at most.
-4. **Menu and configuration editor:** the menu entry moves to `AudioVideo` (Multimedia), with its test; the settings that depend on the desktop, born of item 3 (for example the question delay where the system window replaces the question), greyed out where they do not apply.
-5. **End:** the VM checklist (`docs/vm-checklist.md`) gets the new checks; the seven VMs pass the scenario again.
+3. **The file manager's own window on insertion** (Nemo on Mint Cinnamon and LMDE, Caja on Mint MATE) ✅ 🕐 2026-12-12 01:34
+   - In the VMs: the window is driven by the media handling settings (`org.cinnamon.desktop.media-handling`, `org.mate.media-handling`; GNOME has the same, automatic start off by default); KDE and Xfce have their own mechanisms, without a window on insertion (brief).
+   - Grinrip declared for `x-content/video-dvd`: the entry `grinrip-rip.desktop`, "Rip with grinrip" (`grinrip rip --from-desktop %f`), written with the menu entry by `tools/menu-entry.py` and installed by the package; unit tests of the entry.
+   - Decision, for a rip without the user: the service still asks, with its countdown, when the window shows; it holds back only when the desktop starts grinrip itself ("Always do this" with grinrip), read at each DVD (`system/autorun.py`, `system/autorun_settings.py`); unit tests of the rule and of the watcher.
+   - "… is not a video DVD: there is nothing to rip." when grinrip is started from the desktop on another disc (translated, tested); the memories of a DVD just ripped or refused still apply (`disc/remembered.py`).
+   - VM checks: `run.sh test` on Mint Cinnamon, Mint MATE and LMDE (window shown, rip without anybody, window closed by the ejection); `run.sh always` (`tests/vms/always.sh`) on the same three: one rip, started by the desktop.
+4. **Menu and configuration editor:** ✅ 🕐 2026-12-12 02:12 the menu entry moves to `AudioVideo` (Multimedia), with its test; the settings that depend on the desktop greyed out where they do not apply (item 3 added none: nothing to grey out today).
+5. **End:** ✅ 🕐 2026-12-12 02:12 the VM checklist (`docs/vm-checklist.md`) gets the new checks (21 to 23); the seven VMs pass the scenario again (`run.sh test`, from the snapshot `desktop` completed with grinrip's dependencies: 14 minutes, package included), and `run.sh always` the three VMs of Nemo and Caja.
 
 - **Test:** the result of item 1 is written in the brief; unit tests and the VM scenario cover items 2 to 4 on the seven VMs.
 

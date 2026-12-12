@@ -14,10 +14,15 @@
 #   test VM...      the package in the VM, from its "clean" snapshot, then the VM
 #                   switched off (scenario.sh); as many VMs at a time as the host can
 #                   run (memory and processors), or GRINRIP_VM_PARALLEL
-#   desktop VM...   snapshot "desktop", with the memory, at the opened desktop: the
-#                   tests start from it without booting (one VM at a time)
+#   desktop VM...   snapshot "desktop", with the memory, at the opened desktop, the
+#                   dependencies of grinrip installed: the tests start from it without
+#                   booting (one VM at a time)
+#   complete VM...  snapshot "desktop" taken again with the dependencies of the latest
+#                   package, without booting
 #   customize VM OPTION...  the fresh system changed with virt-customize, "clean" taken again
 #   front VM...     the rip question while text is typed in an editor in front (front.sh)
+#   always VM...    "Always do this" with Rip with grinrip (Nemo, Caja): one rip, started
+#                   by the desktop (always.sh)
 #   shot VM         screenshot, as PNG: $vms/view/VM.png (screen.py)
 #   click VM X Y [left|right|middle] [double], move VM X Y, scroll VM X Y up|down [N],
 #   key VM COMBO..., type VM TEXT
@@ -34,6 +39,7 @@ source "$here/iso.sh"
 source "$here/install.sh"
 source "$here/scenario.sh"
 source "$here/front.sh"
+source "$here/always.sh"
 source "$here/snapshots.sh"
 
 list_vms() {
@@ -139,7 +145,9 @@ case "$command" in
     package) build_package || status=1 ;;
     test) test_vms "$@" || status=1 ;;
     front) run_tests front_vm front "$@" || status=1 ;;
+    always) run_tests always_vm always "$@" || status=1 ;;
     desktop) for vm in "$@"; do desktop_snapshot "$vm" || status=1; done ;;
+    complete) for vm in "$@"; do complete_desktop "$vm" || status=1; done ;;
     customize) customize_vm "$@" || status=1 ;;
     shot) python3 "$here/screen.py" "$1" "$vms/view/$1.png" || status=1 ;;
     click|move|scroll|key|type) python3 "$here/control.py" "$command" "$@" || status=1 ;;

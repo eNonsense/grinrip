@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 00:55+0100\n"
+"POT-Creation-Date: 2026-12-12 01:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -52,27 +52,31 @@ msgstr ""
 msgid "rip the mounted DVD"
 msgstr ""
 
-#: src/grinrip/cli.py:58 src/grinrip/cli.py:65
+#: src/grinrip/cli.py:58 src/grinrip/cli.py:67
 msgid "mount point of the DVD"
 msgstr ""
 
-#: src/grinrip/cli.py:59
+#: src/grinrip/cli.py:60
+msgid "started by the user from the desktop (\"Rip with grinrip\")"
+msgstr ""
+
+#: src/grinrip/cli.py:61
 msgid "SECONDS"
 msgstr ""
 
-#: src/grinrip/cli.py:60
+#: src/grinrip/cli.py:62
 msgid "encode only the beginning of each title (for testing)"
 msgstr ""
 
-#: src/grinrip/cli.py:62
+#: src/grinrip/cli.py:64
 msgid "start the rip when a video DVD is inserted (run by the user service)"
 msgstr ""
 
-#: src/grinrip/cli.py:64
+#: src/grinrip/cli.py:66
 msgid "scan the DVD and show its tracks (diagnosis)"
 msgstr ""
 
-#: src/grinrip/cli.py:69
+#: src/grinrip/cli.py:71
 msgid "timeout of the rip question, in seconds"
 msgstr ""
 
@@ -664,29 +668,34 @@ msgstr ""
 msgid "Time left: estimating…"
 msgstr ""
 
-#: src/grinrip/rip.py:88
+#: src/grinrip/rip.py:73
+#, python-brace-format
+msgid "{disc} is not a video DVD: there is nothing to rip."
+msgstr ""
+
+#: src/grinrip/rip.py:96
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr ""
 
-#: src/grinrip/rip.py:93
+#: src/grinrip/rip.py:101
 msgid "The rip failed: unexpected error."
 msgstr ""
 
-#: src/grinrip/rip.py:109 src/grinrip/ui/demo.py:11
+#: src/grinrip/rip.py:112 src/grinrip/ui/demo.py:11
 #, python-brace-format
 msgid "Preparing the DVD {disc}…"
 msgstr ""
 
-#: src/grinrip/rip.py:138 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:141 src/grinrip/ui/demo.py:12
 msgid "Reading the DVD…"
 msgstr ""
 
-#: src/grinrip/rip.py:146 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:149 src/grinrip/ui/demo.py:12
 msgid "Checking the network disk…"
 msgstr ""
 
-#: src/grinrip/rip.py:150 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:153 src/grinrip/ui/demo.py:12
 msgid "Searching for the film on TMDb…"
 msgstr ""
 
@@ -771,12 +780,20 @@ msgstr ""
 msgid "network disk check"
 msgstr ""
 
-#: src/grinrip/system/desktop.py:18 src/grinrip/ui/config_window.py:22
+#: src/grinrip/system/desktop.py:21 src/grinrip/ui/config_window.py:22
 msgid "Grinrip – Configuration"
 msgstr ""
 
-#: src/grinrip/system/desktop.py:19
+#: src/grinrip/system/desktop.py:22
 msgid "Set up the automatic ripping of DVDs"
+msgstr ""
+
+#: src/grinrip/system/desktop.py:23
+msgid "Rip with grinrip"
+msgstr ""
+
+#: src/grinrip/system/desktop.py:24
+msgid "Rip the video DVD into a film file"
 msgstr ""
 
 #: src/grinrip/tracks/langcodes.py:39

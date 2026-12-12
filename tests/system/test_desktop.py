@@ -29,6 +29,16 @@ class EntryTest(unittest.TestCase):
         self.assertIn("Exec=grinrip config", lines)
         self.assertIn("Icon=grinrip", lines)
         self.assertIn("Terminal=false", lines)
+        self.assertIn("Categories=AudioVideo;Video;", lines)  # Multimedia, next to the video players
+
+    def test_rip_entry_for_video_dvds(self) -> None:
+        lines = desktop.rip_entry_text(PO_DIR).splitlines()
+        self.assertIn("Name=Rip with grinrip", lines)
+        self.assertIn("Name[fr]=Ripper avec grinrip", lines)
+        self.assertIn("Exec=grinrip rip --from-desktop %f", lines)  # %f: the mount point (Nemo, Caja)
+        self.assertIn("MimeType=x-content/video-dvd;", lines)
+        self.assertIn("NoDisplay=true", lines)  # not in the applications menu
+        self.assertFalse([line for line in lines if line.startswith("Categories=")])
 
     def test_menu_entry_without_translation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

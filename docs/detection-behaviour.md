@@ -25,16 +25,20 @@ Decision (2026-12-12): the notification is removed (step 32, item 2). The questi
 
 ## Choice offered by the system on insertion
 
-On some desktops, the file manager opens its own window when a DVD is inserted, to ask the user what to do: Nemo on Mint Cinnamon and LMDE, Caja on Mint MATE, both with "Eject", "Cancel" and "OK" buttons. Not seen on GNOME, KDE or Xfce. Today the grinrip question opens above that window.
+On some desktops, the file manager opens its own window when a video DVD is inserted, to ask the user which application to start: Nemo on Mint Cinnamon and LMDE, Caja on Mint MATE, with "Eject", "Cancel" and "OK" buttons and an "Always do this" box. Not seen on GNOME, KDE or Xfce.
 
-In that case, grinrip should send neither a notification nor an immediate question, and fit into the existing mechanism instead: "Rip with grinrip" offered in the list of actions of that window.
+What drives it (read in the VMs, 2026-12-12): the media handling settings of the desktop, in `org.cinnamon.desktop.media-handling` (Cinnamon) or `org.mate.media-handling` (MATE). With `autorun-never` false (the default there), a content type in none of the lists `autorun-x-content-start-app`, `-ignore` and `-open-folder` gets the window; in `start-app`, the desktop starts the default application of the type (`x-content/video-dvd`: Celluloid on Mint) without a window. "Always do this" adds the type to the list of the action chosen, and the application chosen becomes the default one. GNOME has the same settings (`org.gnome.desktop.media-handling`), with `autorun-never` true by default: nothing is shown. KDE offers actions in its device notifier (`/usr/share/solid/actions`), only when the user opens it; Xfce has thunar-volman (`autoplay-video-cds`: `vlc /dev/sr0` on Mint, VLC not installed). The window does not show for a DVD inserted in the first seconds after the session opens.
 
-- Grinrip declares itself as an application for video DVDs (`x-content/video-dvd`) to appear in that list. An application cannot choose its place in the list: being first is not guaranteed, but the user can make it the default action.
-- The user service must know whether the desktop shows that window, to hold back its own question: a setting of the desktop ("ask what to do"), read differently for Cinnamon and MATE.
-- "Rip with grinrip" runs grinrip in full. If the check finds no video DVD to rip, show a message before quitting. That message does not exist yet: today grinrip stops silently, with a line in its log. It is only needed when the user starts grinrip: the service only starts it for a video DVD.
+Grinrip's first aim is to rip without the user: insert a DVD, walk away, the film is ripped. Decisions (step 32, item 3):
+
+- Grinrip declares itself as an application for video DVDs: the desktop entry `grinrip-rip.desktop`, "Rip with grinrip", not shown in the menus (`MimeType=x-content/video-dvd`, `Exec=grinrip rip --from-desktop %f`). It appears in the list of the window, after Celluloid (Caja shows Celluloid first). The desktop gives it the mount point.
+- When the window shows, grinrip still asks its own question, above it, with its countdown: without anybody at the screen, the rip starts. "Rip with grinrip" chosen in the window meanwhile starts nothing more (one rip at a time). The window closes when the DVD is ejected.
+- The user service holds back only when the desktop starts grinrip itself ("Always do this" with "Rip with grinrip": video DVDs in `start-app`, `grinrip-rip.desktop` their default application), so that there is one question: the one of the grinrip that the desktop started, the usual question with its countdown (`system/autorun.py`, read at each DVD). Another application started by the desktop (Celluloid) does not stop the service.
+- Started from the desktop, grinrip shows "… is not a video DVD: there is nothing to rip." when the disc is not a video DVD, instead of stopping silently. It still remembers a DVD that was just ripped or refused, since the desktop starts it again when it mounts the DVD again.
+- Checked in the VMs: the scenario without anybody (`run.sh test`) on Mint Cinnamon, Mint MATE and LMDE, the window shown; "Always do this" (`run.sh always`) on the same three, one rip, started by the desktop.
 
 ## Configuration
 
-The configuration editor must be in the menu, under Multimedia. Today its entry, "Grinrip – Configuration", is under Settings (`Categories=Settings` in `system/desktop.py`): the category becomes `AudioVideo`, which the menus show as Multimedia.
+The configuration editor is in the menu under Multimedia, next to the video players: its entry, "Grinrip – Configuration", has `Categories=AudioVideo;Video;` (`system/desktop.py`, step 32, item 4); until then it was under Settings.
 
-Adapt the editor if needed: a setting that only makes sense with some desktops is disabled (greyed out) when it does not apply to the system. None of the current settings depends on the desktop; this applies to new ones. For example, the question delay (`dialog_timeout`) would no longer apply where the system window replaces the question.
+Adapt the editor if needed: a setting that only makes sense with some desktops is disabled (greyed out) when it does not apply to the system. None of the current settings depends on the desktop; this applies to new ones. Item 3 of step 32 added none: the system window does not replace grinrip's question, so the question delay (`dialog_timeout`) applies everywhere.

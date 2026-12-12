@@ -6,6 +6,7 @@ from pathlib import Path
 
 from grinrip import __version__
 from grinrip.system import deps
+from grinrip.system.autorun import RIP_ENTRY_ID
 
 DEBIAN = Path(__file__).resolve().parent.parent / "debian"
 RECOMMENDED = {"libdvd-pkg", "rsync"}  # optional: protected DVDs, copy with rsync
@@ -47,6 +48,14 @@ class PackageTest(unittest.TestCase):
         self.assertIn("Exec=systemctl --user start grinrip.service\n", entry.read_text(encoding="utf-8"))
         self.assertIn("data/autostart/grinrip.desktop etc/xdg/autostart",
                       (DEBIAN / "grinrip.install").read_text(encoding="utf-8").splitlines())
+
+
+    def test_desktop_entries_are_built_and_installed(self) -> None:
+        """The menu entry and "Rip with grinrip" (video DVDs), written by tools/menu-entry.py."""
+        self.assertIn("\tpython3 tools/menu-entry.py debian/build", (DEBIAN / "rules").read_text(encoding="utf-8"))
+        installed = (DEBIAN / "grinrip.install").read_text(encoding="utf-8").splitlines()
+        for entry in ("grinrip-config.desktop", RIP_ENTRY_ID):
+            self.assertIn(f"debian/build/{entry} usr/share/applications", installed)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ src/grinrip.py usr/share/grinrip
 src/grinrip usr/share/grinrip
 src/grinrip/ui/grinrip.svg usr/share/icons/hicolor/scalable/apps
 debian/build/grinrip-config.desktop usr/share/applications
+debian/build/grinrip-rip.desktop usr/share/applications
 debian/build/locale usr/share
 data/user-sessions.sh usr/share/grinrip
 data/autostart/grinrip.desktop etc/xdg/autostart

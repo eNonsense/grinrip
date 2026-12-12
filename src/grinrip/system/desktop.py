@@ -1,8 +1,11 @@
-"""Access to the configuration editor: applications menu entry and detached launch.
+"""Desktop entries of the package, and detached launch of the configuration editor.
 
-The menu entry is a file of the Debian package (/usr/share/applications),
-written when the package is built (tools/menu-entry.py), with its name in every
-language of po/; its icon is the one of the windows.
+Two entries, files of the Debian package (/usr/share/applications) written
+when it is built (tools/menu-entry.py), with their names in every language of
+po/ and the icon of the windows:
+- "Grinrip – Configuration", in the applications menu;
+- "Rip with grinrip", not in the menu: an application for video DVDs, offered
+  in the window that Nemo or Caja show when one is inserted (system/autorun.py).
 """
 
 import gettext
@@ -17,6 +20,8 @@ from grinrip.i18n import N_, load_translations
 ENTRY_POINT = Path(__file__).resolve().parents[2] / "grinrip.py"
 MENU_ENTRY_NAME = N_("Grinrip – Configuration")
 MENU_ENTRY_COMMENT = N_("Set up the automatic ripping of DVDs")
+RIP_ENTRY_NAME = N_("Rip with grinrip")
+RIP_ENTRY_COMMENT = N_("Rip the video DVD into a film file")
 ICON_NAME = "grinrip"
 
 
@@ -33,13 +38,23 @@ def editor_command(config_path: Path) -> list[str]:
 
 def menu_entry_text(po_dir: Path) -> str:
     """Content of the .desktop file of the "Grinrip – Configuration" entry, translated into each po/*.po."""
+    return _entry_text(po_dir, MENU_ENTRY_NAME, MENU_ENTRY_COMMENT,
+                       ["Exec=grinrip config", "Categories=AudioVideo;Video;", "StartupNotify=true"])
+
+
+def rip_entry_text(po_dir: Path) -> str:
+    """Content of the .desktop file of the "Rip with grinrip" entry: the desktop gives it the mount point."""
+    return _entry_text(po_dir, RIP_ENTRY_NAME, RIP_ENTRY_COMMENT,
+                       ["Exec=grinrip rip --from-desktop %f", "MimeType=x-content/video-dvd;", "NoDisplay=true"])
+
+
+def _entry_text(po_dir: Path, name: str, comment: str, specific: list[str]) -> str:
     lines = ["[Desktop Entry]", "Type=Application"]
-    for key, message in (("Name", MENU_ENTRY_NAME), ("Comment", MENU_ENTRY_COMMENT)):
+    for key, message in (("Name", name), ("Comment", comment)):
         lines.append(f"{key}={message}")
         for language, translations in _translations(po_dir):
             lines.append(f"{key}[{language}]={translations.gettext(message)}")
-    lines += ["Exec=grinrip config", f"Icon={ICON_NAME}", "Terminal=false", "Categories=Settings;",
-              "StartupNotify=true"]
+    lines += [f"Icon={ICON_NAME}", "Terminal=false", *specific]
     return "\n".join(lines) + "\n"
 
 

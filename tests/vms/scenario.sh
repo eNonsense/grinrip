@@ -58,23 +58,26 @@ restart_session() {
 }
 
 # Back to the fresh system: from the snapshot "desktop" if there is one, taken
-# with the memory at the opened desktop (host.sh desktop): no boot, the VM's
-# clock set again; otherwise from "clean", booted.
+# with the memory at the opened desktop, the dependencies of grinrip installed
+# (host.sh desktop): no boot, the VM's clock set again; otherwise from "clean",
+# booted. GRINRIP_VM_FROM=clean: from "clean" in any case, the system as
+# installed (the dependencies of the package then come from the mirrors).
 start_clean() {
     virsh destroy "$vm" >/dev/null 2>&1
-    if virsh snapshot-info "$vm" desktop >/dev/null 2>&1; then
+    if [ "${GRINRIP_VM_FROM:-}" != clean ] && virsh snapshot-info "$vm" desktop >/dev/null 2>&1; then
         virsh snapshot-revert "$vm" desktop || return 1  # running again
         limit_disk_writes "$vm"
         guest wait "$vm" 60 || return 1
         # Otherwise apt may refuse its lists, dated in the future of the VM's clock.
         # Through "date": the guest agent of Mint refuses guest-set-time.
         guest run "$vm" 30 "date -u -s @$(date +%s) >/dev/null" || echo "clock of $vm not set" >&2
+        # The desktop was already drawn when the snapshot was taken: no wait for it.
     else
         virsh snapshot-revert "$vm" clean || return 1
         limit_disk_writes "$vm"  # VMs installed before the limit, or a definition saved without it
         virsh start "$vm" >/dev/null || return 1
+        wait_for_session || return 1
     fi
-    wait_for_session || return 1
     shot desktop
 }
 
@@ -82,8 +85,10 @@ install_package() {
     local deb="$1"
     echo "--- apt install ./$(basename "$deb")"
     guest copy "$vm" "$deb" /tmp/grinrip.deb || return 1
-    guest run "$vm" 1800 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq &&
-        apt-get install -y -q /tmp/grinrip.deb > /tmp/install.log 2>&1; status=$?;
+    # The lists updated only when something is missing: the snapshot "desktop" has the dependencies.
+    guest run "$vm" 1800 'export DEBIAN_FRONTEND=noninteractive
+        install() { apt-get install -y -q /tmp/grinrip.deb > /tmp/install.log 2>&1; }
+        install || { apt-get update -qq && install; }; status=$?;
         grep -E "^(Setting up grinrip|Paramétrage de grinrip|grinrip )" /tmp/install.log; [ $status -eq 0 ] || tail -n 20 /tmp/install.log; exit $status' \
         || return 1
     guest run "$vm" 30 'printf "user service: "; systemctl --user -M tester@ is-active grinrip'

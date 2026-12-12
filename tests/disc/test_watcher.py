@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from grinrip.disc.watcher import MOUNT_DELAY_SECONDS, OpticalDisc, Watcher
-from tests.fakes import FakeClock, FakeDiscMonitor, FakeDrive, FakeRipLauncher
+from tests.fakes import FakeClock, FakeDesktopAutorun, FakeDiscMonitor, FakeDrive, FakeRipLauncher
 
 KEY = "/org/freedesktop/UDisks2/block_devices/sr0"
 MOUNT_POINT = Path("/media/user/FILM")
@@ -20,7 +20,8 @@ class WatcherTest(unittest.TestCase):
         self.launcher = FakeRipLauncher()
         self.drive = FakeDrive("FILM")
         self.clock = FakeClock()
-        self.watcher = Watcher(self.monitor, self.launcher, self.drive, self.clock)
+        self.autorun = FakeDesktopAutorun()
+        self.watcher = Watcher(self.monitor, self.launcher, self.drive, self.clock, autorun=self.autorun)
         self.watcher.start()
 
     def change(self, *discs: OpticalDisc, wait: float = 0.0) -> None:
@@ -35,6 +36,11 @@ class WatcherTest(unittest.TestCase):
         self.change(disc(), wait=60)
         self.assertEqual(self.launcher.launched, [MOUNT_POINT])
         self.assertEqual(self.monitor.mount_requests, [])
+
+    def test_desktop_starting_grinrip_itself_starts_no_rip_here(self) -> None:
+        self.autorun.starts = True
+        self.change(disc())
+        self.assertEqual(self.launcher.launched, [])
 
     def test_dvd_left_unmounted_is_mounted_after_the_delay(self) -> None:
         self.change(disc(mount_point=None))

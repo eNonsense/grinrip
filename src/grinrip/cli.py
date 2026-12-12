@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     rip = commands.add_parser("rip", help=_("rip the mounted DVD"))
     rip.add_argument("mount_point", type=Path, help=_("mount point of the DVD"))
+    rip.add_argument("--from-desktop", action="store_true",
+                     help=_("started by the user from the desktop (\"Rip with grinrip\")"))
     rip.add_argument("--extrait", type=int, metavar=_("SECONDS"),
                      help=_("encode only the beginning of each title (for testing)"))
 
@@ -80,7 +82,7 @@ def run_config(args: argparse.Namespace) -> int:
 
 
 def run_rip(args: argparse.Namespace) -> int:
-    return rip_command(args.mount_point, args.config, real_services(), args.extrait)
+    return rip_command(args.mount_point, args.config, real_services(), args.extrait, from_desktop=args.from_desktop)
 
 
 def run_watch(args: argparse.Namespace) -> int:

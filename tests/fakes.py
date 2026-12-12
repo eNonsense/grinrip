@@ -274,3 +274,13 @@ class FakeRipLauncher:
 
     def is_running(self) -> bool:
         return self.running
+
+
+class FakeDesktopAutorun:
+    """The desktop starts grinrip itself for video DVDs when `starts` is true."""
+
+    def __init__(self, starts: bool = False) -> None:
+        self.starts = starts
+
+    def starts_grinrip(self) -> bool:
+        return self.starts
