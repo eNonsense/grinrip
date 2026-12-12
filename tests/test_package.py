@@ -27,8 +27,11 @@ def control_field(name: str) -> set[str]:
 
 class PackageTest(unittest.TestCase):
     def test_changelog_version_is_the_code_version(self) -> None:
+        # A pre-release: 1.0.0-rc.1 in the code (semantic versioning), 1.0.0~rc.1 in
+        # Debian, where "~" sorts before the release, so that 1.0.0 upgrades it.
         first_line = (DEBIAN / "changelog").read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(re.match(r"grinrip \((.+?)\)", first_line)[1], __version__)
+        debian_version = re.match(r"grinrip \((.+?)\)", first_line)[1]
+        self.assertEqual(debian_version, __version__.replace("-", "~", 1))
 
     def test_every_checked_dependency_is_declared(self) -> None:
         checked = {dependency.package for dependency in deps.BASE_DEPENDENCIES}
