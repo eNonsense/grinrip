@@ -17,8 +17,7 @@
 #   desktop VM...   snapshot "desktop", with the memory, at the opened desktop: the
 #                   tests start from it without booting (one VM at a time)
 #   customize VM OPTION...  the fresh system changed with virt-customize, "clean" taken again
-#   front VM...     the rip question while text is typed in an editor in front (front.sh);
-#                   GRINRIP_VM_NOTIFICATION=off: without the notification
+#   front VM...     the rip question while text is typed in an editor in front (front.sh)
 #   shot VM         screenshot, as PNG: $vms/view/VM.png (screen.py)
 #   click VM X Y [left|right|middle] [double], move VM X Y, scroll VM X Y up|down [N],
 #   key VM COMBO..., type VM TEXT

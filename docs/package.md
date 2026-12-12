@@ -128,9 +128,7 @@ Workarounds, whatever the toolkit:
 | Desktop notification with "Rip" and "Ignore" buttons | yes | yes | a notification, not a window; GNOME soon moves it to the notification list |
 | Attention request (xdg-activation) | shows "grinrip is ready" | raises or flags the window | does not guarantee the question is seen |
 
-Chosen approach: the question opens as a normal window, together with a desktop notification under Wayland only (under X11 the window stays above the others, a notification would repeat it). If the window is hidden, the notification points to it, and its buttons answer without it. The 30-second countdown still applies: without an answer, the rip starts, as today.
-
-xfce4-notifyd (Xfce) takes a click on a button for a click on the body of the notification when the notification also offers a body action: it then sends only the body action, and the answer is lost. With this server, the body action is left out.
+Chosen approach: the question opens as a normal window, on every desktop. Until step 32 a desktop notification went with it under Wayland; tested in the VMs (GNOME and KDE under Wayland, an editor in front with the user typing), the question opens in front and takes the keyboard focus, with or without the notification, which was then removed ([detection-behaviour.md](detection-behaviour.md)). The 30-second countdown still applies: without an answer, the rip starts.
 
 ## 4. Test environments
 

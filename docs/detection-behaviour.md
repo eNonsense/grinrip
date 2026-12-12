@@ -4,9 +4,7 @@ Some behaviours differ from one desktop environment to another. Observations bel
 
 ## Notification
 
-Grinrip sends a system notification with the rip question when a DVD is inserted. It was introduced to work around a supposed Wayland defect: no application can keep its window above the others, so the question window might open behind another window.
-
-Already in place: the notification is only sent under Wayland (`ui/notification.py`, `is_wanted`); under X11 it is not sent, since it would repeat the question. In the VMs it appears on Debian 13 GNOME, Ubuntu 24.04 GNOME and Debian 13 KDE (Wayland sessions), and not on the three Mint VMs or LMDE (X11 sessions).
+Until step 32, grinrip sent a system notification with the rip question, under Wayland only, with "Rip" and "Ignore" buttons. It was introduced to work around a supposed Wayland defect: no application can keep its window above the others, so the question window might open behind another window. Under X11 it was not sent, since it would repeat the question.
 
 Tested on 2026-12-11 (`tests/vms/run.sh front`, step 32 of PLAN.md): the desktop's text editor in front with the keyboard focus, text typed in it every 2 s while the DVD is inserted and until the question gets an answer; grinrip's log tells whether the question window becomes active.
 
@@ -21,7 +19,8 @@ The supposed defect does not occur: under Wayland too, the question opens in fro
 
 Found instead, in the four VMs: the user's typing goes into the question. It stops the countdown and changes the file name (Mint: replaces the proposed name, which is selected; GNOME and KDE: added to it, or replaces it). Nothing is lost: the drop-down list still offers the TMDb name and the volume name, and nothing starts without the user, since typing stops the countdown. Only two keys typed by accident matter: Enter starts the rip under the typed text (the file can be renamed afterwards), and Escape answers "No", after which the same DVD is not offered again for 10 minutes (refusals.py).
 
-- Decide whether to keep the notification (a second way to answer, also seen when the question is covered later) or to remove it.
+Decision (2026-12-12): the notification is removed (step 32, item 2). The question window is shown alone, on every desktop.
+
 - Low priority: ignore the keyboard for about a second after the question opens, so that typing meant for another window cannot answer it by accident (the same protection as Firefox's confirmation windows).
 
 ## Choice offered by the system on insertion

@@ -23,7 +23,7 @@ One column per VM of `tests/vms/machines` (and LMDE, installed by hand). Each VM
 | 11 | "Ignorer" in the preparation window: grinrip stops, no question, DVD not ejected; inserted again soon after: not asked again | VNC | | | | | | | |
 | 12 | "Non" in the question: nothing ripped, DVD not ejected | VNC | | | | | | | |
 | 13 | "Annuler" during the encoding, confirmed: encoding stopped, file in progress deleted | VNC | | | | | | | |
-| 14 | Question hidden behind another window (Wayland only): a notification with "Ripper" and "Ignorer" answers it; a click on it brings the window forward | VNC | | | | | | | |
+| 14 | Question in front of the window in use, with the keyboard focus, no notification (`run.sh front`) | auto | | | | | | | |
 | 15 | Configuration editor: entry in the applications menu (settings), every tab, "Enregistrer" changes only the edited lines, after a `.bak` copy | VNC | | | | | | | |
 | 16 | Network disk chooser and its "Tester" button; "Tester" button of the TMDb key | VNC | | | | | | | |
 | 17 | Error with "Modifier la configuration" (copy enabled to an unreachable host): DVD ejected, message, the button opens the editor | VNC | | | | | | | |

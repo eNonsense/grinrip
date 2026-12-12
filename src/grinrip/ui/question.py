@@ -6,9 +6,8 @@ from enum import Enum
 from typing import Any
 
 from grinrip.i18n import _, ngettext
-from grinrip.ui.dialogs import bring_forward, load_gtk, run_dialog
-from grinrip.ui.notification import QuestionNotification, SessionNotifications, is_wanted
-from grinrip.ui.title_bar import ICON_PATH, add_header, icon_pixbuf
+from grinrip.ui.dialogs import load_gtk, run_dialog
+from grinrip.ui.title_bar import add_header, icon_pixbuf
 
 logger = logging.getLogger("grinrip")
 
@@ -38,7 +37,6 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
     With `field_label`, an editable drop-down list goes with it, showing the first of `choices`:
     the user picks another one or types a text. Touching it stops the countdown, so that
     the rip does not start while the user is choosing.
-    Under Wayland, a desktop notification goes with it (notification.py): its buttons answer too.
     """
     gtk = load_gtk()
     if gtk is None:
@@ -84,19 +82,12 @@ def ask_with_countdown(title: str, text: str, timeout: int, field_label: str = "
         combo.connect("notify::popup-shown", stop_countdown)
         combo.connect("changed", stop_countdown)
         dialog.connect("response", lambda _dialog, _response: state.update(text=combo.get_child().get_text()))
-    # In the log, whether the window gets the keyboard focus: under Wayland, the
-    # desktop may open it without (docs/detection-behaviour.md).
+    # In the log, whether the window gets the keyboard focus (docs/detection-behaviour.md:
+    # it does, under Wayland too).
     dialog.connect("notify::is-active", lambda window, _spec:
                    logger.info("Rip question: window %s.", "active" if window.is_active() else "inactive"))
-    display = type(dialog.get_display()).__gtype__.name
-    logger.info("Rip question shown (%s).", display)
-    notification = QuestionNotification(SessionNotifications)
-    if is_wanted(display):
-        notification.show(title, f"{text}\n{countdown_text(timeout)}", ICON_PATH,
-                          on_answer=lambda rip: dialog.response(Gtk.ResponseType.YES if rip else Gtk.ResponseType.NO),
-                          on_show=lambda token: bring_forward(dialog, token))
+    logger.info("Rip question shown (%s).", type(dialog.get_display()).__gtype__.name)
     response = run_dialog(Gtk, dialog)
-    notification.close()
     if state["timed_out"]:
         reply = Reply(Answer.TIMEOUT, state["text"])
     else:

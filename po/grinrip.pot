@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 20:56+0100\n"
+"POT-Creation-Date: 2026-12-12 00:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -664,29 +664,29 @@ msgstr ""
 msgid "Time left: estimating…"
 msgstr ""
 
-#: src/grinrip/rip.py:86
+#: src/grinrip/rip.py:88
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr ""
 
-#: src/grinrip/rip.py:91
+#: src/grinrip/rip.py:93
 msgid "The rip failed: unexpected error."
 msgstr ""
 
-#: src/grinrip/rip.py:102 src/grinrip/ui/demo.py:11
+#: src/grinrip/rip.py:109 src/grinrip/ui/demo.py:11
 #, python-brace-format
 msgid "Preparing the DVD {disc}…"
 msgstr ""
 
-#: src/grinrip/rip.py:131 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:138 src/grinrip/ui/demo.py:12
 msgid "Reading the DVD…"
 msgstr ""
 
-#: src/grinrip/rip.py:139 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:146 src/grinrip/ui/demo.py:12
 msgid "Checking the network disk…"
 msgstr ""
 
-#: src/grinrip/rip.py:143 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:150 src/grinrip/ui/demo.py:12
 msgid "Searching for the film on TMDb…"
 msgstr ""
 
@@ -1045,16 +1045,12 @@ msgstr ""
 msgid "Edit configuration"
 msgstr ""
 
-#: src/grinrip/ui/notification.py:87 src/grinrip/ui/preparation_window.py:69
-msgid "Ignore"
-msgstr ""
-
-#: src/grinrip/ui/notification.py:87
-msgid "Rip"
+#: src/grinrip/ui/preparation_window.py:69
+msgid "Do not rip this DVD"
 msgstr ""
 
 #: src/grinrip/ui/preparation_window.py:69
-msgid "Do not rip this DVD"
+msgid "Ignore"
 msgstr ""
 
 #: src/grinrip/ui/progress_window.py:86
@@ -1078,22 +1074,22 @@ msgstr ""
 msgid "Continue the encoding"
 msgstr ""
 
-#: src/grinrip/ui/question.py:27
+#: src/grinrip/ui/question.py:29
 #, python-brace-format
 msgid "Without an answer, the rip starts in {count} second."
 msgid_plural "Without an answer, the rip starts in {count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/grinrip/ui/question.py:50
+#: src/grinrip/ui/question.py:51
 msgid "No"
 msgstr ""
 
-#: src/grinrip/ui/question.py:50
+#: src/grinrip/ui/question.py:51
 msgid "Yes"
 msgstr ""
 
-#: src/grinrip/ui/question.py:77
+#: src/grinrip/ui/question.py:78
 msgid "Countdown stopped: the rip starts when you answer."
 msgstr ""
 

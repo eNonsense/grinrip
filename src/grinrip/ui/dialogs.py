@@ -51,13 +51,6 @@ def show_error_dialog(title: str, message: str, action: str | None = None) -> Er
     return ErrorChoice.ACTION if response == Gtk.ResponseType.APPLY else ErrorChoice.CLOSE
 
 
-def bring_forward(window: Any, activation_token: str | None) -> None:
-    """Bring the window forward; under Wayland, the token of the click allows it (xdg-activation)."""
-    if activation_token:
-        window.set_startup_id(activation_token)
-    window.present()
-
-
 def run_dialog(Gtk: Any, dialog: Any) -> Any:
     """Shows the window until the answer, then makes it disappear from the screen."""
     dialog.show_all()

@@ -3,9 +3,7 @@
 # application can keep its window above the others: does the question open
 # behind the window in use, or without the keyboard focus?
 #
-# From the "clean" snapshot: the package installed; the notification turned
-# off if asked (GRINRIP_NOTIFICATION=off in the user service), to watch the
-# window alone; the desktop's text editor opened in front; then text typed in
+# From the fresh system: the package installed; the desktop's text editor opened in front; then text typed in
 # it, as a user would, while the DVD is inserted and until the question gets an
 # answer. Screenshots every 6 s in $vms/shots/VM-front. The verdict on the
 # focus comes from grinrip's log ("Rip question: window active"); whether the
@@ -18,13 +16,6 @@ EDITORS="gnome-text-editor kwrite kate xed pluma mousepad gedit"
 session_type() {
     guest run "$vm" 30 'for session in $(loginctl list-sessions --no-legend | awk '"'"'$3 == "tester" {print $1}'"'"'); do
         loginctl show-session "$session" -p Type --value; done | grep -m 1 -E "wayland|x11"'
-}
-
-# The user service restarted without the notification (the rips it starts inherit its environment).
-notification_off() {
-    echo "--- notification turned off"
-    guest run "$vm" 30 'systemctl --user -M tester@ set-environment GRINRIP_NOTIFICATION=off &&
-        systemctl --user -M tester@ restart grinrip && systemctl --user -M tester@ is-active grinrip'
 }
 
 # The editor opened, then clicked in its middle (the middle of the screen), so
@@ -84,11 +75,11 @@ front_report() {
     else
         focus="the question never had the keyboard focus"
     fi
-    echo "=== $vm, $session session, notification $notification: $focus (in front or behind: see the screenshots)"
+    echo "=== $vm, $session session: $focus (in front or behind: see the screenshots)"
 }
 
 front_vm() {
-    local deb session notification="${GRINRIP_VM_NOTIFICATION:-on}"
+    local deb session
     vm="$1"
     deb="$(latest_package)"
     [ -n "$deb" ] || { echo "no package: run \"host.sh package\" first" >&2; return 1; }
@@ -96,13 +87,12 @@ front_vm() {
     rm -rf "$shots"
     mkdir -p "$shots"
     shot_number=0
-    echo "=== $vm: question with an application in front, notification $notification"
+    echo "=== $vm: question with an application in front"
     # Restarted after the installation, as in test_vm: the welcome windows of
     # GNOME and KDE only show at the first login.
     start_clean && install_package "$deb" && restart_session || { switch_off; return 1; }
     session="$(session_type)"
     echo "--- session: $session"
-    [ "$notification" = off ] && { notification_off || { switch_off; return 1; }; }
     open_editor && insert_dvd && type_until_answer
     local status=$?
     front_report

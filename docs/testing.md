@@ -136,7 +136,7 @@ tests/vms/run.sh package                   # the package to test (container test
 tests/vms/run.sh test debian-13-kde        # the package in the VM, with the test DVD
 tests/vms/run.sh test mint-22.3-xfce mint-22.3-mate   # several VMs: as many at a time as the host can run
 tests/vms/run.sh desktop debian-13-kde     # snapshot "desktop", with the memory: tests without booting
-GRINRIP_VM_NOTIFICATION=off tests/vms/run.sh front debian-13-gnome   # the question while the user types elsewhere
+tests/vms/run.sh front debian-13-gnome   # the question while the user types elsewhere
 tests/vms/run.sh customize debian-13-kde --run-command '...'   # change the fresh system (virt-customize)
 tests/vms/run.sh remove debian-13-kde
 ```
@@ -193,4 +193,4 @@ sudo -u <account> install -D -m 755 tests/vms/wall.sh /home/<account>/.local/bin
 
 then a launcher or an autostart entry (`~/.config/autostart/grinrip-vm-wall.desktop`) running `~/.local/bin/grinrip-vm-wall` in that account's session. If the screen is normally used by another account, switch to that one without closing it: `dm-tool switch-to-user <account>` (LightDM), or "Switch user" in the menu.
 
-The checklist of step 31 is filled in by hand from the screenshots and the log, and by looking at the VM for what they cannot show (notification under Wayland, configuration editor).
+The checklist of step 31 is filled in by hand from the screenshots and the log, and by looking at the VM for what they cannot show (configuration editor).
