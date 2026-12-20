@@ -479,6 +479,19 @@ Easy Rider: the SSH key was refused by the network disk, and grinrip ejected the
 - `delivery/finish.py`: the message of a failed copy offers "Edit configuration".
 - **Test (unit):** network disk unreachable: both episodes encoded, one error at the end; preparation without the check.
 
+### Step 26 octies: complete rip of a series DVD, with the network copy
+
+No series DVD has been ripped completely yet: only `PATH_OFTHE_DRAGON_SCN` (two titles of 43 and 47 min), on 2026-12-07, in short excerpts, without the network copy, before the subtitles read from the DVD, the TMDb naming and the preparation window. Today, TMDb finds nothing for it (query "path ofthe dragon scn"): the episode rule applies and both titles are kept.
+
+- **Test (manual):** complete rip of a series DVD, copy to the network disk enabled. Check:
+  1. the detection of the episodes and what the question announces;
+  2. the names "Title (year) - E01", "- E02"…;
+  3. the audio and subtitles of each episode, forced subtitles included;
+  4. the progress by episode and the remaining time;
+  5. the copy of all the episodes to the network disk, then the opening of the remote folder;
+  6. if possible, a DVD whose volume name TMDb finds as a series, for the other branch of the film or series choice (step 26 sexies).
+- **Risk to watch:** since step 26 sexies, a series DVD whose name TMDb finds as a film only rips the main title. The question announces it ("1 title" instead of "2 episodes"), but the choice cannot be changed in the window yet.
+
 ## Package and tests
 
 ### Step 27: test environment in containers (`tests/containers/`) ✅ 🕐 2026-12-09 17:38
