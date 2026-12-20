@@ -125,7 +125,7 @@ Grinrip détermine la langue d'origine (VO) du film :
 - S'il n'y a pas de piste en français, on garde la VO et, en second, la piste en anglais, si elle existe et n'est pas déjà la VO.
 - Le français (langue de doublage) et l'anglais (langue de repli) sont des réglages.
 - Les pistes d'audiodescription (pour malvoyants) et les pistes de commentaires sont écartées.
-- Pour chaque langue, une piste stéréo est préférée à une piste 5.1. Une piste 5.1 n'est gardée que si c'est la seule de sa langue ; elle est alors convertie en stéréo.
+- Pour chaque langue, grinrip garde la première piste dans l'ordre du DVD : la bande-son principale vient en premier, une piste suivante de la même langue est souvent un commentaire que rien ne signale. Sur le DVD d'Easy Rider, la piste anglaise 5.1 est suivie d'une piste anglaise stéréo qui est un commentaire, sans marque ni dans son nom ni dans ses attributs ; l'ancienne règle, qui préférait une piste stéréo à une piste 5.1, gardait ce commentaire. Une piste 5.1 est convertie en stéréo à l'encodage.
 
 ### Sous-titres
 

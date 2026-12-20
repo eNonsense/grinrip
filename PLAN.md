@@ -479,6 +479,14 @@ Easy Rider: the SSH key was refused by the network disk, and grinrip ejected the
 - `delivery/finish.py`: the message of a failed copy offers "Edit configuration".
 - **Test (unit):** network disk unreachable: both episodes encoded, one error at the end; preparation without the check.
 
+### Step 26 septies bis: the first audio track of each language
+
+Easy Rider: the English audio kept was a commentary. The DVD has an English 5.1 track (1), then an English stereo track (6) that is a commentary, flagged neither in its name nor in its attributes; the rule "stereo preferred over 5.1" took it.
+
+- `tracks/selection.py`: for each language, the first usable track in DVD order (a 5.1 track is converted to stereo by the encoding).
+- **Test (unit):** first track of each language; real Easy Rider scan: tracks 1 (en) and 2 (fr).
+- **Test (manual):** new rip of Easy Rider, the English audio is the film's.
+
 ### Step 26 octies: complete rip of a series DVD, with the network copy
 
 No series DVD has been ripped completely yet: only `PATH_OFTHE_DRAGON_SCN` (two titles of 43 and 47 min), on 2026-12-07, in short excerpts, without the network copy, before the subtitles read from the DVD, the TMDb naming and the preparation window. Today, TMDb finds nothing for it (query "path ofthe dragon scn"): the episode rule applies and both titles are kept.

@@ -42,9 +42,10 @@ class AudioTest(unittest.TestCase):
         audio = (a(1, "en", commentary=True), a(2, "fr", described=True), a(3, "en"), a(4, "fr"))
         self.assertEqual(audio_numbers(audio, vo="en"), [3, 4])
 
-    def test_stereo_preferred_over_surround(self) -> None:
+    def test_first_track_of_each_language(self) -> None:
+        """A later stereo track of the same language is often an unflagged commentary."""
         audio = (a(1, "en", 6), a(2, "en", 2), a(3, "fr", 6), a(4, "fr", 2))
-        self.assertEqual(audio_numbers(audio, vo="en"), [2, 4])
+        self.assertEqual(audio_numbers(audio, vo="en"), [1, 3])
 
     def test_surround_kept_when_only_one_for_its_language(self) -> None:
         audio = (a(1, "en", 6), a(2, "fr", 2), a(3, "fr", 6))
@@ -64,6 +65,14 @@ class AudioTest(unittest.TestCase):
 
 
 class RealDvdTest(unittest.TestCase):
+    def test_easy_rider_unflagged_commentary(self) -> None:
+        """English 5.1 (track 1), then an English stereo commentary flagged nowhere (track 6)."""
+        scan = parse_scan_output((FIXTURES / "scan_easy_rider.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            config = load_config(Path(tmp) / "absent")  # default values
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(1, "en"), (2, "fr")])
+
     def test_path_of_the_dragon(self) -> None:
         scan = parse_scan_output((FIXTURES / "scan_path_of_the_dragon.txt").read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as tmp:

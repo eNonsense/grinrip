@@ -47,17 +47,18 @@ def select_audio(
 ) -> list[AudioTrack]:
     """One track per kept language; neither commentary nor audio description.
 
-    For each language, a stereo track is preferred; a 5.1 track is only
-    taken if it is the only one in its language (it will be converted to stereo).
+    For each language, the first track in DVD order: the main soundtrack comes
+    first, a later track of the same language is often an unflagged commentary
+    (Easy Rider: an English 5.1 track, then a commentary in stereo). A 5.1
+    track is converted to stereo by the encoding.
     """
     usable = [t for t in audio if not t.commentary and not t.audio_description]
     available = {t.language for t in usable}
     selected = []
     for language in audio_languages(original_language, available, dub_language, fallback_language):
-        candidates = [t for t in usable if t.language == language]
-        stereo = [t for t in candidates if not t.is_surround]
-        if stereo or candidates:
-            selected.append((stereo or candidates)[0])
+        first = next((t for t in usable if t.language == language), None)
+        if first is not None:
+            selected.append(first)
     if not selected and audio:  # never a silent film: otherwise, the first track
         selected.append((usable or list(audio))[0])
     return selected
