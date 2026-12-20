@@ -121,6 +121,23 @@ class ShangChiDvdTest(unittest.TestCase):
                          [(9, "en"), (10, "fr"), (11, "es")])
 
 
+class LeSelDeLaTerreDvdTest(unittest.TestCase):
+    """Output recorded on a real DVD: French film, 12 titles (extras under 10 min), two French subtitle
+    tracks without attribute, the first one only translating the passages in Portuguese."""
+
+    def setUp(self) -> None:
+        self.scan = parse_scan_output((FIXTURES / "scan_le_sel_de_la_terre.txt").read_text(encoding="utf-8"))
+        self.title = self.scan.main_title()
+
+    def test_titles(self) -> None:
+        self.assertEqual(len(self.scan.titles), 12)
+        self.assertEqual((self.title.index, self.title.duration_seconds), (2, 3600 + 45 * 60 + 31))
+
+    def test_tracks(self) -> None:
+        self.assertEqual([(a.language, a.channels) for a in self.title.audio], [("fr", 6)])
+        self.assertEqual([(s.number, s.language, s.forced) for s in self.title.subtitles], [(1, "fr", False), (2, "fr", False)])
+
+
 class ParseTest(unittest.TestCase):
     def test_attributes(self) -> None:
         audio = [

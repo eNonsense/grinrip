@@ -75,6 +75,7 @@ def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[Subtitle
 
     If HandBrake found nothing for a language, its forced track is removed: it
     would be empty. Languages missing from `found` (not searched) keep the assumed track.
+    A dedicated track found is no longer the full track of its language (see _not_twice).
     """
     result = []
     for output in outputs:
@@ -86,7 +87,32 @@ def apply_forced_search(outputs: list[SubtitleOutput], subtitles: tuple[Subtitle
         source = next((t for t in subtitles if track and t.number == track.number), None)
         if track and source:
             result.append(replace(output, source=source, forced_only=track.flagged_only))
+    return _not_twice(result, subtitles)
+
+
+def _not_twice(outputs: list[SubtitleOutput], subtitles: tuple[SubtitleTrack, ...]) -> list[SubtitleOutput]:
+    """The first track of a language, taken as its full track, may be the dedicated forced one
+    (Le Sel de la Terre: the translation of the passages in Portuguese only): the full track
+    becomes another normal track of the language, in the same format; without one, it is dropped.
+    """
+    dedicated = {o.source.number for o in outputs if o.forced and not o.forced_only}
+    taken = {o.source.number for o in outputs}
+    result = []
+    for output in outputs:
+        if output.forced or output.source.number not in dedicated:
+            result.append(output)
+            continue
+        other = next((t for t in subtitles if t.number not in taken and t.language == output.source.language
+                      and _is_normal(t) and not t.commentary and _format(t) == _format(output.source)), None)
+        if other:
+            result.append(replace(output, source=other))
     return result
+
+
+def _format(track: SubtitleTrack) -> str:
+    """"Wide Screen" in "Francais (Wide Screen) [VOBSUB]": a track in another format holds the same subtitles."""
+    start, end = track.description.find("("), track.description.find(")")
+    return track.description[start + 1:end] if 0 <= start < end else ""
 
 
 def forced_source(subtitles: list[SubtitleTrack], language: str) -> SubtitleTrack | None:

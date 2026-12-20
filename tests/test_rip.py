@@ -144,7 +144,8 @@ class RipTest(unittest.TestCase):
         self.handbrake.forced_found = ForcedTrack(number=1, flagged_only=False)
         self.run_rip()
         command = self.muxer.commands[0]
-        self.assertEqual(track_names(command), ["French", "French (forced)"])
+        # Track 1, the only French one, is the dedicated forced track: not kept a second time as the full one.
+        self.assertEqual(track_names(command), ["French (forced)"])
         self.assertIn("Subtitles French (forced): 1 read from the DVD", self.journal())  # whole dedicated track
         self.assertIn("Forced subtitles (fr): DVD track 1 (dedicated track, kept whole)", self.journal())
 

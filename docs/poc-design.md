@@ -160,6 +160,7 @@ Quand un personnage parle une autre langue que celle de la piste audio, le DVD a
 - HandBrake lit toutes les pistes de sous-titres de la langue cherchée et retient soit des images marquées « forcées », soit une piste utilisée 10 % du temps ou moins.
 - HandBrake ne cherche que dans la langue de la première piste audio. Grinrip fait donc une recherche par langue audio gardée, en plaçant chaque fois cette langue en première piste, et arrête HandBrake dès la recherche terminée, avant tout encodage.
 - La piste retenue est notée dans le journal de grinrip.
+- Si la piste dédiée retenue est celle que grinrip avait prise comme piste complète de la langue (la première de cette langue), la piste complète devient une autre piste normale de la langue, au même format (« Wide Screen », « Letterbox »…) ; sans autre piste, seule la piste des forcés est gardée. Sur Le Sel de la Terre, la piste 1 ne traduit que les passages en portugais : sans cette règle, le film avait deux fois cette piste et pas la piste 2.
 - Chaque recherche relit le film en entier : il faut compter une douzaine de minutes de plus par langue.
 - Les presets de HandBrake lancent d'eux-mêmes cette recherche, pour la VO seulement, et ajoutent la piste trouvée sans nom, activée par défaut, en plus de celles demandées. Grinrip désactive cette recherche automatique : il exporte le preset, la désactive dans la copie exportée et réimporte cette copie à chaque appel de HandBrakeCLI. Les presets enregistrés de HandBrake ne sont pas modifiés.
 

@@ -97,6 +97,29 @@ class ForcedSearchTest(unittest.TestCase):
         result = apply_forced_search(planned, subtitles, {"fr": ForcedTrack(3, flagged_only=True)})
         self.assertEqual(result, planned)
 
+    def test_dedicated_track_taken_as_the_full_one_is_replaced(self) -> None:
+        """Le Sel de la Terre: tracks 1 and 2 in French, both "Wide Screen"; the search finds track 1
+        (translation of the passages in Portuguese only): the full track becomes track 2."""
+        subtitles = (SubtitleTrack(1, "fr", False, False, False, "Francais (Wide Screen) [VOBSUB]"),
+                     SubtitleTrack(2, "fr", False, False, False, "Francais (Wide Screen) [VOBSUB]"))
+        planned = select_subtitles(subtitles, ("fr",), False, True, ["fr"])
+        result = apply_forced_search(planned, subtitles, {"fr": ForcedTrack(1, flagged_only=False)})
+        self.assertEqual([(o.source.number, o.forced, o.forced_only, o.default) for o in result],
+                         [(2, False, False, False), (1, True, False, True)])
+
+    def test_same_track_in_another_format_is_not_the_full_one(self) -> None:
+        """Track 2 is track 1 in Letterbox: the same subtitles; without another full track, none is kept."""
+        subtitles = (SubtitleTrack(1, "fr", False, False, False, "Francais (Wide Screen) [VOBSUB]"),
+                     SubtitleTrack(2, "fr", False, False, False, "Francais (Letterbox) [VOBSUB]"))
+        planned = select_subtitles(subtitles, ("fr",), False, True, ["fr"])
+        result = apply_forced_search(planned, subtitles, {"fr": ForcedTrack(1, flagged_only=False)})
+        self.assertEqual([(o.source.number, o.forced) for o in result], [(1, True)])
+
+    def test_flagged_images_keep_the_full_track(self) -> None:
+        """Forced images flagged in the full track: the same source twice is right (all images, forced ones)."""
+        result = apply_forced_search(self.planned, self.subtitles, {"fr": ForcedTrack(3, flagged_only=True)})
+        self.assertEqual([(o.source.number, o.forced, o.forced_only) for o in result][0], (3, False, False))
+
     def test_language_not_searched_keeps_the_planned_track(self) -> None:
         self.assertEqual(self.result({}), [(o.source.number, o.forced, o.forced_only, o.default) for o in self.planned])
 
