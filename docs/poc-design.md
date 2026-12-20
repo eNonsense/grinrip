@@ -9,25 +9,24 @@ La configuration système de référence est celle du PC sur lequel tu t'exécut
 
 1. **Lancement.** Une session Xfce est ouverte. Quand un DVD vidéo est inséré, le gestionnaire de volumes d'Xfce (thunar-volman, réglage « Lancer une commande à l'insertion d'un DVD vidéo ») lance grinrip. Grinrip s'exécute ainsi dans la session de l'utilisateur et peut afficher des fenêtres.
 2. **Vérification du disque.** Grinrip vérifie qu'il s'agit d'un DVD vidéo, et non d'un CD audio ou d'un disque de données. Sinon, il s'arrête sans rien afficher.
-   Les étapes 3 à 5 (la préparation) peuvent durer une minute ou plus : montage d'un DVD protégé, lecture des titres, réseau. Pendant ce temps, une fenêtre « Préparation du DVD » montre qu'il se passe quelque chose : le disque de l'icône de grinrip, son reflet vert qui tourne, et l'étape en cours (lecture du DVD, vérification du disque réseau, recherche sur TMDb). Son bouton « Ignorer », ou sa fermeture, vaut un « Non » à la question : la lecture du DVD s'interrompt, grinrip s'arrête sans éjecter le DVD et ne repose pas la question si le lecteur le remonte. La fenêtre se ferme avant la question, et dès qu'une erreur survient.
-3. **Analyse.** Grinrip lit la liste des titres du DVD et choisit ceux à ripper (voir « Choix des titres »).
-4. **Vérification du disque réseau.** Si la copie vers un disque réseau est activée, grinrip vérifie que le dossier distant est joignable (voir « Copie vers un disque réseau »).
-5. **Recherche du film.** Grinrip cherche le film sur TMDb : son titre en français, son année et sa langue d'origine (VO). Il en déduit le nom du fichier et la VO (voir « Format du fichier et destination » et « Pistes audio »).
-6. **Question.** Une fenêtre propose de ripper le DVD, avec les boutons « Oui » et « Non » et un décompte des secondes restantes. Pour un DVD de série, elle indique le nombre d'épisodes trouvés.
+   Les étapes 3 et 4 (la préparation) peuvent durer une minute ou plus : montage d'un DVD protégé, lecture des titres, réseau. Pendant ce temps, une fenêtre « Préparation du DVD » montre qu'il se passe quelque chose : le disque de l'icône de grinrip, son reflet vert qui tourne, et l'étape en cours (lecture du DVD, recherche sur TMDb). Son bouton « Ignorer », ou sa fermeture, vaut un « Non » à la question : la lecture du DVD s'interrompt, grinrip s'arrête sans éjecter le DVD et ne repose pas la question si le lecteur le remonte. La fenêtre se ferme avant la question, et dès qu'une erreur survient.
+3. **Analyse.** Grinrip lit la liste des titres du DVD.
+4. **Recherche du film.** Grinrip cherche le film sur TMDb : son titre en français, son année et sa langue d'origine (VO). Il en déduit le nom du fichier, la VO et s'il s'agit d'un film ou d'une série, puis choisit les titres à ripper (voir « Format du fichier et destination », « Pistes audio » et « Choix des titres »).
+5. **Question.** Une fenêtre propose de ripper le DVD, avec les boutons « Oui » et « Non » et un décompte des secondes restantes. Pour un DVD de série, elle indique le nombre d'épisodes trouvés.
    - Une liste déroulante modifiable « Nom du fichier » montre le nom proposé par TMDb et offre aussi le nom du volume ; l'utilisateur peut encore taper un autre nom. TMDb se trompe parfois (pour le volume « STAR_WARS_EPISODE_VI », son premier résultat est le film de 1977). Dès qu'on ouvre la liste ou qu'on écrit dans le champ, le décompte s'arrête : le rip attend la réponse. Un champ vidé garde le nom proposé.
    - Sans réponse au bout de 30 secondes (durée réglable), le rip démarre sous le nom proposé.
    - Sur « Non », ou si la fenêtre est fermée, grinrip s'arrête sans éjecter le DVD.
    - Si la fenêtre ne peut pas s'afficher (pas d'affichage graphique), le rip démarre, comme en l'absence de réponse.
-7. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode la vidéo et l'audio du titre, enfin lit ses sous-titres sur le DVD et les ajoute au film (voir « Sous-titres forcés » et « Sous-titres lus sur le DVD »).
-8. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté. En cas d'échec, grinrip réessaie deux fois, à 3 secondes d'intervalle : juste après le rip, le bureau peut encore occuper le DVD. Le message d'erreur de `eject` va dans le journal.
-9. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
-10. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
+6. **Encodage.** Pour chaque titre, grinrip cherche d'abord les sous-titres forcés de chaque langue audio gardée qui n'a pas de piste de forcés marquée sur le DVD, puis encode la vidéo et l'audio du titre, enfin lit ses sous-titres sur le DVD et les ajoute au film (voir « Sous-titres forcés » et « Sous-titres lus sur le DVD »).
+7. **Éjection.** Une fois tous les titres encodés, le DVD est éjecté. En cas d'échec, grinrip réessaie deux fois, à 3 secondes d'intervalle : juste après le rip, le bureau peut encore occuper le DVD. Le message d'erreur de `eject` va dans le journal.
+8. **Copie.** Si la copie vers un disque réseau est activée, les films y sont copiés.
+9. **Ouverture du dossier.** Si le réglage `open_destination` est activé (c'est le cas par défaut), le dossier des films s'ouvre dans le gestionnaire de fichiers Thunar : celui du disque réseau si la copie a réussi, sinon le dossier local. Thunar est appelé directement, et non par `xdg-open`, qui peut confier les dossiers à un autre programme (sur ce PC, l'analyseur d'espace disque).
 
-En résumé : DVD vidéo ? → fenêtre de préparation : analyse, vérification du disque réseau (si la copie est activée), recherche du film (nom, langue d'origine) → question → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
+En résumé : DVD vidéo ? → fenêtre de préparation : analyse, recherche du film (nom, langue d'origine) → question → pour chaque titre : recherche des sous-titres forcés, encodage, lecture des sous-titres → éjection → copie (si activée) → ouverture du dossier (si activée).
 
 ### Échecs et cas particuliers
 
-- **Échec du rip :** le DVD est éjecté et une fenêtre indique l'erreur et le journal à consulter. Si l'erreur vient de la configuration (configuration invalide, disque réseau injoignable), un bouton « Modifier la configuration » ouvre l'éditeur de configuration.
+- **Échec du rip :** le DVD est éjecté et une fenêtre indique l'erreur et le journal à consulter. Si l'erreur vient de la configuration (configuration invalide), un bouton « Modifier la configuration » ouvre l'éditeur de configuration.
 - **DVD retiré pendant le rip :** si le tiroir s'ouvre pendant la recherche des sous-titres forcés, l'encodage ou la lecture des sous-titres, la fenêtre d'erreur dit que le DVD a été retiré du lecteur, au lieu de l'erreur de HandBrake qui en découle (« code 3 »), et grinrip ne tente pas d'éjecter.
 - **Annulation de l'encodage :** grinrip s'arrête sans éjecter le DVD et sans afficher d'erreur.
 - **Un seul rip à la fois :** un DVD inséré pendant un rip est ignoré.
@@ -42,6 +41,7 @@ En résumé : DVD vidéo ? → fenêtre de préparation : analyse, vérification
 - **DVD de série :** si le DVD contient au moins deux titres d'au moins 20 minutes (durée réglable), ce sont des épisodes. Ils sont tous rippés, chacun dans son propre fichier. Pour écarter les faux épisodes :
   - les titres de même durée (à 2 secondes près) sont des doublons, typiques des DVD protégés : un seul est gardé ;
   - les titres plus courts que la moitié du plus long (making-of, bonus) sont ignorés.
+- **Film d'après TMDb :** si TMDb trouve un film (et non une série), seul le titre principal est rippé, même si de longs bonus ressemblent à des épisodes : un film avec deux bonus de plus de la moitié de sa durée passait pour un DVD de série de trois épisodes. Sans résultat TMDb, ou pour une série, la règle des épisodes s'applique.
 
 ## Technique
 
@@ -196,7 +196,7 @@ L'authentification se fait uniquement par clé SSH : grinrip tourne sans termina
 
 ### Déroulement
 
-- **Vérification préalable.** Quand la copie est activée, grinrip vérifie que le dossier distant est joignable : avec `sftp`, en entrant dans le dossier ; avec `ssh test -d` pour `rsync`. Cette vérification a lieu après l'analyse du DVD, mais avant la question, pour ne pas lancer un long encodage dont la copie échouerait. Si le dossier est injoignable, le DVD n'est pas rippé : il est éjecté et un message donne la cause (par exemple « No route to host » ou « No such file or directory ») et les deux solutions : désactiver la copie (`enabled = no`) ou corriger `host`, `port` et `remote_path`. Le message indique le chemin du fichier de configuration, et son bouton « Modifier la configuration » ouvre l'éditeur.
+- **Pas de vérification préalable.** Le disque réseau n'est pas vérifié avant le rip : un disque injoignable (serveur éteint, clé SSH refusée) n'empêche jamais de ripper le DVD. Si la copie échoue à la fin, un message en donne la cause, indique où le film est gardé sur le disque local, et son bouton « Modifier la configuration » ouvre l'éditeur (pour corriger `host`, `port`, `remote_path`, ou désactiver la copie). Jusqu'au 20 décembre 2026, grinrip vérifiait le dossier avant la question et refusait de ripper s'il était injoignable.
 - **Moment de la copie.** Les fichiers sont copiés un par un, après l'encodage de tous les titres et l'éjection du DVD.
 - **Progression.** Une fenêtre « Copie vers *serveur* » indique l'avancement de chaque fichier. Comme ces commandes n'affichent leur progression que dans un terminal, l'avancement est lu dans `/proc/PID/fdinfo` : c'est la position de lecture du fichier local par la commande de copie.
 - **Annulation.** La copie peut être annulée depuis cette fenêtre.
@@ -207,7 +207,7 @@ L'authentification se fait uniquement par clé SSH : grinrip tourne sans termina
 
 Une fenêtre GTK permet de modifier `~/.grinrip_config` sans éditeur de texte.
 
-- **Ouverture.** On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône de grinrip), par la commande `grinrip.py config`, ou par le bouton « Modifier la configuration » des messages d'erreur liés à la configuration (configuration invalide, disque réseau injoignable). Ce bouton lance l'éditeur dans un processus détaché : il reste ouvert une fois grinrip terminé.
+- **Ouverture.** On l'ouvre depuis le menu des applications (« Grinrip – Configuration », avec l'icône de grinrip), par la commande `grinrip.py config`, ou par le bouton « Modifier la configuration » des messages d'erreur liés à la configuration (configuration invalide, copie vers le disque réseau échouée). Ce bouton lance l'éditeur dans un processus détaché : il reste ouvert une fois grinrip terminé.
 - **Présentation.** Un onglet par section du fichier : Général, Encodage, Audio, Sous-titres, TMDb, Copie réseau. Chaque réglage a un champ adapté (dossier, nombre, liste, interrupteur…) et son explication.
 - **Enregistrement.** Seules les lignes des réglages modifiés changent : les commentaires et les ajouts faits à la main sont conservés. Une copie de sauvegarde (`.bak`) est faite avant. Une valeur invalide est signalée et rien n'est enregistré.
 - **Disques de Thunar.** Dans l'onglet Copie réseau, un sélecteur propose les disques SFTP montés ou en favori dans Thunar (adresses `sftp://` ou `ssh://`, lues dans les montages GVFS et dans `~/.config/gtk-3.0/bookmarks`). En choisir un remplit le serveur, le port et le dossier, active la copie et choisit la méthode `sftp`. Le dossier reste à compléter si besoin.

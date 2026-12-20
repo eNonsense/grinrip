@@ -94,7 +94,6 @@ class Muxer(Protocol):
 class NetworkCopy(Protocol):
     """Copy to the network disk (rsync, scp or sftp)."""
 
-    def check(self, settings: TransferSettings) -> None: ...
     def copy(self, settings: TransferSettings, local: Path, on_progress: StepProgress, log_path: Path) -> None: ...
 
 

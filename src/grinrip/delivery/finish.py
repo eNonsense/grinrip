@@ -15,10 +15,12 @@ from grinrip.services import FileManager, NetworkCopy, UserInterface
 logger = logging.getLogger("grinrip")
 
 
-def copy_all(files: list[Path], config: Config, log_dir: Path, ui: UserInterface, network_copy: NetworkCopy) -> bool:
+def copy_all(files: list[Path], config: Config, log_dir: Path, ui: UserInterface, network_copy: NetworkCopy,
+             config_path: Path | None = None) -> bool:
     """Copy the films to the network disk; return False (after a message) on failure.
 
-    The films stay on the local disk in every case.
+    The films stay on the local disk in every case. With `config_path`, the message
+    offers to open the configuration editor (host, folder or key to fix).
     """
     host = config.transfer.host
     log_path = log_dir / "transfer.log"
@@ -37,7 +39,7 @@ def copy_all(files: list[Path], config: Config, log_dir: Path, ui: UserInterface
                 logger.error("Copy of %s: %s", path.name, error)
                 ui.show_error(_("The film is encoded, but its copy to {host} failed: {error}\n\n"
                                 "It is kept here: {path}\nDetails: {log}").format(
-                                    host=host, error=error, path=path, log=log_path))
+                                    host=host, error=error, path=path, log=log_path), config_path)
                 return False
             logger.info("Copied to %s: %s", host, path.name)
         window.update(100, _("Copy finished."))

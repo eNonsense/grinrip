@@ -197,16 +197,9 @@ class FakeMuxer:
 
 class FakeNetworkCopy:
     def __init__(self) -> None:
-        self.check_error: Exception | None = None
         self.copy_error: Exception | None = None
-        self.checks = 0
         self.copied: list[Path] = []
         self.before_copy: Callable[[], None] = lambda: None
-
-    def check(self, settings: TransferSettings) -> None:
-        self.checks += 1
-        if self.check_error:
-            raise self.check_error
 
     def copy(self, settings: TransferSettings, local: Path, on_progress: StepProgress, log_path: Path) -> None:
         self.before_copy()

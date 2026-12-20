@@ -16,7 +16,7 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 6. **Encoding.** A window shows the progress and the time remaining; "Cancel" stops the encoding and deletes the file in progress. The file is named `Title (year).mkv`, or `Title (year) - E01.mkv`, `- E02`… for a series.
 7. **End.** The DVD is ejected, then the film is copied to the network disk if copying is enabled. The local file is always kept. The films folder then opens in the desktop's file manager (setting `open_destination`): the network disk's folder after a successful copy, otherwise the local folder.
 
-When copying is enabled, grinrip checks, once the video DVD has been recognised and analysed, that the network disk's folder can be reached. If not, it stops before the rip question, ejects the DVD and explains how to disable copying or fix its settings.
+An unreachable network disk never stops a rip: if the copy fails at the end, a message gives the cause, says where the film is kept on the local disk, and its "Edit configuration" button opens the configuration editor.
 
 If an error occurs, the DVD is ejected and a window shows the cause and the log to read: `~/.cache/grinrip/grinrip.log`.
 

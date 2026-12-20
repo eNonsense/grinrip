@@ -24,7 +24,6 @@ from pathlib import Path
 
 from grinrip.config.settings import Config, ConfigError, load_config
 from grinrip.delivery.finish import copy_all, open_destination
-from grinrip.delivery.remote_check import RemoteUnreachable, check_remote
 from grinrip.disc.checked_scan import DiscVanished, scan_present_disc
 from grinrip.disc.ejection import eject_disc, report_failure, report_removed_disc
 from grinrip.disc.refusals import remember_refusal
@@ -79,10 +78,6 @@ def _run_locked(mount_point: Path, config_path: Path, services: Services, excerp
         except EncodeCancelled:
             logger.info("Encoding cancelled by the user.")
             return EXIT_CANCELLED
-        except RemoteUnreachable as error:
-            logger.error("Network disk unreachable: rip abandoned.")
-            report_failure(services.ui, services.drive, device, str(error), log_file, config_path)
-            return EXIT_FAILED
         except DiscVanished as error:  # the DVD remount will start grinrip again
             logger.warning("The DVD disappeared during the scan (%s): stopping silently.", error)
             return EXIT_OK
@@ -129,7 +124,8 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
     if device is not None and not eject_disc(services.drive, device):
         remember_unejected(log_dir, name, services.clock())
     outputs = [job.output for job in jobs]
-    copied = config.transfer.enabled and copy_all(outputs, config, log_dir, services.ui, services.network_copy)
+    copied = config.transfer.enabled and copy_all(outputs, config, log_dir, services.ui, services.network_copy,
+                                                   config_path)
     if config.open_destination:
         open_destination(config, copied, services.file_manager)
     return EXIT_FAILED if config.transfer.enabled and not copied else EXIT_OK
@@ -137,22 +133,23 @@ def _rip(mount_point: Path, device: str | None, config_path: Path, services: Ser
 
 def _prepare(mount_point: Path, name: str, config: Config, config_path: Path, services: Services,
              window: Preparation) -> tuple[list[Title], TmdbMatch | None] | None:
-    """Scan, network disk check and TMDb search, in the preparation window; None after "Ignore"."""
+    """Scan and TMDb search, in the preparation window; None after "Ignore".
+
+    The network disk is not checked: a copy that fails at the end of the rip says so then,
+    and the film stays on the local disk.
+    """
     window.show_step(_("Reading the DVD…"))
     try:
         scan = scan_present_disc(mount_point, services.handbrake, services.drive, lambda: window.cancelled)
     except ScanCancelled:
         return None
-    titles = select_titles(scan, config.episode_min_minutes)
-    logger.info("DVD \"%s\": titles %s chosen.", name, [t.index for t in titles])
-    if config.transfer.enabled and not window.cancelled:
-        window.show_step(_("Checking the network disk…"))
-        check_remote(config, config_path, services.network_copy)
     if window.cancelled:
         return None
     window.show_step(_("Searching for the film on TMDb…"))
-    match = services.movie_database.find_original_language(name, config.tmdb_api_key,
-                                                          candidate_languages(titles[0].audio), config.dub_language)
-    logger.info("TMDb: %s", f"{match.title}, {match.year} (original language {match.original_language})"
-                if match else "no result")
+    languages = candidate_languages(scan.main_title().audio)
+    match = services.movie_database.find_original_language(name, config.tmdb_api_key, languages, config.dub_language)
+    logger.info("TMDb: %s", f"{match.title}, {match.year}, {'series' if match.series else 'film'} "
+                f"(original language {match.original_language})" if match else "no result")
+    titles = select_titles(scan, config.episode_min_minutes, film=match is not None and not match.series)
+    logger.info("DVD \"%s\": titles %s chosen.", name, [t.index for t in titles])
     return None if window.cancelled else (titles, match)

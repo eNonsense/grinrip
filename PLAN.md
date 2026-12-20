@@ -458,9 +458,26 @@ Mounting a protected DVD, its scan and the TMDb search can take a minute or more
 
 - `ui/preparation_window.py` (separate GTK process, like the progress window): "Preparing the DVD …", the step in progress, the Grinrip disc with its green reflection turning (`ui/disc_animation.py`, pure: SVG frames of the icon, drawn by librsvg; a GTK spinner without it), "Ignore" button. `ui/window_process.py`: what the progress and preparation windows share (process, input, cancellation).
 - `rip.py`: the window is open from the scan to the TMDb search (steps: reading the DVD, checking the network disk, searching TMDb), closed before the question or on an error. "Ignore" (or closing the window) is a "No": refusal remembered, no ejection.
-- `disc/scan_runner.py`: the HandBrakeCLI scan is checked every half second and stopped on "Ignore". `delivery/remote_check.py`: the network disk check, moved from `rip.py`.
+- `disc/scan_runner.py`: the HandBrakeCLI scan is checked every half second and stopped on "Ignore". `delivery/remote_check.py`: the network disk check, moved from `rip.py` (removed in step 26 septies).
 - **Test (unit):** window before the question with its steps, "Ignore" during the scan (HandBrake not waited for) and during TMDb (not asked again on remount), scan command stopped, animation frames, window process.
 - **Test (manual):** `grinrip demo-ui`, then a protected DVD: the window shows from the insertion to the question; "Ignore" during the scan stops grinrip without ejecting.
+
+### Step 26 sexies: a film on TMDb is not a series DVD
+
+A film DVD with long extras was taken for a series DVD (two "episodes", tested on another PC), although TMDb found the film.
+
+- `tracks/tmdb.py`: `TmdbMatch.series` (TMDb "tv").
+- `rip.py`: the TMDb search before the choice of the titles; `disc/titles.py`: a film found on TMDb rips the main title alone; without a match, or for a series, the episode rule.
+- **Test (unit):** extras longer than half the film, with and without a film match; scenario with a film match on a DVD that looks like a series.
+- **Test (manual):** the DVD of the other PC.
+
+### Step 26 septies: an unreachable network disk does not stop the rip
+
+Easy Rider: the SSH key was refused by the network disk, and grinrip ejected the DVD before the question. The copy is a last step: it must not prevent the rip.
+
+- `delivery/remote_check.py` removed, with `NetworkCopy.check` and the "Checking the network disk…" step of the preparation window.
+- `delivery/finish.py`: the message of a failed copy offers "Edit configuration".
+- **Test (unit):** network disk unreachable: both episodes encoded, one error at the end; preparation without the check.
 
 ## Package and tests
 

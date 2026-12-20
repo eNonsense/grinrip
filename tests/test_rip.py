@@ -120,13 +120,23 @@ class RipTest(unittest.TestCase):
         self.assertIn("Subtitles French (forced): 1 read from the DVD", self.journal())
 
     def test_file_named_after_tmdb(self) -> None:
-        self.movie_database.match = TmdbMatch("Path of the Dragon", "en", 2009)
+        self.movie_database.match = TmdbMatch("Path of the Dragon", "en", 2009, series=True)
         self.run_rip()
         self.assertEqual(self.ui.questions[0][1], "Path of the Dragon (2009)")
         self.assertEqual(sorted(p.name for p in (Path(self._tmp.name) / "films").iterdir()),
                          ["Path of the Dragon (2009) - E01.mkv", "Path of the Dragon (2009) - E02.mkv"])
         self.assertEqual(self.ui.windows[0].text, "Encoding Path of the Dragon (2009)")
-        self.assertIn("TMDb: Path of the Dragon, 2009 (original language en)", self.journal())
+        self.assertIn("TMDb: Path of the Dragon, 2009, series (original language en)", self.journal())
+
+    def test_film_on_tmdb_rips_the_main_title_only(self) -> None:
+        """Two long titles look like episodes, but TMDb knows a film: the extra is not ripped."""
+        self.movie_database.match = TmdbMatch("Path of the Dragon", "en", 2009)
+        self.run_rip()
+        self.assertEqual(self.ui.questions[0][3], 1)  # a single title announced in the question
+        self.assertEqual(len(self.handbrake.encoded), 1)
+        self.assertEqual(sorted(p.name for p in (Path(self._tmp.name) / "films").iterdir()),
+                         ["Path of the Dragon (2009).mkv"])
+        self.assertIn("TMDb: Path of the Dragon, 2009, film", self.journal())
 
     def test_name_typed_in_the_question_is_cleaned(self) -> None:
         self.ui.film_name = "La Voie : du dragon / 2"
@@ -212,8 +222,8 @@ class RipTest(unittest.TestCase):
         self.assertEqual(self.ui.events[:3], ["preparation shown", "preparation closed", "question"])
         preparation = self.ui.preparations[0]
         self.assertEqual(preparation.text, "Preparing the DVD PATH_OFTHE_DRAGON_SCN…")
-        self.assertEqual(preparation.steps, ["Reading the DVD…", "Checking the network disk…",
-                                             "Searching for the film on TMDb…"])
+        # The copy is enabled, but the network disk is not checked: only the final copy can fail.
+        self.assertEqual(preparation.steps, ["Reading the DVD…", "Searching for the film on TMDb…"])
 
     def test_ignored_during_the_scan(self) -> None:
         self.ui.ignore_at = "Reading the DVD…"
@@ -338,28 +348,6 @@ class RipTest(unittest.TestCase):
     def test_no_copy_when_transfer_is_disabled(self) -> None:
         self.run_rip()
         self.assertEqual(self.network_copy.copied, [])
-        self.assertEqual(self.network_copy.checks, 0)
-
-    def test_unreachable_remote_folder_stops_before_the_question(self) -> None:
-        self.enable_transfer()
-        self.network_copy.check_error = TransferError("the folder myserver:/films is unreachable (refused).")
-        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
-        self.assertEqual(self.handbrake.scans, 1)  # it is indeed a readable video DVD
-        self.assertEqual(self.ui.questions, [])
-        self.assertEqual(self.drive.ejected, ["/dev/sr0"])
-        message = self.error_message()
-        self.assertTrue(message.startswith("The DVD was not ripped: the copy to the network disk is enabled, "
-                                           "but the folder myserver:/films is unreachable (refused)."))
-        self.assertIn(f"[transfer] section of {self.config}", message)
-        self.assertIn("enabled = no", message)
-        self.assertIn("host, port and remote_path", message)
-        self.assertEqual(self.ui.errors[0][1], self.config)  # "Edit configuration" button
-
-    def test_no_remote_check_for_a_non_video_disc(self) -> None:
-        self.enable_transfer()
-        self.drive.video_dvd = False
-        self.run_rip()
-        self.assertEqual(self.network_copy.checks, 0)
 
     def test_opens_local_folder_without_transfer(self) -> None:
         self.enable_open_destination()
@@ -404,6 +392,16 @@ class RipTest(unittest.TestCase):
         self.assertIn("copy to myserver failed: sftp to myserver failed (code 1)", message)
         self.assertIn("PATH_OFTHE_DRAGON_SCN - E01.mkv", message)
         self.assertIn("transfer.log", message)
+        self.assertEqual(self.ui.errors[0][1], self.config)  # "Edit configuration" button
+
+    def test_unreachable_network_disk_does_not_stop_the_rip(self) -> None:
+        """Network disk unreachable (key refused): the film is ripped, the failed copy is reported at the end."""
+        self.enable_transfer()
+        self.network_copy.copy_error = TransferError("the folder myserver:/films is unreachable (Permission denied).")
+        self.assertEqual(self.run_rip(), rip.EXIT_FAILED)
+        self.assertEqual(len(self.handbrake.encoded), 2)
+        self.assertEqual(len(self.ui.errors), 1)
+        self.assertIn("copy to myserver failed: the folder myserver:/films is unreachable", self.error_message())
 
     def test_second_rip_while_one_is_running(self) -> None:
         with single_instance(self.log_dir) as alone:

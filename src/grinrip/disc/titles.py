@@ -6,12 +6,15 @@ DUPLICATE_TOLERANCE_SECONDS = 2  # same duration within 2 s: duplicate (protecte
 MIN_SHARE_OF_LONGEST = 0.5  # shorter than half the longest: bonus, not an episode
 
 
-def select_titles(scan: ScanResult, episode_min_minutes: int) -> list[Title]:
+def select_titles(scan: ScanResult, episode_min_minutes: int, film: bool = False) -> list[Title]:
     """Return the titles to rip, in DVD order.
 
-    At least two plausible episodes: series DVD, all of them are kept.
-    Otherwise: the main film alone.
+    `film`: TMDb found a film, not a series: the main film alone, even if long
+    extras look like episodes. Otherwise, at least two plausible episodes:
+    series DVD, all of them are kept; else the main film alone.
     """
+    if film:
+        return [scan.main_title()]
     episodes = find_episodes(scan, episode_min_minutes)
     return episodes if len(episodes) >= 2 else [scan.main_title()]
 

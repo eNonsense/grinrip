@@ -37,6 +37,7 @@ class SearchQueryTest(unittest.TestCase):
             "LE_GRAND_BLEU_ZONE2_FR": "le grand bleu",
             "Oldboy.2003": "oldboy 2003",
             "THE_OFFICE_S2_D1": "the office",
+            "EASY_RIDER_DVD_VIDEO": "easy rider",
         }
         for volume, expected in cases.items():
             with self.subTest(volume=volume):
@@ -96,6 +97,9 @@ class FindOriginalLanguageTest(unittest.TestCase):
         first, second = (find_original_language("LA_CASA", V3_KEY, ["es"], "fr", tmdb),
                          find_original_language("LA_CASA", V3_KEY, ["xx"], "fr", tmdb))
         self.assertEqual(first.year, 2017)
+        self.assertTrue(first.series)
+        self.assertFalse(find_original_language("LA_CASA", V3_KEY, ["xx"], "fr", FakeTmdb({"la casa": [
+            {"media_type": "movie", "title": "La casa", "original_language": "es"}]})).series)
         self.assertEqual(second.year, 2017)  # none on the disc: the first one
         undated = FakeTmdb({"la casa": [{"media_type": "movie", "title": "La casa", "original_language": "es"}]})
         self.assertIsNone(find_original_language("LA_CASA", V3_KEY, ["es"], "fr", undated).year)

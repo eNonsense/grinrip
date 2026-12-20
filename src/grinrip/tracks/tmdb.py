@@ -19,7 +19,7 @@ MAX_RESULTS = 10  # beyond that, the results are too far from the search
 
 # Common words in volume names, unrelated to the title of the film.
 NOISE_WORDS = {
-    "dvd", "disc", "disque", "pal", "ntsc", "ws", "fs", "se", "ce",
+    "dvd", "video", "disc", "disque", "pal", "ntsc", "ws", "fs", "se", "ce",
     "r1", "r2", "r4", "zone1", "zone2", "fr", "uk", "us", "eu", "fra", "eng",
 }
 NOISE_PATTERN = re.compile(r"^(d|disc|cd|dvd|s|season|saison|vol)\d+$")
@@ -33,6 +33,7 @@ class TmdbMatch:
     title: str  # in the dubbing language when TMDb has a translation
     original_language: str  # two-letter code
     year: int | None = None  # of release, or of the first broadcast of a series
+    series: bool = False  # TMDb "tv": a series; otherwise a film
 
 
 def fetch_json(url: str, headers: dict[str, str]) -> Any:
@@ -102,7 +103,7 @@ def best_match(response: Any, disc_languages: list[str], dub_language: str) -> T
     otherwise, in the dubbing language if it is on the disc; otherwise, the first film or series."""
     matches = [
         TmdbMatch(title=r.get("title") or r.get("name") or "", original_language=r["original_language"].lower(),
-                  year=_year(r.get("release_date") or r.get("first_air_date") or ""))
+                  year=_year(r.get("release_date") or r.get("first_air_date") or ""), series=r.get("media_type") == "tv")
         for r in response.get("results", [])[:MAX_RESULTS]
         if r.get("media_type") in ("movie", "tv") and r.get("original_language")
     ]

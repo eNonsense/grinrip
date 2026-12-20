@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 01:19+0100\n"
+"POT-Creation-Date: 2026-12-20 17:03+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -378,8 +378,8 @@ msgstr ""
 #: src/grinrip/config/template.py:72
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
-"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans "
-"~/.ssh/config."
+"Serveur, sous la forme utilisateur@serveur, ou nom d'hôte déclaré dans ~/."
+"ssh/config."
 
 #: src/grinrip/config/template.py:73
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
@@ -425,17 +425,17 @@ msgstr ""
 msgid "[{section}] {key} must be empty or a port number (1 to 65535)."
 msgstr "[{section}] {key} doit être vide ou un numéro de port (1 à 65535)."
 
-#: src/grinrip/delivery/finish.py:25
+#: src/grinrip/delivery/finish.py:27
 #, python-brace-format
 msgid "Copy to {host}"
 msgstr "Copie vers {host}"
 
-#: src/grinrip/delivery/finish.py:29
+#: src/grinrip/delivery/finish.py:31
 #, python-brace-format
 msgid "Copying {file} to {host}: {percent}%"
 msgstr "Copie de {file} vers {host} : {percent} %"
 
-#: src/grinrip/delivery/finish.py:38
+#: src/grinrip/delivery/finish.py:40
 #, python-brace-format
 msgid ""
 "The film is encoded, but its copy to {host} failed: {error}\n"
@@ -448,7 +448,7 @@ msgstr ""
 "Il est conservé ici : {path}\n"
 "Détails : {log}"
 
-#: src/grinrip/delivery/finish.py:43
+#: src/grinrip/delivery/finish.py:45
 msgid "Copy finished."
 msgstr "Copie terminée."
 
@@ -471,28 +471,6 @@ msgstr "Monté et favori : {place}"
 #, python-brace-format
 msgid "SSH host: {place}"
 msgstr "Hôte SSH : {place}"
-
-#: src/grinrip/delivery/remote_check.py:25
-#, python-brace-format
-msgid ""
-"The DVD was not ripped: the copy to the network disk is enabled, but "
-"{error}\n"
-"\n"
-"To rip this DVD, with \"Edit configuration\" (Network copy tab)\n"
-"or in the [transfer] section of {config_path}:\n"
-"• either disable the copy: enabled = no;\n"
-"• or fix host, port and remote_path, then check the SSH key.\n"
-"Then insert the DVD again."
-msgstr ""
-"Le DVD n'a pas été rippé : la copie vers le disque réseau est activée, mais "
-"{error}\n"
-"\n"
-"Pour ripper ce DVD, avec « Modifier la configuration » (onglet Copie "
-"réseau)\n"
-"ou dans la section [transfer] de {config_path} :\n"
-"• soit désactivez la copie : enabled = no ;\n"
-"• soit corrigez host, port et remote_path, puis vérifiez la clé SSH.\n"
-"Réinsérez ensuite le DVD."
 
 #: src/grinrip/delivery/transfer.py:89
 #, python-brace-format
@@ -726,21 +704,21 @@ msgstr "Temps restant : calculé dès le début de l'encodage"
 msgid "Time left: estimating…"
 msgstr "Temps restant : estimation en cours…"
 
-#: src/grinrip/rip.py:73
+#: src/grinrip/rip.py:72
 #, python-brace-format
 msgid "{disc} is not a video DVD: there is nothing to rip."
 msgstr "{disc} n'est pas un DVD vidéo : il n'y a rien à ripper."
 
-#: src/grinrip/rip.py:96
+#: src/grinrip/rip.py:91
 #, python-brace-format
 msgid "The rip failed: {error}"
 msgstr "Le rip a échoué : {error}"
 
-#: src/grinrip/rip.py:101
+#: src/grinrip/rip.py:96
 msgid "The rip failed: unexpected error."
 msgstr "Le rip a échoué : Erreur inattendue."
 
-#: src/grinrip/rip.py:112 src/grinrip/ui/demo.py:11
+#: src/grinrip/rip.py:107 src/grinrip/ui/demo.py:11
 #, python-brace-format
 msgid "Preparing the DVD {disc}…"
 msgstr "Préparation du DVD {disc}…"
@@ -749,11 +727,7 @@ msgstr "Préparation du DVD {disc}…"
 msgid "Reading the DVD…"
 msgstr "Lecture du DVD…"
 
-#: src/grinrip/rip.py:149 src/grinrip/ui/demo.py:12
-msgid "Checking the network disk…"
-msgstr "Vérification du disque réseau…"
-
-#: src/grinrip/rip.py:153 src/grinrip/ui/demo.py:12
+#: src/grinrip/rip.py:148 src/grinrip/ui/demo.py:12
 msgid "Searching for the film on TMDb…"
 msgstr "Recherche du film sur TMDb…"
 

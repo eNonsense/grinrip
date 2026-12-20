@@ -9,7 +9,7 @@ from grinrip.ui import interaction
 def run_demo(timeout: int = 30) -> int:
     print(_("1/4 Preparation over 9 s (the Ignore button must close it)…"))
     with interaction.PreparationWindow(_("Preparing the DVD {disc}…").format(disc="DVD_DE_DEMONSTRATION")) as window:
-        for step in (_("Reading the DVD…"), _("Checking the network disk…"), _("Searching for the film on TMDb…")):
+        for step in (_("Reading the DVD…"), _("Searching for the film on TMDb…")):
             window.show_step(step)
             for _tick in range(30):
                 if window.cancelled:
