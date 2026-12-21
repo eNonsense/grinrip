@@ -34,6 +34,14 @@ class NormalSubtitlesTest(unittest.TestCase):
         self.assertEqual(outputs((s(1, "fr"), s(2, "fr"), s(3, "en")), [], forced=False),
                          [(1, False, False), (3, False, False)])
 
+    def test_undetermined_track_kept_when_no_wanted_language(self) -> None:
+        # Mean Streets: a single track, with no language declared on the DVD.
+        subtitles = (s(1, "und", commentary=True), s(2, "es"), s(3, "und"), s(4, "und"))
+        self.assertEqual(outputs(subtitles, ["en", "fr"]), [(3, False, False)])
+
+    def test_undetermined_track_dropped_when_a_wanted_language_exists(self) -> None:
+        self.assertEqual(outputs((s(1, "und"), s(2, "en", sdh=True)), [], forced=False), [(2, False, False)])
+
 
 class ForcedSubtitlesTest(unittest.TestCase):
     def test_one_forced_track_per_audio_language_vo_by_default(self) -> None:

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 08:20+0100\n"
+"POT-Creation-Date: 2026-12-21 13:42+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -937,6 +937,10 @@ msgstr "Thaï"
 #: src/grinrip/tracks/langcodes.py:43
 msgid "Turkish"
 msgstr "Turc"
+
+#: src/grinrip/tracks/langcodes.py:53
+msgid "Unknown language"
+msgstr "Langue inconnue"
 
 #: src/grinrip/ui/about_page.py:25
 msgid "Automatic DVD ripping on Linux."

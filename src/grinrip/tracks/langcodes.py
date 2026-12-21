@@ -45,7 +45,12 @@ _NAMES = {
 
 
 def language_name(code: str) -> str:
-    """Name of the language in the user's language ("Korean"); otherwise, the code itself."""
+    """Name of the language in the user's language ("Korean"); otherwise, the code itself.
+
+    A language not declared on the DVD ("und") is named "Unknown language".
+    """
+    if code == UNDETERMINED:
+        return _("Unknown language")
     name = _NAMES.get(code)
     return _(name) if name else code
 

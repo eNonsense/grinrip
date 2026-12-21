@@ -132,6 +132,7 @@ Grinrip détermine la langue d'origine (VO) du film :
 - Le film garde les sous-titres d'origine du DVD, au format image (VobSub), en pistes séparées et non incrustés dans l'image.
 - Langues gardées, dans cet ordre et si elles sont disponibles : français, anglais, puis français et anglais pour sourds et malentendants. La liste des langues et la conservation des sous-titres pour sourds et malentendants sont des réglages.
 - Aucune de ces pistes n'est activée par défaut.
+- Quand le DVD n'a aucune piste dans ces langues, grinrip garde en dernier recours sa première piste dont la langue n'est pas déclarée, nommée « Langue inconnue » (Mean Streets : une seule piste, française en fait, sans langue sur le DVD). Le journal la montre dans les pistes gardées (`und`).
 - Les sous-titres de commentaires sont écartés. Quand le DVD propose plusieurs pistes du même type pour une langue (par exemple « Wide Screen » et « Letterbox »), seule la première est gardée.
 
 #### Sous-titres lus sur le DVD

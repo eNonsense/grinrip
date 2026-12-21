@@ -19,6 +19,7 @@ Pure logic: no external call.
 from dataclasses import dataclass, replace
 
 from grinrip.disc.scan import SubtitleTrack
+from grinrip.tracks.langcodes import UNDETERMINED
 
 
 @dataclass(frozen=True)
@@ -49,11 +50,15 @@ def select_subtitles(
     """Order: normal ones per language, then SDH, then forced ones per audio language.
 
     Only the forced track of the original language (first audio language) is enabled by default.
+    A DVD with no track in a wanted language keeps its first track of undetermined language, as a
+    last resort (Mean Streets: a single track, French in fact, with no language declared).
     """
     usable = [t for t in subtitles if not t.commentary]
     outputs = [SubtitleOutput(t) for t in _per_language(usable, languages, _is_normal)]
     if hearing_impaired:
         outputs += [SubtitleOutput(t) for t in _per_language(usable, languages, lambda t: t.hearing_impaired)]
+    if not any(t.language in languages for t in usable):
+        outputs += [SubtitleOutput(t) for t in usable if t.language == UNDETERMINED][:1]
     if forced:
         for position, language in enumerate(audio_languages):
             source = forced_source(usable, language)
