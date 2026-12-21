@@ -14,6 +14,7 @@ from grinrip.config.settings import ConfigError
 from grinrip.config.writer import save_config
 from grinrip.delivery.network_places import NetworkPlace, known_places
 from grinrip.i18n import N_, _
+from grinrip.ui.about_page import about_page
 from grinrip.ui.check_button import CheckButton, section_check
 from grinrip.ui.config_widgets import FieldWidget, PlaceChooser
 from grinrip.ui.dialogs import load_gtk, show_error_dialog
@@ -36,6 +37,7 @@ class ConfigWindow:
         notebook = Gtk.Notebook()
         for section, title in SECTIONS.items():
             notebook.append_page(self._page(section), Gtk.Label(label=_(title)))
+        notebook.append_page(about_page(Gtk), Gtk.Label(label=_("About")))
         self.save_button = Gtk.Button(label=_("Save"))
         self.save_button.get_style_context().add_class("suggested-action")
         self.save_button.connect("clicked", lambda _button: self.save() and self.window.destroy())

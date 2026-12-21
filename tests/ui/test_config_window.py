@@ -139,6 +139,16 @@ class WindowTest(unittest.TestCase):
         self.assertFalse(self.editor.checks["transfer"].widget.get_sensitive())
         self.assertTrue(self.editor.checks["tmdb"].widget.get_sensitive())
 
+    def test_about_tab_gives_the_tmdb_attribution(self) -> None:
+        """Required by the TMDb terms of use: its logo and its notice, in an "About" section."""
+        notebook = self.editor.window.get_child().get_children()[0]
+        page = notebook.get_nth_page(notebook.get_n_pages() - 1)
+        self.assertEqual(notebook.get_tab_label_text(page), "About")
+        texts = " ".join(c.get_text() for c in page.get_children() if hasattr(c, "get_label"))
+        self.assertIn("This program uses TMDB and the TMDB APIs but is not endorsed, certified, "
+                      "or otherwise approved by TMDB.", texts)
+        self.assertEqual(sum(1 for c in page.get_children() if c.get_name() == "GtkImage"), 2)
+
     def test_close_without_changes_needs_no_question(self) -> None:
         self.assertTrue(self.editor.close())
 

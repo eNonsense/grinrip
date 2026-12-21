@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:54+0100\n"
+"POT-Creation-Date: 2026-12-21 08:20+0100\n"
 "PO-Revision-Date: 2026-12-09 18:00+0100\n"
 "Last-Translator: Vincent Tournebise\n"
 "Language-Team: French\n"
@@ -84,7 +84,8 @@ msgstr "Aucune clé : la langue d'origine sera déduite des pistes du DVD."
 
 #: src/grinrip/config/checks.py:40
 msgid "grinrip's own key was refused by TMDb: enter a personal key."
-msgstr "La clé de grinrip a été refusée par TMDb : saisissez une clé personnelle."
+msgstr ""
+"La clé de grinrip a été refusée par TMDb : saisissez une clé personnelle."
 
 #: src/grinrip/config/checks.py:41
 msgid "Key refused by TMDb: check that it is complete and without spaces."
@@ -113,8 +114,8 @@ msgstr "Réponse de TMDb inattendue : la recherche d'essai n'a rien trouvé."
 msgid ""
 "No personal key: grinrip's own key works, the test search found \"{title}\"."
 msgstr ""
-"Pas de clé personnelle : la clé de grinrip fonctionne, la recherche d'essai a "
-"trouvé « {title} »."
+"Pas de clé personnelle : la clé de grinrip fonctionne, la recherche d'essai "
+"a trouvé « {title} »."
 
 #: src/grinrip/config/checks.py:54
 #, python-brace-format
@@ -829,7 +830,7 @@ msgstr "connexion au disque réseau"
 msgid "network disk check"
 msgstr "vérification du disque réseau"
 
-#: src/grinrip/system/desktop.py:21 src/grinrip/ui/config_window.py:22
+#: src/grinrip/system/desktop.py:21 src/grinrip/ui/config_window.py:23
 msgid "Grinrip – Configuration"
 msgstr "Grinrip – Configuration"
 
@@ -937,6 +938,20 @@ msgstr "Thaï"
 msgid "Turkish"
 msgstr "Turc"
 
+#: src/grinrip/ui/about_page.py:25
+msgid "Automatic DVD ripping on Linux."
+msgstr "Rip automatique de DVD sous Linux."
+
+#: src/grinrip/ui/about_page.py:28
+msgid ""
+"The name, year and original language of the films come from TMDb.\n"
+"grinrip uses TMDb and its API, but is neither endorsed, certified\n"
+"nor otherwise approved by TMDb."
+msgstr ""
+"Le nom, l'année et la langue d'origine des films viennent de TMDb.\n"
+"grinrip utilise TMDb et son API, mais n'est ni soutenu, ni certifié,\n"
+"ni approuvé d'aucune façon par TMDb."
+
 #: src/grinrip/ui/check_button.py:36
 msgid "Testing…"
 msgstr "Test en cours…"
@@ -957,7 +972,7 @@ msgstr "Afficher ou masquer"
 msgid "Choose…"
 msgstr "Choisir…"
 
-#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:128
+#: src/grinrip/ui/config_widgets.py:90 src/grinrip/ui/config_window.py:130
 #: src/grinrip/ui/progress_window.py:54
 msgid "Cancel"
 msgstr "Annuler"
@@ -984,37 +999,41 @@ msgstr ""
 "de ~/.ssh/config : en choisir un remplit le serveur, le port et le dossier "
 "(à compléter si besoin), et passe la méthode à sftp."
 
-#: src/grinrip/ui/config_window.py:39 src/grinrip/ui/config_window.py:129
+#: src/grinrip/ui/config_window.py:40
+msgid "About"
+msgstr "À propos"
+
+#: src/grinrip/ui/config_window.py:41 src/grinrip/ui/config_window.py:131
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/grinrip/ui/config_window.py:42 src/grinrip/ui/config_window.py:139
+#: src/grinrip/ui/config_window.py:44 src/grinrip/ui/config_window.py:141
 #: src/grinrip/ui/dialogs.py:47
 msgid "Close"
 msgstr "Fermer"
 
-#: src/grinrip/ui/config_window.py:62
+#: src/grinrip/ui/config_window.py:64
 msgid "Known network disk"
 msgstr "Disque réseau connu"
 
-#: src/grinrip/ui/config_window.py:115
+#: src/grinrip/ui/config_window.py:117
 msgid "Configuration not saved"
 msgstr "Configuration non enregistrée"
 
-#: src/grinrip/ui/config_window.py:127
+#: src/grinrip/ui/config_window.py:129
 msgid "Save the changes?"
 msgstr "Enregistrer les modifications ?"
 
-#: src/grinrip/ui/config_window.py:128
+#: src/grinrip/ui/config_window.py:130
 msgid "Don't save"
 msgstr "Ne pas enregistrer"
 
-#: src/grinrip/ui/config_window.py:148
+#: src/grinrip/ui/config_window.py:150
 #, python-brace-format
 msgid "No graphical display: edit the file by hand: {path}"
 msgstr "Pas d'affichage graphique : modifier le fichier à la main : {path}"
 
-#: src/grinrip/ui/config_window.py:154
+#: src/grinrip/ui/config_window.py:156
 #, python-brace-format
 msgid ""
 "The file {path} is unreadable: {error}\n"

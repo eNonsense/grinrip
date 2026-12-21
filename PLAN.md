@@ -494,8 +494,8 @@ The film search should work without any step from the user. Like Kodi or Jellyfi
 - `tracks/tmdb_key.py`: `PROJECT_API_KEY`; `tracks/tmdb.py`: `effective_key`, the personal key if there is one, otherwise grinrip's.
 - `config/checks.py`: without a personal key, the "Test" button tests grinrip's key; refused, it asks for a personal key. Configuration comment updated.
 - To do: create the application account on TMDb and put its key in `PROJECT_API_KEY`.
-- To do: the TMDb attribution, required by its terms: "This program uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.", with an approved TMDb logo, in an "About" section (configuration editor) and the README.
-- **Test (unit):** personal key first, otherwise grinrip's; test button with grinrip's key accepted or refused.
+- The TMDb attribution, required by its terms: "This program uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.", with an approved TMDb logo (`ui/tmdb.svg`, "Primary short (blue)"), in the "About" tab of the configuration editor (`ui/about_page.py`) and the "Credits" section of the README.
+- **Test (unit):** personal key first, otherwise grinrip's; test button with grinrip's key accepted or refused; "About" tab with the TMDb logo and notice.
 - **Test (manual):** a rip with an empty `api_key`, the film found on TMDb.
 
 ### Step 26 octies: complete rip of a series DVD, with the network copy

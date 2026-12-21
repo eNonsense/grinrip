@@ -126,3 +126,9 @@ python3 -m unittest discover -s tests -t .
 The messages are written in English in the code and translated in `po/fr.po`. After adding or changing a message, run `tools/update-po.sh` (needs the `gettext` package), translate the new entries, then run the tests: they check that every message is translated.
 
 To go further: [docs/poc-design.md](docs/poc-design.md) (in French) describes the expected behaviour in detail, [docs/track-selection.md](docs/track-selection.md) draws the choice of the audio and subtitle tracks as flowcharts, [PLAN.md](PLAN.md) the development steps, and [CLAUDE.md](CLAUDE.md) the coding conventions.
+
+## Credits
+
+<img src="src/grinrip/ui/tmdb.svg" alt="TMDB" width="160">
+
+The name, year and original language of the films come from [TMDB](https://www.themoviedb.org). This program uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. The same notice, with the TMDB logo, is in the "About" tab of the configuration editor.
