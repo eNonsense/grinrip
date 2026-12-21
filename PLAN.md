@@ -487,6 +487,17 @@ Easy Rider: the English audio kept was a commentary. The DVD has an English 5.1 
 - **Test (unit):** first track of each language; real Easy Rider scan: tracks 1 (en) and 2 (fr).
 - **Test (manual):** new rip of Easy Rider, the English audio is the film's.
 
+### Step 26 nonies: grinrip's own TMDb key
+
+The film search should work without any step from the user. Like Kodi or Jellyfin, grinrip ships an application key; the personal key of the configuration is the fallback. The TMDb terms neither allow nor forbid it expressly (checked 2026-12-20); they require an attribution.
+
+- `tracks/tmdb_key.py`: `PROJECT_API_KEY`; `tracks/tmdb.py`: `effective_key`, the personal key if there is one, otherwise grinrip's.
+- `config/checks.py`: without a personal key, the "Test" button tests grinrip's key; refused, it asks for a personal key. Configuration comment updated.
+- To do: create the application account on TMDb and put its key in `PROJECT_API_KEY`.
+- To do: the TMDb attribution, required by its terms: "This program uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.", with an approved TMDb logo, in an "About" section (configuration editor) and the README.
+- **Test (unit):** personal key first, otherwise grinrip's; test button with grinrip's key accepted or refused.
+- **Test (manual):** a rip with an empty `api_key`, the film found on TMDb.
+
 ### Step 26 octies: complete rip of a series DVD, with the network copy
 
 No series DVD has been ripped completely yet: only `PATH_OFTHE_DRAGON_SCN` (two titles of 43 and 47 min), on 2026-12-07, in short excerpts, without the network copy, before the subtitles read from the DVD, the TMDb naming and the preparation window. Today, TMDb finds nothing for it (query "path ofthe dragon scn"): the episode rule applies and both titles are kept.

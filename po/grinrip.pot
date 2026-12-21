@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: grinrip\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 17:03+0100\n"
+"POT-Creation-Date: 2026-12-20 22:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -80,47 +80,57 @@ msgstr ""
 msgid "timeout of the rip question, in seconds"
 msgstr ""
 
-#: src/grinrip/config/checks.py:29
+#: src/grinrip/config/checks.py:34
 msgid "No key: the original language will be worked out from the DVD tracks."
 msgstr ""
 
-#: src/grinrip/config/checks.py:34
+#: src/grinrip/config/checks.py:40
+msgid "grinrip's own key was refused by TMDb: enter a personal key."
+msgstr ""
+
+#: src/grinrip/config/checks.py:41
 msgid "Key refused by TMDb: check that it is complete and without spaces."
 msgstr ""
 
-#: src/grinrip/config/checks.py:35
+#: src/grinrip/config/checks.py:42
 #, python-brace-format
 msgid "TMDb answered with an error (code {code})."
 msgstr ""
 
-#: src/grinrip/config/checks.py:38
+#: src/grinrip/config/checks.py:45
 #, python-brace-format
 msgid "TMDb cannot be reached: no Internet connection? ({reason})"
 msgstr ""
 
-#: src/grinrip/config/checks.py:40
+#: src/grinrip/config/checks.py:47
 msgid "Unreadable answer from TMDb."
 msgstr ""
 
-#: src/grinrip/config/checks.py:43
+#: src/grinrip/config/checks.py:50
 msgid "Unexpected answer from TMDb: the test search found nothing."
 msgstr ""
 
-#: src/grinrip/config/checks.py:44
+#: src/grinrip/config/checks.py:52
+#, python-brace-format
+msgid ""
+"No personal key: grinrip's own key works, the test search found \"{title}\"."
+msgstr ""
+
+#: src/grinrip/config/checks.py:54
 #, python-brace-format
 msgid "Key accepted: the test search found \"{title}\"."
 msgstr ""
 
-#: src/grinrip/config/checks.py:51
+#: src/grinrip/config/checks.py:61
 msgid "Enter the server and the folder on the server."
 msgstr ""
 
-#: src/grinrip/config/checks.py:55
+#: src/grinrip/config/checks.py:65
 #, python-brace-format
 msgid "Failed: {error}"
 msgstr ""
 
-#: src/grinrip/config/checks.py:56
+#: src/grinrip/config/checks.py:66
 #, python-brace-format
 msgid "The folder {host}:{path} can be reached."
 msgstr ""
@@ -333,30 +343,32 @@ msgstr ""
 
 #: src/grinrip/config/template.py:64
 msgid ""
-"TMDb API key (https://www.themoviedb.org/settings/api) to find\n"
-"the original language of the film. Empty: the language is worked out from "
-"the DVD tracks."
-msgstr ""
-
-#: src/grinrip/config/template.py:69
-msgid "Copy the film to a network disk after encoding (yes / no)."
+"Personal TMDb API key (https://www.themoviedb.org/settings/api), used to "
+"find\n"
+"the name, year and original language of the film. Empty: grinrip's own key "
+"is used;\n"
+"a personal key is only needed if TMDb ever refuses it."
 msgstr ""
 
 #: src/grinrip/config/template.py:70
+msgid "Copy the film to a network disk after encoding (yes / no)."
+msgstr ""
+
+#: src/grinrip/config/template.py:71
 msgid ""
 "Command used: rsync, scp or sftp. Authentication is done with an SSH key.\n"
 "sftp suits accounts limited to SFTP, where rsync is refused."
 msgstr ""
 
-#: src/grinrip/config/template.py:72
+#: src/grinrip/config/template.py:73
 msgid "Server, as user@server, or a host name declared in ~/.ssh/config."
 msgstr ""
 
-#: src/grinrip/config/template.py:73
+#: src/grinrip/config/template.py:74
 msgid "SSH port of the server. Empty: the port in ~/.ssh/config, otherwise 22."
 msgstr ""
 
-#: src/grinrip/config/template.py:74
+#: src/grinrip/config/template.py:75
 msgid "Destination folder on the server."
 msgstr ""
 

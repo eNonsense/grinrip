@@ -65,6 +65,24 @@ class AudioTest(unittest.TestCase):
 
 
 class RealDvdTest(unittest.TestCase):
+    def test_frozen_closed_captions(self) -> None:
+        """La Reine des Neiges: the English subtitles are closed captions only.
+
+        With hearing_impaired = no, they are not kept whole, but the forced
+        ones of the English audio are still searched in them.
+        """
+        scan = parse_scan_output((FIXTURES / "scan_frozen.txt").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config"
+            path.write_text("[subtitles]\nhearing_impaired = no\n", encoding="utf-8")
+            config = load_config(path)
+        selection = select_tracks(scan.main_title(), "en", config)
+        self.assertEqual([(t.number, t.language) for t in selection.audio], [(1, "en"), (2, "fr")])
+        self.assertEqual(
+            [(o.source.number, o.source.language, o.forced_only, o.default) for o in selection.subtitles],
+            [(3, "fr", False, False), (1, "en", True, True), (3, "fr", True, False)],
+        )
+
     def test_easy_rider_unflagged_commentary(self) -> None:
         """English 5.1 (track 1), then an English stereo commentary flagged nowhere (track 6)."""
         scan = parse_scan_output((FIXTURES / "scan_easy_rider.txt").read_text(encoding="utf-8"))

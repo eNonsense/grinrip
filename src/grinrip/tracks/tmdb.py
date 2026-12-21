@@ -13,6 +13,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from grinrip.tracks.tmdb_key import PROJECT_API_KEY
+
 API_URL = "https://api.themoviedb.org/3/search/multi"
 TIMEOUT_SECONDS = 10
 MAX_RESULTS = 10  # beyond that, the results are too far from the search
@@ -40,6 +42,11 @@ def fetch_json(url: str, headers: dict[str, str]) -> Any:
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
         return json.load(response)
+
+
+def effective_key(personal_key: str, project_key: str = PROJECT_API_KEY) -> str:
+    """The personal key of the configuration if there is one, otherwise grinrip's own key."""
+    return personal_key.strip() or project_key
 
 
 def search_query(volume_name: str) -> str:

@@ -9,7 +9,7 @@ Insert a DVD: grinrip offers to rip it, encodes the film to MKV with the right a
 1. **DVD insertion.** A user service (`grinrip watch`), started with the desktop session, sees the disc through udisks, mounts it if the desktop does not, and starts grinrip. An audio CD or a data disc is ignored, and so is a disc already in the drive when the session opens.
 2. **Rip question.** While grinrip reads the disc and looks the film up (a minute or more for some DVDs), a "Preparing the DVD" window shows a turning disc and the step in progress; its "Ignore" button gives up this DVD. Then a window asks "Do you want to rip it?", with a countdown and the proposed file name: a drop-down list offers the TMDb name and the DVD name, and any other name can be typed (this stops the countdown). With no answer after 30 seconds, the rip starts; "No" (or "Ignore") stops everything.
 3. **Choice of titles.** Only the main film is ripped. A series DVD (at least two titles of 20 minutes or more) is ripped in full, one file per episode.
-4. **Film and original language.** Before the question, the film is looked up on TMDb from the DVD name: its title in your language and its year name the file, its original language chooses the tracks. Without a TMDb key or a match, the file takes the DVD name and the original language is worked out from the disc's tracks.
+4. **Film and original language.** Before the question, the film is looked up on TMDb from the DVD name: its title in your language and its year name the file, its original language chooses the tracks. grinrip ships its own TMDb key, so this works without any setup. Without a match, the file takes the DVD name and the original language is worked out from the disc's tracks.
 5. **Tracks kept.**
    - Audio: the original language first (default track), then the dubbing language (French by default). Audio description is excluded.
    - Subtitles: the chosen languages, subtitles for the deaf and hard of hearing (SDH), and one forced subtitles track for each audio language. The original-language one is shown automatically for passages in a foreign language.
@@ -92,7 +92,7 @@ The `~/.grinrip_config` file (INI format) is created at the first login after th
 | `[subtitles]` | `languages` | `fr, en` | Subtitle languages kept, in order. |
 | | `hearing_impaired` | `yes` | Keep the subtitles for the deaf and hard of hearing (SDH). |
 | | `forced` | `yes` | Add the forced subtitles tracks. |
-| `[tmdb]` | `api_key` | empty | TMDb API key, to find the original language. |
+| `[tmdb]` | `api_key` | empty | Personal TMDb API key. Empty: grinrip's own key is used; a personal key is only needed if TMDb ever refuses it. |
 | `[transfer]` | `enabled` | `no` | Copy the films to a network disk. |
 | | `method` | `rsync` | `rsync`, `scp` or `sftp`. |
 | | `host` | empty | Server: `user@server` or a name declared in `~/.ssh/config`. |

@@ -43,10 +43,27 @@ class TmdbKeyTest(unittest.TestCase):
 
     def test_no_key(self) -> None:
         fetch = answering(STAR_WARS)
-        result = check_tmdb_key("  ", fetch)
+        result = check_tmdb_key("  ", fetch, project_key="")
         self.assertFalse(result.ok)
         self.assertIn("worked out from the DVD tracks", result.message)
         self.assertEqual(fetch.calls, [])
+
+    def test_project_key_without_a_personal_one(self) -> None:
+        fetch = answering(STAR_WARS)
+        result = check_tmdb_key("", fetch, project_key="grinrip")
+        self.assertTrue(result.ok)
+        self.assertIn("grinrip's own key works", result.message)
+        self.assertIn("api_key=grinrip", fetch.calls[0][0])
+
+    def test_personal_key_takes_the_place_of_the_project_one(self) -> None:
+        fetch = answering(STAR_WARS)
+        check_tmdb_key("mine", fetch, project_key="grinrip")
+        self.assertIn("api_key=mine", fetch.calls[0][0])
+
+    def test_project_key_refused(self) -> None:
+        result = check_tmdb_key("", answering(error=http_error(401)), project_key="grinrip")
+        self.assertFalse(result.ok)
+        self.assertIn("enter a personal key", result.message)
 
     def test_refused_key(self) -> None:
         result = check_tmdb_key("faux", answering(error=http_error(401)))

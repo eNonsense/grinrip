@@ -61,8 +61,9 @@ SECTIONS: list[tuple[str, list[Setting]]] = [
                 "forced", "yes"),
     ]),
     ("tmdb", [
-        Setting(N_("TMDb API key (https://www.themoviedb.org/settings/api) to find\n"
-                   "the original language of the film. Empty: the language is worked out from the DVD tracks."),
+        Setting(N_("Personal TMDb API key (https://www.themoviedb.org/settings/api), used to find\n"
+                   "the name, year and original language of the film. Empty: grinrip's own key is used;\n"
+                   "a personal key is only needed if TMDb ever refuses it."),
                 "api_key"),
     ]),
     ("transfer", [

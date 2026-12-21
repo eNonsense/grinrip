@@ -40,7 +40,7 @@ from grinrip.i18n import _
 from grinrip.services import Preparation, Services
 from grinrip.system.logs import close_logging, default_log_dir, setup_logging, single_instance
 from grinrip.tracks.language import candidate_languages
-from grinrip.tracks.tmdb import TmdbMatch
+from grinrip.tracks.tmdb import TmdbMatch, effective_key
 
 logger = logging.getLogger("grinrip")
 
@@ -147,7 +147,8 @@ def _prepare(mount_point: Path, name: str, config: Config, config_path: Path, se
         return None
     window.show_step(_("Searching for the film on TMDb…"))
     languages = candidate_languages(scan.main_title().audio)
-    match = services.movie_database.find_original_language(name, config.tmdb_api_key, languages, config.dub_language)
+    match = services.movie_database.find_original_language(name, effective_key(config.tmdb_api_key), languages,
+                                                          config.dub_language)
     logger.info("TMDb: %s", f"{match.title}, {match.year}, {'series' if match.series else 'film'} "
                 f"(original language {match.original_language})" if match else "no result")
     titles = select_titles(scan, config.episode_min_minutes, film=match is not None and not match.series)

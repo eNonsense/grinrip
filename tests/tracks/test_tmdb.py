@@ -4,7 +4,7 @@ import unittest
 import urllib.error
 import urllib.parse
 
-from grinrip.tracks.tmdb import TmdbMatch, find_original_language, search_query
+from grinrip.tracks.tmdb import TmdbMatch, effective_key, find_original_language, search_query
 
 V3_KEY = "0123456789abcdef0123456789abcdef"
 BEARER = "eyJhbGciOiJIUzI1NiJ9." + "x" * 60
@@ -140,3 +140,11 @@ class FindOriginalLanguageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EffectiveKeyTest(unittest.TestCase):
+    def test_personal_key_first(self) -> None:
+        self.assertEqual(effective_key(" mine ", "grinrip"), "mine")
+
+    def test_project_key_without_a_personal_one(self) -> None:
+        self.assertEqual(effective_key("  ", "grinrip"), "grinrip")
