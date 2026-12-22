@@ -50,7 +50,9 @@ class UserSessionsTest(unittest.TestCase):
         for name, text in (("loginctl", FAKE_LOGINCTL), ("systemctl", FAKE_SYSTEMCTL)):
             (bin_dir / name).write_text(text)
             (bin_dir / name).chmod(0o755)
-        self.environ = {**os.environ, "FAKE": str(self.fake), "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+        # English, whatever the system language and the translation installed by the package.
+        self.environ = {**os.environ, "FAKE": str(self.fake), "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                        "LANG": "C", "LANGUAGE": "", "LC_ALL": "C", "GRINRIP_LOCALE_DIR": str(self.fake / "locale")}
         self.sessions: list[str] = []
 
     def tearDown(self) -> None:
