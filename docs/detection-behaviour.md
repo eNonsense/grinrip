@@ -2,6 +2,8 @@
 
 Some behaviours differ from one desktop environment to another. Observations below come from the step 31 VMs (screenshots taken right after the insertion of the test DVD, 2026-12-11).
 
+On every desktop, grinrip shows two windows in turn: the preparation window ("Preparing the DVD …", from the scan to the TMDb search, with an "Ignore" button, step 26 quinquies), then the rip question with its countdown. "Ignore" counts as a "No": the same DVD is not offered again for 10 minutes. The tests below are about the question.
+
 ## Notification
 
 Until step 32, grinrip sent a system notification with the rip question, under Wayland only, with "Rip" and "Ignore" buttons. It was introduced to work around a supposed Wayland defect: no application can keep its window above the others, so the question window might open behind another window. Under X11 it was not sent, since it would repeat the question.
@@ -21,7 +23,7 @@ Found instead, in the four VMs: the user's typing goes into the question. It sto
 
 Decision (2026-12-12): the notification is removed (step 32, item 2). The question window is shown alone, on every desktop.
 
-- Low priority: ignore the keyboard for about a second after the question opens, so that typing meant for another window cannot answer it by accident (the same protection as Firefox's confirmation windows).
+- Low priority, not done yet: ignore the keyboard for about a second after the question opens, so that typing meant for another window cannot answer it by accident (the same protection as Firefox's confirmation windows).
 
 ## Choice offered by the system on insertion
 
@@ -32,7 +34,7 @@ What drives it (read in the VMs, 2026-12-12): the media handling settings of the
 Grinrip's first aim is to rip without the user: insert a DVD, walk away, the film is ripped. Decisions (step 32, item 3):
 
 - Grinrip declares itself as an application for video DVDs: the desktop entry `grinrip-rip.desktop`, "Rip with grinrip", not shown in the menus (`MimeType=x-content/video-dvd`, `Exec=grinrip rip --from-desktop %f`). It appears in the list of the window, after Celluloid (Caja shows Celluloid first). The desktop gives it the mount point.
-- When the window shows, grinrip still asks its own question, above it, with its countdown: without anybody at the screen, the rip starts. "Rip with grinrip" chosen in the window meanwhile starts nothing more (one rip at a time). The window closes when the DVD is ejected.
+- When the window shows, grinrip still shows its preparation window, then asks its own question, above it, with its countdown: without anybody at the screen, the rip starts. "Rip with grinrip" chosen in the window meanwhile starts nothing more (one rip at a time). The window closes when the DVD is ejected.
 - The user service holds back only when the desktop starts grinrip itself ("Always do this" with "Rip with grinrip": video DVDs in `start-app`, `grinrip-rip.desktop` their default application), so that there is one question: the one of the grinrip that the desktop started, the usual question with its countdown (`system/autorun.py`, read at each DVD). Another application started by the desktop (Celluloid) does not stop the service.
 - Started from the desktop, grinrip shows "… is not a video DVD: there is nothing to rip." when the disc is not a video DVD, instead of stopping silently. It still remembers a DVD that was just ripped or refused, since the desktop starts it again when it mounts the DVD again.
 - Checked in the VMs: the scenario without anybody (`run.sh test`) on Mint Cinnamon, Mint MATE and LMDE, the window shown; "Always do this" (`run.sh always`) on the same three, one rip, started by the desktop.
